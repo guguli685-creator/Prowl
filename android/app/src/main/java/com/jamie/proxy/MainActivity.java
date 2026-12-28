@@ -56,12 +56,15 @@ public class MainActivity extends FlutterActivity {
     private static final int REQ_VPN = 1001;
     private static final int REQ_FILE = 1002;
     private static final int REQ_NOTIF = 1003;
+    private static final int REQ_ROUTE_FILE = 1004;
+    private static final int REQ_ROUTE_EXPORT = 1005;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private EventChannel.EventSink sink;
     private long lastPushAt = 0;
     private MethodChannel.Result pendingVpnResult;
     private MethodChannel.Result pendingImportResult;
+    private MethodChannel.Result pendingRouteResult;
 
     private final Box.Listener boxListener = () -> pushSnapshot(false);
     private static boolean launchAutoTried = false;
@@ -202,6 +205,8 @@ public class MainActivity extends FlutterActivity {
         m.put("connectionsIn", Box.connectionsIn);
         m.put("connectionsOut", Box.connectionsOut);
         m.put("memory", Box.memory);
+        // 进程真实占用 PSS（KB->B），每份快照现取，实时准确
+        m.put("memoryPss", (long) android.os.Debug.getPss() * 1024L);
         m.put("goroutines", Box.goroutines);
 
         Store.ConfigMeta meta = Store.selected(this);
@@ -365,11 +370,42 @@ public class MainActivity extends FlutterActivity {
         m.put("connections", conns);
 
         m.put("mode", Prefs.mode(this));
+        m.put("rulesMaster", Prefs.rulesMaster(this));
+        m.put("rulesCatBuiltin", Prefs.ruleCategoryOn(this, "builtin"));
+        m.put("rulesCatBasic", Prefs.ruleCategoryOn(this, "basic"));
+        m.put("rulesCatService", Prefs.ruleCategoryOn(this, "service"));
+        m.put("rulesCatCustom", Prefs.ruleCategoryOn(this, "custom"));
+        m.put("awaOn", Prefs.awaOn(this));
+        m.put("awaUpdatedAt", RuleSets.awaUpdatedAt(this));
+        m.put("awaDownloading",
+                RuleSets.downloading.contains(Store.AWA_URL));
+        String awaFail = RuleSets.lastFailure.get(Store.AWA_URL);
+        m.put("awaFailure", awaFail == null ? "" : awaFail);
+        m.put("bypassCn", Prefs.bypassCn(this));
+        m.put("presetAdBlock", Prefs.adBlock(this));
+        m.put("presetQuic", Prefs.blockQuic(this));
+        Map<String, Object> presetSvc = new HashMap<>();
+        for (String svc : Prefs.DEFAULT_SERVICES) {
+            presetSvc.put(svc, Prefs.serviceOn(this, svc));
+        }
+        m.put("presetServices", presetSvc);
+        m.put("customRoutes", Prefs.customRoutes(this));
+        m.put("autoUpdate", Update.autoOn(this));
+        m.put("updState", Update.state);
+        m.put("updTag", Update.tag);
+        m.put("updNotes", Update.notes);
+        m.put("updError", Update.error);
+        m.put("updProgress", Update.progress);
+        m.put("updDownloaded", Update.downloaded);
+        m.put("updTotal", Update.total);
+        m.put("updPrompt", Update.prompt);
         m.put("theme", Prefs.themePref(this));
         m.put("language", Prefs.languagePref(this));
         m.put("insecureTls", Prefs.insecureTls(this));
         m.put("hideTimeout", Prefs.hideTimeout(this));
         m.put("sortByDelay", Prefs.sortByDelay(this));
+        m.put("favoriteNodes", Prefs.favoriteNodes(this,
+                meta == null ? "" : meta.id));
         m.put("menuCollapsed", Prefs.menuCollapsed(this));
         m.put("expandedGroup", expandedGroup);
         m.put("bypassApps", new ArrayList<>(Prefs.bypassApps(this)));
@@ -402,7 +438,7 @@ public class MainActivity extends FlutterActivity {
         m.put("navExpand", Prefs.navExpand(this));
         m.put("navShowHome", Prefs.navShow(this, "nav_show_home"));
         m.put("navShowConfigs", Prefs.navShow(this, "nav_show_configs"));
-        m.put("navShowData", Prefs.navShow(this, "nav_show_data"));
+        m.put("navShowRules", Prefs.navShow(this, "nav_show_rules"));
         m.put("coreVersion", App.coreVersion());
         m.put("versionName", App.versionName(this));
         m.put("permissions", permissions());
@@ -508,6 +544,7 @@ public class MainActivity extends FlutterActivity {
                 {"permQueryAll", "query_all"},
                 {"permBoot", "boot"},
                 {"permBattery", "battery"},
+                {"permInstall", "install"},
         };
         List<Map<String, Object>> out = new ArrayList<>();
         for (String[] p : list) {
@@ -522,6 +559,10 @@ public class MainActivity extends FlutterActivity {
 
     private boolean permGranted(String key) {
         if ("battery".equals(key)) return batteryIgnoring();
+        if ("install".equals(key)) {
+            return Build.VERSION.SDK_INT < 26
+                    || getPackageManager().canRequestPackageInstalls();
+        }
         switch (key) {
             case "internet":
             case "network_state":
@@ -698,6 +739,205 @@ public class MainActivity extends FlutterActivity {
                 pushSnapshot(true);
                 result.success(true);
                 break;
+            case "setRulesMaster":
+                Prefs.setRulesMaster(this,
+                        Boolean.TRUE.equals(call.<Boolean>argument("value")));
+                applyRuntimeChange();
+                pushSnapshot(true);
+                result.success(true);
+                break;
+            case "setRuleCategory":
+                Prefs.setRuleCategoryOn(this,
+                        call.<String>argument("key"),
+                        Boolean.TRUE.equals(call.<Boolean>argument("value")));
+                applyRuntimeChange();
+                pushSnapshot(true);
+                result.success(true);
+                break;
+            case "setPresetRule": {
+                String key = call.<String>argument("key");
+                Boolean v = call.argument("value");
+                boolean on = v == null || v;
+                if ("bypass".equals(key)) Prefs.setBypassCn(this, on);
+                else if ("adblock".equals(key)) Prefs.setAdBlock(this, on);
+                else if ("quic".equals(key)) Prefs.setBlockQuic(this, on);
+                else if (key != null) Prefs.setServiceOn(this, key, on);
+                applyRuntimeChange();
+                pushSnapshot(true);
+                result.success(true);
+                break;
+            }
+            case "setAwa": {
+                Prefs.setAwaOn(this,
+                        Boolean.TRUE.equals(call.<Boolean>argument("value")));
+                applyRuntimeChange();
+                pushSnapshot(true);
+                result.success(Prefs.awaOn(this));
+                break;
+            }
+            case "updateAwa": {
+                new Thread(() -> {
+                    boolean ok = RuleSets.updateAwa(this);
+                    String fail = RuleSets.lastFailure.get(Store.AWA_URL);
+                    handler.post(() -> {
+                        applyRuntimeChange();
+                        pushSnapshot(true);
+                        if (ok) result.success(true);
+                        else result.error("awa",
+                                fail == null ? "下载失败" : fail, null);
+                    });
+                }, "update-awa").start();
+                break;
+            }
+            case "saveCustomRoute": {
+                try {
+                    String json = call.<String>argument("rule");
+                    CustomRoutes.upsert(this,
+                            new org.json.JSONObject(json));
+                    applyRuntimeChange();
+                    pushSnapshot(true);
+                    result.success(true);
+                } catch (Exception e) {
+                    result.error("route", e.getMessage(), null);
+                }
+                break;
+            }
+            case "deleteCustomRoutes": {
+                List<String> ids = call.argument("ids");
+                CustomRoutes.delete(this,
+                        ids == null ? new ArrayList<>() : ids);
+                applyRuntimeChange();
+                pushSnapshot(true);
+                result.success(true);
+                break;
+            }
+            case "setCustomRouteEnabled": {
+                Boolean v = call.argument("value");
+                CustomRoutes.setEnabled(this,
+                        call.<String>argument("id"), v == null || v);
+                applyRuntimeChange();
+                pushSnapshot(true);
+                result.success(true);
+                break;
+            }
+            case "setCustomRouteAction": {
+                try {
+                    CustomRoutes.setAction(this,
+                            call.<String>argument("id"),
+                            call.<String>argument("action"));
+                    applyRuntimeChange();
+                    pushSnapshot(true);
+                    result.success(true);
+                } catch (Exception e) {
+                    result.error("route", e.getMessage(), null);
+                }
+                break;
+            }
+            case "importCustomRouteFile": {
+                pendingRouteResult = result;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                try {
+                    startActivityForResult(intent, REQ_ROUTE_FILE);
+                } catch (Exception e) {
+                    pendingRouteResult = null;
+                    result.error("pick", String.valueOf(e.getMessage()),
+                            null);
+                }
+                break;
+            }
+            case "importCustomRuleSetUrl": {
+                String url = call.<String>argument("url");
+                String name = call.<String>argument("name");
+                String action = call.<String>argument("action");
+                new Thread(() -> {
+                    try {
+                        int n = CustomRoutes.importRuleSetUrl(
+                                this, url, name, action);
+                        handler.post(() -> {
+                            applyRuntimeChange();
+                            pushSnapshot(true);
+                            result.success(n);
+                        });
+                    } catch (Exception e) {
+                        handler.post(() -> result.error("route",
+                                e.getMessage(), null));
+                    }
+                }, "import-ruleset-url").start();
+                break;
+            }
+            case "exportCustomRoutes": {
+                pendingRouteResult = result;
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/json");
+                intent.putExtra(Intent.EXTRA_TITLE,
+                        "prowl-custom-routes.json");
+                try {
+                    startActivityForResult(intent, REQ_ROUTE_EXPORT);
+                } catch (Exception e) {
+                    pendingRouteResult = null;
+                    result.error("export",
+                            String.valueOf(e.getMessage()), null);
+                }
+                break;
+            }
+            case "shareCustomRoutes": {
+                try {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("application/json");
+                    send.putExtra(Intent.EXTRA_TEXT,
+                            CustomRoutes.exportJson(this));
+                    send.putExtra(Intent.EXTRA_SUBJECT,
+                            "prowl-custom-routes.json");
+                    startActivity(Intent.createChooser(send, "Prowl"));
+                    result.success(true);
+                } catch (Exception e) {
+                    result.error("export", e.getMessage(), null);
+                }
+                break;
+            }
+            case "checkUpdate": {
+                boolean auto = Boolean.TRUE.equals(
+                        call.<Boolean>argument("auto"));
+                Update.listener = () -> pushSnapshot(true);
+                Update.check(this, auto,
+                        () -> handler.post(() -> {
+                            pushSnapshot(true);
+                            result.success(Update.state);
+                        }));
+                break;
+            }
+            case "downloadUpdate":
+                Update.listener = () -> pushSnapshot(true);
+                Update.download(this);
+                result.success(true);
+                break;
+            case "cancelUpdate":
+                Update.cancel();
+                result.success(true);
+                break;
+            case "installUpdate":
+                result.success(Update.install(this));
+                break;
+            case "snoozeUpdate":
+                Update.snooze(this);
+                pushSnapshot(true);
+                result.success(true);
+                break;
+            case "ackUpdatePrompt":
+                Update.prompt = false;
+                pushSnapshot(true);
+                result.success(true);
+                break;
+            case "setAutoUpdate": {
+                Boolean v = call.argument("value");
+                Update.setAutoOn(this, v == null || v);
+                pushSnapshot(true);
+                result.success(true);
+                break;
+            }
             case "setMenuCollapsed": {
                 Boolean v = call.argument("value");
                 Prefs.setMenuCollapsed(this, v != null && v);
@@ -994,6 +1234,19 @@ public class MainActivity extends FlutterActivity {
                 pushSnapshot(true);
                 result.success(true);
                 break;
+            case "toggleFavorite": {
+                Store.ConfigMeta favMeta = Store.selected(this);
+                String favTag = call.argument("tag");
+                if (favMeta == null || favTag == null || favTag.isEmpty()) {
+                    result.error("favorite", "no config", null);
+                    break;
+                }
+                boolean now = Prefs.toggleFavoriteNode(
+                        this, favMeta.id, favTag);
+                pushSnapshot(true);
+                result.success(now);
+                break;
+            }
             case "getInstalledApps": {
                 new Thread(() -> {
                     List<Map<String, Object>> apps = installedApps();
@@ -1006,9 +1259,9 @@ public class MainActivity extends FlutterActivity {
                 Prefs.setBypassApps(this, pkgs == null
                         ? new java.util.HashSet<>()
                         : new java.util.HashSet<>(pkgs));
+                String applied = applyReconnectChange();
                 pushSnapshot(true);
-                result.success(Box.state == Box.STARTED
-                        || Box.state == Box.STARTING ? "reconnect" : "saved");
+                result.success(applied);
                 break;
             }
             case "setProxyScope": {
@@ -1017,9 +1270,9 @@ public class MainActivity extends FlutterActivity {
                 Prefs.setBypassApps(this, pkgs == null
                         ? new java.util.HashSet<>()
                         : new java.util.HashSet<>(pkgs));
+                String applied = applyReconnectChange();
                 pushSnapshot(true);
-                result.success(Box.state == Box.STARTED
-                        || Box.state == Box.STARTING ? "reconnect" : "saved");
+                result.success(applied);
                 break;
             }
             case "setSubAutoHours":
@@ -1064,10 +1317,9 @@ public class MainActivity extends FlutterActivity {
                 Prefs.setTun(this, stack, mtu,
                         Boolean.TRUE.equals(call.<Boolean>argument("strict")),
                         Boolean.TRUE.equals(call.<Boolean>argument("autoRoute")));
-                applyRuntimeChange();
+                String applied = applyReconnectChange();
                 pushSnapshot(true);
-                result.success(Box.state == Box.STARTED
-                        || Box.state == Box.STARTING ? "reconnect" : "saved");
+                result.success(applied);
                 break;
             }
             case "permClick":
@@ -1099,6 +1351,16 @@ public class MainActivity extends FlutterActivity {
             case "openAppSettings":
                 openAppSettings(result);
                 break;
+            case "openUrl": {
+                String url = call.<String>argument("url");
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    result.success(true);
+                } catch (Exception e) {
+                    result.error("openUrl", String.valueOf(e.getMessage()), null);
+                }
+                break;
+            }
             default:
                 result.notImplemented();
         }
@@ -1110,6 +1372,18 @@ public class MainActivity extends FlutterActivity {
                     .setAction(VpnSvc.ACTION_RELOAD);
             startService(intent);
         }
+    }
+
+    /** 需重建 TUN 才生效的设置（代理范围/TUN 参数）统一走
+     *  受控重连：已连接立即重连生效，未连接只保存。 */
+    private String applyReconnectChange() {
+        if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
+            Intent intent = new Intent(this, VpnSvc.class)
+                    .setAction(VpnSvc.ACTION_RECONNECT);
+            startService(intent);
+            return "reconnecting";
+        }
+        return "saved";
     }
 
     private void toggleConnect(MethodChannel.Result result) {
@@ -1242,6 +1516,20 @@ public class MainActivity extends FlutterActivity {
 
     private void onPermClick(String key, MethodChannel.Result result) {
         try {
+            if ("install".equals(key)) {
+                if (Build.VERSION.SDK_INT >= 26
+                        && !getPackageManager()
+                                .canRequestPackageInstalls()) {
+                    Intent it = new Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:" + getPackageName()));
+                    startActivity(it);
+                    result.success("requested");
+                } else {
+                    result.success("allowed");
+                }
+                return;
+            }
             if ("battery".equals(key)) {
                 if (batteryIgnoring()) {
                     result.success("allowed");
@@ -1552,6 +1840,96 @@ public class MainActivity extends FlutterActivity {
                             t("importFailed") + "：" + e.getMessage(), null));
                 }
             }, "read-config-file").start();
+        } else if (requestCode == REQ_ROUTE_FILE
+                || requestCode == REQ_ROUTE_EXPORT) {
+            MethodChannel.Result r = pendingRouteResult;
+            pendingRouteResult = null;
+            if (r == null) return;
+            if (resultCode != RESULT_OK || data == null
+                    || data.getData() == null) {
+                r.success("cancelled");
+                return;
+            }
+            Uri uri = data.getData();
+            boolean isExport = requestCode == REQ_ROUTE_EXPORT;
+            new Thread(() -> {
+                try {
+                    if (isExport) {
+                        try (java.io.OutputStream out =
+                                getContentResolver()
+                                        .openOutputStream(uri, "wt")) {
+                            out.write(CustomRoutes.exportJson(this)
+                                    .getBytes(StandardCharsets.UTF_8));
+                            out.flush();
+                        }
+                        handler.post(() -> r.success("exported"));
+                        return;
+                    }
+                    byte[] bytes;
+                    try (InputStream in = getContentResolver()
+                            .openInputStream(uri)) {
+                        ByteArrayOutputStream bos =
+                                new ByteArrayOutputStream();
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            bos.write(buf, 0, n);
+                            if (bos.size() > 32 * 1024 * 1024) {
+                                throw new Exception("file too large");
+                            }
+                        }
+                        bytes = bos.toByteArray();
+                    }
+                    String name = uri.getLastPathSegment();
+                    if (name == null || name.isEmpty()) name = "rules";
+                    int slash = name.lastIndexOf('/');
+                    if (slash >= 0) name = name.substring(slash + 1);
+                    String low = name.toLowerCase();
+                    int count;
+                    boolean binary = bytes.length >= 3
+                            && bytes[0] == 'S' && bytes[1] == 'R'
+                            && bytes[2] == 'S';
+                    if (binary || low.endsWith(".srs")) {
+                        count = CustomRoutes.importRuleSetFile(
+                                this, name, bytes);
+                    } else {
+                        String text = new String(bytes,
+                                StandardCharsets.UTF_8);
+                        // source 规则集 {rules:[{domain_suffix..}]}
+                        // 与导出格式区分：无 kind 且规则条目是
+                        // sing-box 匹配字段时按规则集文件导入。
+                        boolean sourceSet = false;
+                        try {
+                            org.json.JSONObject o =
+                                    new org.json.JSONObject(text);
+                            org.json.JSONArray rs =
+                                    o.optJSONArray("rules");
+                            if (rs != null && !o.has("kind")
+                                    && rs.length() > 0) {
+                                org.json.JSONObject first =
+                                        rs.optJSONObject(0);
+                                if (first != null && !first.has("name")
+                                        && !first.has("action")) {
+                                    sourceSet = true;
+                                }
+                            }
+                        } catch (Exception ignored) { }
+                        count = sourceSet
+                                ? CustomRoutes.importRuleSetFile(
+                                        this, name, bytes)
+                                : CustomRoutes.importJson(this, text);
+                    }
+                    final int finalCount = count;
+                    handler.post(() -> {
+                        applyRuntimeChange();
+                        pushSnapshot(true);
+                        r.success(finalCount);
+                    });
+                } catch (Exception e) {
+                    handler.post(() -> r.error("route",
+                            e.getMessage(), null));
+                }
+            }, "custom-route-file").start();
         }
     }
 

@@ -430,17 +430,86 @@ public final class Prefs {
     public static void setMode(Context c, int m) {
         sp(c).edit().putInt("mode", m).apply();
     }
+    /** 绕过中国大陆（Jamie v0.41 加回）：默认开=现状；
+     *  关=智能模式国内也走代理。规则集内置，只是注入与否，
+     *  不引入下载依赖。旧键 bypassCn 是 v0.31 前的存值，
+     *  换新键避免旧关值突然生效。 */
+    /** 规则总开关（v0.43）：默认开；关=预置+自定义全部
+     *  不注入，子开关状态保留。 */
+    public static boolean rulesMaster(Context c) {
+        return sp(c).getBoolean("rules_master", true);
+    }
+    public static void setRulesMaster(Context c, boolean on) {
+        sp(c).edit().putBoolean("rules_master", on).commit();
+    }
+    /** 规则分类总开关：builtin/custom，默认开；关=整类不注入，
+     *  子开关状态保留。v0.45 二级分类：内置=旧基础+服务合并，
+     *  builtin 派生自旧两键（迁移不丢：任一旧类关着内置显关，
+     *  拨动内置同时写两键），注入仍读旧两键同一状态。 */
+    public static boolean ruleCategoryOn(Context c, String cat) {
+        if ("builtin".equals(cat)) {
+            return ruleCategoryOn(c, "basic")
+                    && ruleCategoryOn(c, "service");
+        }
+        return sp(c).getBoolean("rules_cat_" + cat, true);
+    }
+    public static void setRuleCategoryOn(Context c, String cat, boolean on) {
+        if ("builtin".equals(cat)) {
+            sp(c).edit().putBoolean("rules_cat_basic", on)
+                    .putBoolean("rules_cat_service", on).commit();
+            return;
+        }
+        if (!"basic".equals(cat) && !"service".equals(cat)
+                && !"custom".equals(cat)) return;
+        sp(c).edit().putBoolean("rules_cat_" + cat, on).commit();
+    }
+    public static String ruleCategorySig(Context c) {
+        return ruleCategoryOn(c, "basic") + "/"
+                + ruleCategoryOn(c, "service") + "/"
+                + ruleCategoryOn(c, "custom");
+    }
     public static boolean bypassCn(Context c) {
-        return true; // 智能模式固定开，旧存值忽略
+        return sp(c).getBoolean("bypass_cn", true);
     }
     public static void setBypassCn(Context c, boolean on) {
-        sp(c).edit().putBoolean("bypassCn", on).apply();
+        sp(c).edit().putBoolean("bypass_cn", on).commit();
     }
+    /** 屏蔽广告预置开关（v0.42 代理模式页规则区）：默认开
+     *  =原固定模板；关则广告规则不注入。换新键避旧存值。 */
     public static boolean adBlock(Context c) {
-        return true; // 智能模式固定开，旧存值忽略
+        return sp(c).getBoolean("preset_adblock", true);
     }
     public static void setAdBlock(Context c, boolean on) {
-        sp(c).edit().putBoolean("adBlock", on).apply();
+        sp(c).edit().putBoolean("preset_adblock", on).commit();
+    }
+    /** 屏蔽 QUIC（UDP 443）：新预置，默认关不改现有行为。 */
+    public static boolean blockQuic(Context c) {
+        return sp(c).getBoolean("preset_quic", false);
+    }
+    public static void setBlockQuic(Context c, boolean on) {
+        sp(c).edit().putBoolean("preset_quic", on).commit();
+    }
+    /** 服务分流预置开关：默认开=原固定模板，关则该服务
+     *  规则不注入（流量落入口组）。 */
+    /** 广告规则来源：builtin 内置 / awa 秋风（壳下载）。
+     *  v0.45 起界面是秋风卡开关：开=awa 替代内置广告，
+     *  关=内置（内置屏蔽广告开时）。状态仍只存这一处，
+     *  旧存值直接迁移。 */
+    public static String adSource(Context c) { return sp(c).getString("ad_source", "builtin"); }
+    public static void setAdSource(Context c, String v) {
+        sp(c).edit().putString("ad_source", "awa".equals(v) ? "awa" : "builtin").commit();
+    }
+    public static boolean awaOn(Context c) {
+        return "awa".equals(adSource(c));
+    }
+    public static void setAwaOn(Context c, boolean on) {
+        setAdSource(c, on ? "awa" : "builtin");
+    }
+    public static boolean serviceOn(Context c, String svc) {
+        return sp(c).getBoolean("preset_svc_" + svc, true);
+    }
+    public static void setServiceOn(Context c, String svc, boolean on) {
+        sp(c).edit().putBoolean("preset_svc_" + svc, on).commit();
     }
     /** 忽略证书错误：默认关，开则运行副本 outbounds tls.insecure=true。 */
     public static boolean insecureTls(Context c) {
@@ -462,6 +531,37 @@ public final class Prefs {
     }
     public static void setSortByDelay(Context c, boolean v) {
         sp(c).edit().putBoolean("sort_by_delay", v).apply();
+    }
+    /** 收藏置顶节点（v0.46）：按配置存有序节点名，收藏顺序
+     *  即置顶顺序；切换配置各自独立。JSON 数组存，节点名
+     *  含任意字符不丢。 */
+    public static java.util.List<String> favoriteNodes(Context c,
+                                                       String configId) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (configId == null || configId.isEmpty()) return out;
+        String raw = sp(c).getString("fav_nodes_" + configId, "");
+        if (raw == null || raw.isEmpty()) return out;
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(raw);
+            for (int i = 0; i < a.length(); i++) {
+                String t = a.optString(i, "");
+                if (!t.isEmpty() && !out.contains(t)) out.add(t);
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+    /** 收藏/取消收藏，返回切换后是否收藏。 */
+    public static boolean toggleFavoriteNode(Context c, String configId,
+                                             String tag) {
+        java.util.List<String> favs = favoriteNodes(c, configId);
+        boolean now;
+        if (favs.contains(tag)) { favs.remove(tag); now = false; }
+        else { favs.add(tag); now = true; }
+        org.json.JSONArray a = new org.json.JSONArray();
+        for (String t : favs) a.put(t);
+        sp(c).edit().putString("fav_nodes_" + configId, a.toString())
+                .commit();
+        return now;
     }
     /** 分应用绕过包名集合。 */
     public static Set<String> bypassApps(Context c) {
@@ -505,9 +605,14 @@ public final class Prefs {
             "tiktok", "fcm"};
 
     public static java.util.Set<String> overrideServices(Context c) {
-        // 固定模板：AI/YouTube/Google/Telegram/GitHub/TikTok/FCM
-        // 恒开；旧空集（老用户迁移冻结）不再让服务分流缺失。
-        return new HashSet<>(java.util.Arrays.asList(DEFAULT_SERVICES));
+        // 模板服务默认全开；代理模式页规则区开关关掉的摘除，
+        // 与开关同一状态（v0.42），不再是假开关。
+        java.util.Set<String> out = new HashSet<>();
+        if (!ruleCategoryOn(c, "service")) return out;
+        for (String svc : DEFAULT_SERVICES) {
+            if (serviceOn(c, svc)) out.add(svc);
+        }
+        return out;
     }
     public static void setOverrideManaged(Context c, String mode,
                                           java.util.Set<String> services) {
@@ -575,7 +680,14 @@ public final class Prefs {
         sp(c).edit().putBoolean("override_enabled", enabled)
                 .putString("override_json", json).apply();
     }
-    // ---- 自定义路由规则（持久化，注入运行副本）----
+    // ---- 自定义路由（v0.42 卡片规则，custom_routes_v2）----
+    public static String customRoutes(Context c) {
+        return sp(c).getString("custom_routes_v2", "[]");
+    }
+    public static void setCustomRoutes(Context c, String json) {
+        sp(c).edit().putString("custom_routes_v2", json).commit();
+    }
+    // ---- 旧自定义规则残留（已删功能，存值不再应用）----
     public static String customRules(Context c) {
         return "[]"; // 自定义规则已删，旧存值不再应用
     }
@@ -756,6 +868,7 @@ public final class Prefs {
                 .remove("region_groups")
                 .putBoolean("sort_by_delay", true)
                 .putBoolean("hide_timeout", false)
+                .putBoolean("bypass_cn", true)
                 .remove("test_url")
                 .putString("managed_defaults", "{}")
                 .putString("region_defaults", "{}")

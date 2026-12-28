@@ -1,0 +1,49 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:proxy/main.dart';
+
+void main() {
+  testWidgets('rules page: master + builtin/awa/custom cards', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: RulesPage())),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    // 顶部总开关 + 三张大卡（内置/秋风/自定义导入）各带整类开关
+    expect(find.byType(Switch), findsNWidgets(4));
+    expect(find.byIcon(Icons.tune_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.block_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.route_outlined), findsOneWidget);
+  });
+
+  testWidgets('tap builtin card opens all preset switches, back returns', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: RulesPage())),
+    );
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.tune_outlined));
+    await tester.pumpAndSettle();
+    // 详情：基础 3 + 服务 7 全部开关（含内置屏蔽广告）
+    expect(find.byType(Switch), findsNWidgets(10));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(Switch), findsNWidgets(4));
+  });
+
+  testWidgets('tap awa card opens awa detail with update row', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: RulesPage())),
+    );
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.block_outlined));
+    await tester.pumpAndSettle();
+    // 详情：启用开关 + 更新状态 + 立即更新
+    expect(find.byType(Switch), findsOneWidget);
+    expect(find.byIcon(Icons.refresh_outlined), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(Switch), findsNWidgets(4));
+  });
+}

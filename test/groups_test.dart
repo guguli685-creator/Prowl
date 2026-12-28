@@ -65,8 +65,11 @@ void main() {
     expect(find.byKey(const ValueKey('group-row-节点选择')), findsOneWidget);
     expect(find.byKey(const ValueKey('group-row-AI服务')), findsOneWidget);
     expect(find.byKey(const ValueKey('group-row-故障转移')), findsOneWidget);
-    expect(find.text('Selector'), findsNWidgets(2));
-    expect(find.text('Fallback'), findsOneWidget);
+    // v0.41 化繁为简：组行不再堆类型/可见总数，只留延迟
+    expect(find.text('Selector'), findsNothing);
+    expect(find.text('Fallback'), findsNothing);
+    expect(find.textContaining('/'), findsNothing);
+    expect(find.text('116 ms'), findsNWidgets(3));
     expect(find.byIcon(Icons.chevron_right), findsNWidgets(3));
     // 首页不再内嵌成员
     expect(find.byKey(const ValueKey('member-row-节点选择-JP01')), findsNothing);
@@ -93,7 +96,9 @@ void main() {
     String? selectedGroup;
     String? selectedTag;
     var sortToggled = false;
+    var hideToggled = false;
     var tested = false;
+    String? favToggled;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -105,7 +110,9 @@ void main() {
               selectedTag = t;
             },
             onToggleSort: () => sortToggled = true,
+            onToggleHide: () => hideToggled = true,
             onTest: () => tested = true,
+            onToggleFavorite: (t) => favToggled = t,
           ),
         ),
       ),
@@ -127,6 +134,8 @@ void main() {
     // 排序/测速图标真触发
     await tester.tap(find.byKey(const ValueKey('sheet-sort')));
     expect(sortToggled, isTrue);
+    await tester.tap(find.byKey(const ValueKey('sheet-hide')));
+    expect(hideToggled, isTrue);
     await tester.tap(find.byKey(const ValueKey('sheet-test')));
     expect(tested, isTrue);
     // 点节点真切换，勾立即更新
@@ -134,6 +143,15 @@ void main() {
     await tester.pump();
     expect(selectedGroup, '节点选择');
     expect(selectedTag, 'JP01');
+    // 长按节点弹收藏菜单，点收藏真触发
+    await tester.longPress(
+      find.byKey(const ValueKey('member-row-节点选择-JP01')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('favorite-toggle')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('favorite-toggle')));
+    await tester.pumpAndSettle();
+    expect(favToggled, 'JP01');
     // 展开隐藏超时
     await tester.tap(find.byKey(const ValueKey('sheet-hidden')));
     await tester.pumpAndSettle();

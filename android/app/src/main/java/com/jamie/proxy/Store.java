@@ -1672,6 +1672,15 @@ final class Store {
     private static String finalizeRuntime(JSONObject root) {
         try {
             root.remove("_prowl"); // Prowl 元数据不喂内核
+            JSONObject rt0 = root.optJSONObject("route");
+            JSONArray rules0 = rt0 == null ? null
+                    : rt0.optJSONArray("rules");
+            if (rules0 != null) {
+                for (int i = 0; i < rules0.length(); i++) {
+                    JSONObject r0 = rules0.optJSONObject(i);
+                    if (r0 != null) r0.remove("_prowl_custom");
+                }
+            }
             rewriteJsdelivrUrls(root);
             ensureDirectDomainResolver(root);
             // 规则集改壳子托管下载（RuleSets）：运行副本远程
@@ -2620,6 +2629,33 @@ final class Store {
     }
 
 
+    static final String AWA_URL = "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Singbox.json";
+    private static void injectAwa(JSONObject root, JSONObject route) {
+        try {
+            JSONArray sets = route.optJSONArray("rule_set");
+            if (sets == null) { sets = new JSONArray(); route.put("rule_set", sets); }
+            boolean has = false;
+            for (int i = 0; i < sets.length(); i++) {
+                JSONObject d = sets.optJSONObject(i);
+                if (d != null && "awa-ads".equals(d.optString("tag"))) has = true;
+            }
+            if (!has) sets.put(new JSONObject().put("type", "remote").put("tag", "awa-ads")
+                    .put("format", "source").put("url", AWA_URL).put("update_interval", "1d"));
+            JSONArray rules = route.optJSONArray("rules");
+            if (rules == null) { rules = new JSONArray(); route.put("rules", rules); }
+            rules.put(new JSONObject().put("rule_set", "awa-ads").put("action", "reject"));
+            JSONObject dns = root.optJSONObject("dns");
+            if (dns != null) {
+                JSONArray dr = dns.optJSONArray("rules");
+                if (dr == null) { dr = new JSONArray(); dns.put("rules", dr); }
+                JSONArray nd = new JSONArray();
+                nd.put(new JSONObject().put("rule_set", "awa-ads").put("action", "reject").put("no_drop", true));
+                for (int i = 0; i < dr.length(); i++) nd.put(dr.opt(i));
+                dns.put("rules", nd);
+            }
+        } catch (Exception ignored) {}
+    }
+
     /** 托管覆写服务 -> 官方 sing-geosite rule-set 名（FCM 用域名后缀）。 */
     private static final String[][] OVERRIDE_SERVICES = {
             {"ai", "category-ai-!cn"},
@@ -3008,7 +3044,9 @@ final class Store {
         if (content == null) return null;
         ConfigMeta m = selected(c);
         if (m == null || m.rawMode) return content;
-        String sig = m.id + "|" + Prefs.overrideServices(c)
+        String sig = m.id + "|" + Prefs.bypassCn(c)
+                + "|" + Prefs.ruleCategorySig(c)
+                + "|" + Prefs.overrideServices(c)
                 + "|" + Prefs.managedDefaultsSig(c, m.id);
         if (content == managedCacheContent
                 && sig.equals(managedCacheSig)
@@ -3583,60 +3621,94 @@ final class Store {
                 if (skipInjectedRuleSets) stripRemoteRuleSets(root);
                 return finalizeRuntime(root);
             }
-            // 自定义规则注入（规则集定义 + 规则），再统一拖序；
-            // 规则集下载失败重试时整段跳过，先保证能启动。
-            try {
-                if (skipInjectedRuleSets) throw new Exception("skip");
-                JSONArray defs = new JSONArray(Prefs.customRuleSets(c));
-                if (defs.length() > 0) {
-                    JSONArray sets = route.optJSONArray("rule_set");
-                    if (sets == null) { sets = new JSONArray(); route.put("rule_set", sets); }
-                    for (int i = 0; i < defs.length(); i++) {
-                        JSONObject d = defs.optJSONObject(i);
-                        if (d == null) continue;
-                        boolean exists = false;
-                        for (int j = 0; j < sets.length(); j++) {
-                            JSONObject ex = sets.optJSONObject(j);
-                            if (ex != null && d.optString("tag")
-                                    .equals(ex.optString("tag"))) exists = true;
-                        }
-                        if (!exists) sets.put(d);
+            if (!Prefs.rulesMaster(c)) {
+                // 规则总开关关：预置+自定义全部不注入，智能模式
+                // 等同全走入口代理组；只留 sniff/hijack/resolve。
+                JSONArray keep = new JSONArray();
+                JSONArray old = route.optJSONArray("rules");
+                if (old != null) {
+                    for (int i = 0; i < old.length(); i++) {
+                        JSONObject r = old.optJSONObject(i);
+                        if (r == null) continue;
+                        String act = r.optString("action");
+                        if ("sniff".equals(act) || "hijack-dns".equals(act)
+                                || "resolve".equals(act)) keep.put(r);
                     }
                 }
-                JSONArray customs = new JSONArray(Prefs.customRules(c));
-                if (customs.length() > 0) {
-                    JSONArray rules0 = route.optJSONArray("rules");
-                    if (rules0 == null) { rules0 = new JSONArray(); route.put("rules", rules0); }
-                    JSONArray merged0 = new JSONArray();
-                    int insertAt = 0;
-                    for (int i = 0; i < rules0.length(); i++) {
-                        JSONObject r = rules0.optJSONObject(i);
-                        if (r != null && isFixedRule(r)) insertAt = i + 1;
+                route.put("rules", keep);
+                // DNS 只摘规则类（国内本地解析/广告），FakeIP 等
+                // 基础规则保留不破坏解析链。
+                JSONObject dnsObj = root.optJSONObject("dns");
+                JSONArray dnsRules = dnsObj == null ? null
+                        : dnsObj.optJSONArray("rules");
+                if (dnsRules != null) {
+                    JSONArray keepDns = new JSONArray();
+                    for (int i = 0; i < dnsRules.length(); i++) {
+                        JSONObject r = dnsRules.optJSONObject(i);
+                        String t = r == null ? ""
+                                : r.toString().toLowerCase();
+                        if (t.contains("geosite-cn") || t.contains("ads")
+                                || t.contains("awa")) continue;
+                        keepDns.put(dnsRules.opt(i));
                     }
-                    for (int i = 0; i < rules0.length(); i++) {
-                        if (i == insertAt) {
-                            for (int j = 0; j < customs.length(); j++) {
-                                merged0.put(customs.opt(j));
-                            }
-                        }
-                        merged0.put(rules0.opt(i));
-                    }
-                    if (insertAt >= rules0.length()) {
-                        for (int j = 0; j < customs.length(); j++) {
-                            merged0.put(customs.opt(j));
-                        }
-                    }
-                    route.put("rules", merged0);
+                    dnsObj.put("rules", keepDns);
                 }
-            } catch (Exception ignored) { }
+                stripRemoteRuleSets(root);
+                return finalizeRuntime(root);
+            }
+            // 自定义路由注入（v0.42）：用户规则排内置模板之前，
+            // 降级重试时整段跳过先保证启动。QUIC 预置紧随其后。
+            int customCount = 0;
+            if (!skipInjectedRuleSets) {
+                try {
+                    if (Prefs.ruleCategoryOn(c, "custom")) {
+                        customCount = CustomRoutes.inject(c, root, route,
+                                content);
+                    }
+                } catch (Exception e) {
+                    Box.appendLog("custom routes inject failed: "
+                            + e.getClass().getSimpleName());
+                }
+                if (Prefs.ruleCategoryOn(c, "basic")
+                        && Prefs.blockQuic(c)) {
+                    try {
+                        JSONObject quic = new JSONObject();
+                        quic.put("network", "udp");
+                        quic.put("port", 443);
+                        quic.put("action", "reject");
+                        JSONArray qr = route.optJSONArray("rules");
+                        if (qr == null) {
+                            qr = new JSONArray();
+                            route.put("rules", qr);
+                        }
+                        int at = 0;
+                        for (int i = 0; i < qr.length(); i++) {
+                            JSONObject r0 = qr.optJSONObject(i);
+                            if (r0 != null && isFixedRule(r0)) at = i + 1;
+                        }
+                        at += customCount;
+                        JSONArray mergedQ = new JSONArray();
+                        for (int i = 0; i < qr.length(); i++) {
+                            if (i == at) mergedQ.put(quic);
+                            mergedQ.put(qr.opt(i));
+                        }
+                        if (at >= qr.length()) mergedQ.put(quic);
+                        route.put("rules", mergedQ);
+                    } catch (Exception ignored) { }
+                }
+            }
             // 用户拖动重排的规则顺序（固定规则恒最前）
             JSONArray ordered = route.optJSONArray("rules");
             if (ordered != null) route.put("rules", applyRuleOrder(c, ordered));
-            // 规则模式：开关摘规则
-            boolean bypass = Prefs.bypassCn(c);
-            boolean adblock = Prefs.adBlock(c);
+            // 规则模式：开关摘规则。v0.45 秋风独立成类：开关开
+            // 即用秋风替代内置广告（不依赖内置类/屏蔽广告子开关），
+            // 关则回内置（内置屏蔽广告开时）。
+            boolean basicOn = Prefs.ruleCategoryOn(c, "basic");
+            boolean bypass = basicOn && Prefs.bypassCn(c);
+            boolean adblock = basicOn && Prefs.adBlock(c);
+            boolean awa = Prefs.awaOn(c);
             JSONArray rules = route.optJSONArray("rules");
-            if (rules != null && (!bypass || !adblock)) {
+            if (rules != null && (!bypass || !adblock || awa)) {
                 JSONArray keep = new JSONArray();
                 for (int i = 0; i < rules.length(); i++) {
                     JSONObject r = rules.optJSONObject(i);
@@ -3651,18 +3723,42 @@ final class Store {
                             || t.contains("anti-ad"))
                             && ("reject".equals(ob) || "block".equals(ob)
                             || "reject".equals(r.optString("action")));
+                    if (r.optBoolean("_prowl_custom")) {
+                        keep.put(r);
+                        continue;
+                    }
                     if (isBypass && !bypass) continue;
-                    if (isAd && !adblock) continue;
+                    if (isAd && (!adblock || awa)) continue;
                     keep.put(r);
                 }
                 route.put("rules", keep);
+            }
+            // 绕过大陆关：DNS 的国内域名本地解析规则一并摘，
+            // 国内域名走远程 DNS+代理，不留半截直连。
+            if (!bypass) {
+                JSONObject dnsObj = root.optJSONObject("dns");
+                JSONArray dnsRules = dnsObj == null ? null
+                        : dnsObj.optJSONArray("rules");
+                if (dnsRules != null) {
+                    JSONArray keepDns = new JSONArray();
+                    for (int i = 0; i < dnsRules.length(); i++) {
+                        JSONObject r = dnsRules.optJSONObject(i);
+                        if (r != null && r.toString().toLowerCase()
+                                .contains("geosite-cn")) continue;
+                        keepDns.put(dnsRules.opt(i));
+                    }
+                    dnsObj.put("rules", keepDns);
+                }
             }
             // 开关开但配置无对应规则：运行副本注入官方 rule-set，
             // 开关不再假开；关则不注入（已有规则上面已摘除）。
             if (!skipInjectedRuleSets && bypass && !hasBypassRule(content)) {
                 injectRuleSet(root, route, content, true);
             }
-            if (!skipInjectedRuleSets && adblock && !hasAdBlockRule(content)) {
+            if (!skipInjectedRuleSets && awa) {
+                injectAwa(root, route);
+            } else if ((adblock || awa) && !hasAdBlockRule(content)) {
+                // 秋风下载失败降级时回退内置，不中断
                 injectRuleSet(root, route, content, false);
             }
             if (!skipInjectedRuleSets) {
@@ -3819,6 +3915,10 @@ final class Store {
             }
         }
         return -1;
+    }
+
+    static void ensureDirectPublic(JSONObject root) throws Exception {
+        ensureDirect(root);
     }
 
     private static void ensureDirect(JSONObject root) throws Exception {

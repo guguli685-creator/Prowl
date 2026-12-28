@@ -118,6 +118,13 @@ const _str = <String, List<String>>{
     '국내 직결, 해외는 프록시, 자동 설정',
   ],
   'modeGlobalSub': ['全部走代理', 'Everything via proxy', 'すべてプロキシ経由', '전부 프록시 경유'],
+  'bypassCn': ['绕过中国大陆', 'Bypass mainland China', '中国本土を迂回', '중국 본토 우회'],
+  'bypassCnSub': [
+    '智能模式国内直连，关掉国内也走代理',
+    'China direct in Smart mode; off sends it via proxy too',
+    'スマート時国内直結、オフで国内もプロキシ経由',
+    '스마트 모드 국내 직결, 끄면 국내도 프록시 경유',
+  ],
   'modeDirectSub': ['全部不走代理', 'Everything direct', 'すべて直接接続', '전부 직접 연결'],
   'currentConfig': ['当前配置', 'Current config', '現在の設定', '현재 설정'],
   'nodesN': ['%d 个节点', '%d nodes', '%d ノード', '노드 %d개'],
@@ -181,12 +188,8 @@ const _str = <String, List<String>>{
   'autoSelect': ['自动选择', 'Auto', '自動選択', '자동 선택'],
   'directLabel': ['直连', 'Direct', '直接', '직결'],
   'sortByDelay': ['按延迟排序', 'Sort by delay', '遅延順', '지연순 정렬'],
-  'sortByDelaySub': [
-    '组内延迟低的在前，超时沉底',
-    'Fastest first, timeouts last',
-    '遅延の低い順、タイムアウトは最後',
-    '지연 낮은 순, 시간 초과는 맨 아래',
-  ],
+  'favoritePin': ['收藏置顶', 'Pin favorite', 'お気に入りを固定', '즐겨찾기 고정'],
+  'unfavorite': ['取消收藏', 'Unpin favorite', 'お気に入りを解除', '즐겨찾기 해제'],
   'managedMode': ['自动配好', 'Auto setup', '自動設定', '자동 설정'],
   'managedModeSub': [
     '只用节点，其余自动配好，不用管',
@@ -214,6 +217,9 @@ const _str = <String, List<String>>{
   ],
   'logsSub': ['查看内核日志', 'View core logs', 'コアログを表示', '코어 로그 보기'],
   'memoryInfo': ['内存信息', 'Memory', 'メモリ', '메모리'],
+  'activeConn': ['活跃连接', 'Active connections', 'アクティブ接続', '활성 연결'],
+  'processMem': ['进程', 'Process', 'プロセス', '프로세스'],
+  'kernelMem': ['内核', 'Core', 'コア', '코어'],
   'goroutines': ['协程', 'Goroutines', 'ゴルーチン', '고루틴'],
   'connections': ['条连接', 'connections', '接続', '연결'],
   'noActivity': ['暂无连接', 'No connections', '接続がありません', '연결 없음'],
@@ -289,10 +295,10 @@ const _str = <String, List<String>>{
     '시스템 VpnService TUN 경유',
   ],
   'reconnectHint': [
-    '已保存，重新连接后生效',
-    'Saved; reconnect to apply',
-    '保存しました。再接続で有効',
-    '저장됨. 다시 연결하면 적용',
+    '已保存，正在重新连接',
+    'Saved, reconnecting',
+    '保存しました。再接続中',
+    '저장됨. 다시 연결 중',
   ],
   'themeSystem': ['跟随系统', 'System', 'システム', '시스템'],
   'themeLight': ['浅色', 'Light', 'ライト', '라이트'],
@@ -393,6 +399,7 @@ const _str = <String, List<String>>{
   'subUpdateNow': ['立即更新', 'Update now', '今すぐ更新', '지금 업데이트'],
   'subLastUpdate': ['更新时间', 'Updated', '更新日時', '업데이트 시간'],
   'subSize': ['大小', 'Size', 'サイズ', '크기'],
+  'nodeCount': ['节点数', 'Nodes', 'ノード数', '노드 수'],
   'subNever': ['未更新', 'Never', '未更新', '업데이트 안 됨'],
   'subRemain': ['剩余', 'Remaining', '残り', '남음'],
   'subUsed': ['已用', 'Used', '使用済み', '사용'],
@@ -400,6 +407,8 @@ const _str = <String, List<String>>{
   'subDaysLeft': ['剩 %d 天', '%d days left', '残り%d日', '%d일 남음'],
   'subExpired': ['已过期', 'Expired', '期限切れ', '만료됨'],
   'subResetDays': ['%d 天后重置', 'Resets in %d days', '%d日後にリセット', '%d일 후 초기화'],
+  'subReset': ['重置', 'Reset', 'リセット', '초기화'],
+  'subInfo': ['订阅信息', 'Subscription info', '購読情報', '구독 정보'],
   'subUnlimited': ['不限量', 'Unlimited', '無制限', '무제한'],
   'editConfig': ['编辑配置', 'Edit config', '設定を編集', '설정 편집'],
   'editContent': ['编辑内容', 'Edit content', '内容を編集', '내용 편집'],
@@ -419,6 +428,46 @@ const _str = <String, List<String>>{
   'version': ['版本', 'Version', 'バージョン', '버전'],
   'author': ['作者', 'Author', '作者', '제작자'],
   'coreVersion': ['内核', 'Core', 'コア', '코어'],
+  'projectUrl': ['项目地址', 'Project', 'プロジェクト', '프로젝트'],
+  'checkUpdate': ['检查更新', 'Check for updates', 'アップデート確認', '업데이트 확인'],
+  'autoCheckUpdate': ['自动检查更新', 'Auto check updates', '自動確認', '자동 확인'],
+  'autoCheckUpdateSub': [
+    '每天一次，有新版提醒',
+    'Once a day, notify on new version',
+    '1日1回、新版を通知',
+    '하루 한 번, 새 버전 알림',
+  ],
+  'checkingUpdate': ['正在检查…', 'Checking…', '確認中…', '확인 중…'],
+  'latestVersion': ['已是最新版本', 'Already up to date', '最新版です', '최신 버전입니다'],
+  'newVersion': ['发现新版本', 'New version', '新バージョン', '새 버전'],
+  'updateNow': ['立即更新', 'Update now', '今すぐ更新', '지금 업데이트'],
+  'later': ['稍后', 'Later', '後で', '나중에'],
+  'downloading': ['正在下载', 'Downloading', 'ダウンロード中', '다운로드 중'],
+  'cancelDownload': ['取消下载', 'Cancel download', 'キャンセル', '다운로드 취소'],
+  'updateFailed': ['更新失败', 'Update failed', '更新に失敗', '업데이트 실패'],
+  'openReleasePage': [
+    '打开 Release 页',
+    'Open Releases page',
+    'Releases を開く',
+    'Releases 열기',
+  ],
+  'permInstall': [
+    '安装应用（更新）',
+    'Install apps (updates)',
+    'アプリのインストール（更新）',
+    '앱 설치(업데이트)',
+  ],
+  'aboutTagline': [
+    '干净的 sing-box 代理客户端',
+    'A clean sing-box proxy client',
+    'クリーンな sing-box プロキシ',
+    '깔끔한 sing-box 프록시',
+  ],
+  'updateChannel': ['更新渠道', 'Update channel', '更新チャンネル', '업데이트 채널'],
+  'channelStable': ['正式版', 'Stable', '正式版', '정식판'],
+  'moreSection': ['更多', 'More', 'その他', '더보기'],
+  'contributors': ['贡献者', 'Contributors', '貢献者', '기여자'],
+  'coreRepo': ['内核', 'Core', 'コア', '코어'],
   'aboutText': [
     'Prowl 是图形壳，连接走系统 VpnService TUN，代理内核为官方 sing-box libbox。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
     'Prowl is a graphical shell; traffic goes through the system VpnService TUN, core is the official sing-box libbox. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
@@ -555,6 +604,192 @@ const _str = <String, List<String>>{
     '스마트 모드 등을 기본값으로 복원합니다. 구성·외관은 유지.',
   ],
   'resetDone': ['已恢复默认设置', 'Defaults restored', 'デフォルトに戻しました', '기본값 복원 완료'],
+  'rulesSection': ['规则', 'Rules', 'ルール', '규칙'],
+  'on': ['开', 'On', 'オン', '켬'],
+  'off': ['关', 'Off', 'オフ', '끔'],
+  'rulesMaster': ['规则总开关', 'All rules', 'ルール全体', '규칙 전체'],
+  'rulesMasterSub': [
+    '关掉全部规则不生效，子开关保留',
+    'Off disables all rules; sub-switches kept',
+    'オフで全ルール無効、子設定は保持',
+    '끄면 모든 규칙 비활성, 하위 설정 유지',
+  ],
+  'rulesSmartOnly': [
+    '智能模式生效，全局/直连不受影响',
+    'Smart mode only; Global/Direct unaffected',
+    'スマート時のみ有効',
+    '스마트 모드에서만 적용',
+  ],
+  'basicRules': ['基础规则', 'Basic rules', '基本ルール', '기본 규칙'],
+  'serviceRules': ['服务分流', 'Service routing', 'サービス分流', '서비스 라우팅'],
+  'enabledOf': ['已开 %d/%d', '%d/%d on', '%d/%d オン', '%d/%d 켬'],
+  'noData': ['暂无数据', 'No data', 'データなし', '데이터 없음'],
+  'presetAdBlock': ['屏蔽广告', 'Block ads', '広告をブロック', '광고 차단'],
+  'presetAdBlockSub': [
+    '内置广告域名直接拦下',
+    'Built-in ad domains are rejected',
+    '内蔵広告ドメインを遮断',
+    '내장 광고 도메인 차단',
+  ],
+  'presetQuic': ['屏蔽 QUIC', 'Block QUIC', 'QUICをブロック', 'QUIC 차단'],
+  'presetQuicSub': [
+    '拦 UDP 443，强制走 TCP',
+    'Rejects UDP 443, forcing TCP',
+    'UDP 443を遮断しTCPへ',
+    'UDP 443 차단, TCP 강제',
+  ],
+  'presetAi': ['AI 服务分流', 'AI services', 'AIサービス', 'AI 서비스'],
+  'presetAiSub': [
+    'ChatGPT 等走 AI 分组',
+    'ChatGPT etc. via the AI group',
+    'ChatGPT等をAIグループへ',
+    'ChatGPT 등 AI 그룹으로',
+  ],
+  'presetYoutube': ['影音娱乐分流', 'Streaming', '動画・配信', '스트리밍'],
+  'presetYoutubeSub': [
+    'YouTube 走影音分组',
+    'YouTube via the streaming group',
+    'YouTubeを動画グループへ',
+    'YouTube를 스트리밍 그룹으로',
+  ],
+  'presetGoogle': ['Google 分流', 'Google', 'Google', 'Google'],
+  'presetGoogleSub': [
+    'Google 服务走代理',
+    'Google services via proxy',
+    'Googleサービスをプロキシへ',
+    'Google 서비스 프록시로',
+  ],
+  'presetTelegram': ['Telegram 分流', 'Telegram', 'Telegram', 'Telegram'],
+  'presetTelegramSub': [
+    '电报走代理',
+    'Telegram via proxy',
+    'Telegramをプロキシへ',
+    'Telegram 프록시로',
+  ],
+  'presetGithub': ['GitHub 分流', 'GitHub', 'GitHub', 'GitHub'],
+  'presetGithubSub': [
+    'GitHub 走代理',
+    'GitHub via proxy',
+    'GitHubをプロキシへ',
+    'GitHub 프록시로',
+  ],
+  'presetTiktok': ['TikTok 分流', 'TikTok', 'TikTok', 'TikTok'],
+  'presetTiktokSub': [
+    'TikTok 走影音分组',
+    'TikTok via the streaming group',
+    'TikTokを動画グループへ',
+    'TikTok를 스트리밍 그룹으로',
+  ],
+  'presetFcm': ['推送分流', 'Push (FCM)', 'プッシュ (FCM)', '푸시 (FCM)'],
+  'presetFcmSub': [
+    '谷歌推送走代理',
+    'Google push via proxy',
+    'Googleプッシュをプロキシへ',
+    'Google 푸시 프록시로',
+  ],
+  'builtinRules': ['内置规则', 'Built-in rules', '内蔵ルール', '내장 규칙'],
+  'awaRules': ['秋风广告规则', 'AWAvenue ads', '秋風広告ルール', 'AWAvenue 광고 규칙'],
+  'awaRulesSub': [
+    '开=替代内置广告，关=用内置',
+    'On replaces built-in ads; off uses built-in',
+    'オンで内蔵広告を置換',
+    '켜면 내장 광고 대체, 끄면 내장 사용',
+  ],
+  'awaAbout': [
+    'TG-Twilight · GPL-3.0，每天自动更新，失败回退内置',
+    'TG-Twilight · GPL-3.0, daily update, falls back to built-in',
+    'TG-Twilight · GPL-3.0、毎日更新、失敗時は内蔵へ',
+    'TG-Twilight · GPL-3.0, 매일 업데이트, 실패 시 내장 사용',
+  ],
+  'awaUpdated': ['已更新 %s', 'Updated %s', '%s 更新', '%s 업데이트'],
+  'awaNever': [
+    '还没下载，开启后自动下载',
+    'Not downloaded yet; downloads when on',
+    '未ダウンロード、オンで自動取得',
+    '아직 없음, 켜면 자동 다운로드',
+  ],
+  'awaDownloading': ['正在下载…', 'Downloading…', 'ダウンロード中…', '다운로드 중…'],
+  'awaUpdateNow': ['立即更新', 'Update now', '今すぐ更新', '지금 업데이트'],
+  'awaUpdateDone': [
+    '秋风规则已更新',
+    'AWAvenue rules updated',
+    '秋風ルールを更新しました',
+    'AWAvenue 규칙 업데이트 완료',
+  ],
+  'customImport': ['自定义导入', 'Custom & imported', 'カスタム・インポート', '사용자·가져오기'],
+  'customRoutes': ['自定义路由', 'Custom routes', 'カスタムルート', '사용자 라우팅'],
+  'customRoutesSub': [
+    '自己的规则优先于内置',
+    'Your rules come first',
+    '自分のルールが最優先',
+    '내 규칙이 최우선',
+  ],
+  'addRoute': ['新增规则', 'Add rule', 'ルール追加', '규칙 추가'],
+  'editRoute': ['编辑规则', 'Edit rule', 'ルール編集', '규칙 편집'],
+  'routeName': ['名称', 'Name', '名前', '이름'],
+  'routeDomains': ['域名', 'Domains', 'ドメイン', '도메인'],
+  'routeDomainsHint': [
+    '一行一个，如 example.com（含子域名）',
+    'One per line, e.g. example.com (incl. subdomains)',
+    '1行に1つ、例 example.com',
+    '한 줄에 하나, 예 example.com',
+  ],
+  'routeCidrs': ['IP 段', 'IP ranges', 'IP範囲', 'IP 대역'],
+  'routeCidrsHint': [
+    '一行一个，如 1.2.3.0/24',
+    'One per line, e.g. 1.2.3.0/24',
+    '1行に1つ、例 1.2.3.0/24',
+    '한 줄에 하나, 예 1.2.3.0/24',
+  ],
+  'routeApps': ['应用', 'Apps', 'アプリ', '앱'],
+  'routeAppsHint': ['点按选择应用', 'Tap to pick apps', 'タップして選択', '눌러서 앱 선택'],
+  'routePorts': ['端口', 'Ports', 'ポート', '포트'],
+  'routePortsHint': [
+    '如 443 或 8000-9000，逗号分隔',
+    'e.g. 443 or 8000-9000, comma separated',
+    '例 443、8000-9000',
+    '예 443, 8000-9000',
+  ],
+  'routeNetwork': ['网络', 'Network', 'ネットワーク', '네트워크'],
+  'netAll': ['全部', 'All', 'すべて', '전체'],
+  'routeAction': ['动作', 'Action', 'アクション', '동작'],
+  'actionProxy': ['代理', 'Proxy', 'プロキシ', '프록시'],
+  'actionDirect': ['直连', 'Direct', '直接', '직결'],
+  'actionBlock': ['屏蔽', 'Block', 'ブロック', '차단'],
+  'noCustomRoutes': [
+    '还没有自定义规则，点右上新增',
+    'No custom rules yet; tap + to add',
+    'カスタムルールはまだありません',
+    '사용자 규칙이 없습니다',
+  ],
+  'importRoutes': ['导入', 'Import', 'インポート', '가져오기'],
+  'exportRoutes': ['导出', 'Export', 'エクスポート', '내보내기'],
+  'importRouteFile': ['从文件导入', 'Import from file', 'ファイルから', '파일에서 가져오기'],
+  'importRouteFileSub': [
+    '规则 JSON 或规则集 .srs',
+    'Rules JSON or rule-set .srs',
+    'ルールJSON / .srs',
+    '규칙 JSON 또는 .srs',
+  ],
+  'importRouteUrl': [
+    '从链接导入规则集',
+    'Import rule-set from URL',
+    'URLからルールセット',
+    'URL에서 규칙 세트',
+  ],
+  'importRouteUrlSub': [
+    '.srs 或 .json 链接，下载校验后启用',
+    '.srs/.json link; verified before enabling',
+    '.srs/.json、検証後に有効化',
+    '.srs/.json, 검증 후 활성화',
+  ],
+  'exportRouteFile': ['导出到文件', 'Export to file', 'ファイルへ', '파일로 내보내기'],
+  'shareRoutes': ['分享', 'Share', '共有', '공유'],
+  'importedN': ['已导入 %d 条', 'Imported %d rules', '%d 件インポート', '%d개 가져옴'],
+  'exported': ['已导出', 'Exported', 'エクスポート完了', '내보냄'],
+  'ruleSetLabel': ['规则集', 'Rule-set', 'ルールセット', '규칙 세트'],
+  'appsN': ['%d 个应用', '%d apps', '%d アプリ', '앱 %d개'],
+  'portsLabel': ['端口 %s', 'Port %s', 'ポート %s', '포트 %s'],
 };
 
 String t(String key) => _str[key]?[_lang()] ?? key;
@@ -575,6 +810,156 @@ class Snap {
 }
 
 final _snap = ValueNotifier<Snap>(Snap());
+final _navKey = GlobalKey<NavigatorState>();
+bool _updateDialogShowing = false;
+
+/// 更新窗口（照参考体验）：新版本号+更新说明+立即更新/稍后。
+Future<void> _showUpdateDialog(BuildContext context) async {
+  if (_updateDialogShowing) return;
+  _updateDialogShowing = true;
+  final snap = _snap.value;
+  try {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${t('newVersion')} ${snap.str('updTag')}'),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 320),
+          child: SingleChildScrollView(
+            child: SelectableText(
+              snap.str('updNotes').trim().isEmpty
+                  ? snap.str('updTag')
+                  : snap.str('updNotes').trim(),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await _call('snoozeUpdate').catchError((_) => null);
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: Text(t('later')),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _startUpdateDownload(context);
+            },
+            child: Text(t('updateNow')),
+          ),
+        ],
+      ),
+    );
+  } finally {
+    _updateDialogShowing = false;
+  }
+}
+
+/// 下载进度窗口：进度条+已下载/总大小，取消真取消，
+/// 下完校验通过自动拉起系统安装。
+Future<void> _startUpdateDownload(BuildContext context) async {
+  await _call('downloadUpdate').catchError((_) => null);
+  if (!context.mounted) return;
+  var handled = false;
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => ValueListenableBuilder<Snap>(
+      valueListenable: _snap,
+      builder: (ctx, snap, _) {
+        final state = snap.str('updState');
+        if ((state == 'ready' || state == 'error' || state == 'available') &&
+            !handled) {
+          handled = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            if (!ctx.mounted) return;
+            Navigator.pop(ctx);
+            if (state == 'ready') {
+              final r = await _call('installUpdate').catchError((_) => null);
+              if (r == 'needPermission' && context.mounted) {
+                _toast(context, t('permInstall'));
+              }
+            } else if (state == 'error' && context.mounted) {
+              _toast(context, '${t('updateFailed')}: ${snap.str('updError')}');
+            }
+          });
+        }
+        final done = snap.integer('updDownloaded');
+        final total = snap.integer('updTotal');
+        return AlertDialog(
+          title: Text('${t('downloading')} ${snap.str('updTag')}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              LinearProgressIndicator(
+                value: total > 0 ? snap.integer('updProgress') / 100 : null,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                total > 0
+                    ? '${_bytes(done)} / ${_bytes(total)} · ${snap.integer('updProgress')}%'
+                    : _bytes(done),
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                await _call('cancelUpdate').catchError((_) => null);
+              },
+              child: Text(t('cancelDownload')),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// 手动检查：有新版弹窗口，已最新明确提示，失败给 Release 入口。
+Future<void> _manualCheckUpdate(BuildContext context) async {
+  _toast(context, t('checkingUpdate'));
+  Object? r;
+  try {
+    r = await _call('checkUpdate', {'auto': false});
+  } catch (_) {}
+  await _refresh();
+  if (!context.mounted) return;
+  if (r == 'available' || r == 'ready') {
+    await _showUpdateDialog(context);
+  } else if (r == 'latest') {
+    _toast(context, t('latestVersion'));
+  } else {
+    final snap = _snap.value;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('updateFailed')),
+        content: SelectableText(snap.str('updError')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(t('later')),
+          ),
+          FilledButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await _call('openUrl', {
+                'url': 'https://github.com/guguli685-creator/Prowl/releases',
+              }).catchError((_) => null);
+            },
+            child: Text(t('openReleasePage')),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// 多选态底栏覆盖：配置页多选时发布多选栏，Shell 用它替换
 /// 导航栏（同一位置同一形态），退出多选置空恢复导航栏。
@@ -583,7 +968,9 @@ final _bottomBarOverride = ValueNotifier<Widget?>(null);
 /// 最近 60 秒上下行真采样（每秒快照一份），首页波形图用。
 final _downHist = <double>[];
 final _upHist = <double>[];
+final _memHist = <double>[];
 int _lastSampleMs = 0;
+int _histVersion = 0;
 
 void _sampleRates(Snap snap) {
   final now = DateTime.now().millisecondsSinceEpoch;
@@ -595,10 +982,18 @@ void _sampleRates(Snap snap) {
   double clampRate(int v) => on && v > 0 ? v.toDouble() : 0;
   _downHist.add(clampRate(snap.integer('downlink')));
   _upHist.add(clampRate(snap.integer('uplink')));
+  final kernelMem = snap.integer('memory');
+  _memHist.add(
+    (kernelMem > 0 ? kernelMem : snap.integer('memoryPss')).toDouble(),
+  );
   while (_downHist.length > 60) {
     _downHist.removeAt(0);
     _upHist.removeAt(0);
   }
+  while (_memHist.length > 60) {
+    _memHist.removeAt(0);
+  }
+  _histVersion++;
 }
 
 Future<void> _refresh() async {
@@ -752,30 +1147,32 @@ ColorScheme _scheme(Color seed, Brightness b) {
       brightness: b,
       primary: primary,
       onPrimary: _tonal(seed, 0.45, 0.14),
-      primaryContainer: _tonal(seed, 0.38, 0.30),
+      primaryContainer: _tonal(seed, 0.38, 0.38),
       onPrimaryContainer: _tonal(seed, 0.55, 0.90),
       secondary: _tonal(seed, 0.28, 0.76),
       onSecondary: _tonal(seed, 0.30, 0.14),
-      secondaryContainer: _tonal(seed, 0.24, 0.24),
-      onSecondaryContainer: _tonal(seed, 0.35, 0.88),
+      secondaryContainer: _tonal(seed, 0.24, 0.32),
+      onSecondaryContainer: _tonal(seed, 0.35, 0.90),
       tertiary: _tonal(seed, 0.28, 0.76),
       onTertiary: _tonal(seed, 0.30, 0.14),
-      tertiaryContainer: _tonal(seed, 0.24, 0.24),
+      tertiaryContainer: _tonal(seed, 0.24, 0.32),
       onTertiaryContainer: _tonal(seed, 0.35, 0.88),
       error: const Color(0xFFFF8A80),
       onError: const Color(0xFF2A0E0E),
       errorContainer: const Color(0xFF3A2222),
       onErrorContainer: const Color(0xFFFFDAD6),
-      surface: _tonal(seed, 0.20, 0.07),
-      onSurface: _tonal(seed, 0.18, 0.92),
-      onSurfaceVariant: _tonal(seed, 0.14, 0.68),
-      surfaceContainerLowest: _tonal(seed, 0.20, 0.10),
-      surfaceContainerLow: _tonal(seed, 0.20, 0.11),
-      surfaceContainer: _tonal(seed, 0.20, 0.14),
-      surfaceContainerHigh: _tonal(seed, 0.20, 0.17),
-      surfaceContainerHighest: _tonal(seed, 0.20, 0.20),
-      outline: _tonal(seed, 0.16, 0.45),
-      outlineVariant: _tonal(seed, 0.16, 0.24),
+      // 暗色三层：背景 .10 < 卡片 .16 < 内嵌 .21/.24，
+      // 次级文字 .78 对卡片对比 >8:1（v0.44 提亮）
+      surface: _tonal(seed, 0.20, 0.10),
+      onSurface: _tonal(seed, 0.18, 0.95),
+      onSurfaceVariant: _tonal(seed, 0.14, 0.78),
+      surfaceContainerLowest: _tonal(seed, 0.20, 0.16),
+      surfaceContainerLow: _tonal(seed, 0.20, 0.18),
+      surfaceContainer: _tonal(seed, 0.20, 0.21),
+      surfaceContainerHigh: _tonal(seed, 0.20, 0.24),
+      surfaceContainerHighest: _tonal(seed, 0.20, 0.28),
+      outline: _tonal(seed, 0.16, 0.52),
+      outlineVariant: _tonal(seed, 0.16, 0.32),
       inverseSurface: _tonal(seed, 0.20, 0.90),
       onInverseSurface: _tonal(seed, 0.30, 0.12),
       inversePrimary: seed,
@@ -856,7 +1253,11 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _refresh().then((_) => _autoTest());
+    _refresh().then((_) {
+      _autoTest();
+      // 打开软件自动检查更新（原生节流每天一次、稍后当天不弹）
+      _call('checkUpdate', {'auto': true}).catchError((_) => null);
+    });
     // 前台每 60 秒自动重测，延迟实时刷新；后台不测。
     _autoTestTimer = Timer.periodic(
       const Duration(seconds: 60),
@@ -867,6 +1268,13 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
         final snap = Snap()..m = e;
         _sampleRates(snap);
         _snap.value = snap;
+        if (snap.boolean('updPrompt') && !_updateDialogShowing) {
+          final ctx = _navKey.currentContext;
+          if (ctx != null && ctx.mounted) {
+            _call('ackUpdatePrompt').catchError((_) => null);
+            _showUpdateDialog(ctx);
+          }
+        }
       }
     }, onError: (_) {});
   }
@@ -929,6 +1337,11 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(_radius),
+                side: b == Brightness.dark
+                    ? BorderSide(
+                        color: cs.outlineVariant.withValues(alpha: 0.5),
+                      )
+                    : BorderSide.none,
               ),
             ),
             appBarTheme: AppBarTheme(
@@ -1127,28 +1540,57 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
               ),
             ),
             dividerTheme: DividerThemeData(
-              color: cs.outlineVariant.withValues(alpha: 0.55),
+              color: cs.outlineVariant.withValues(alpha: 0.4),
               thickness: 1,
               space: 1,
             ),
+            // 视觉层级梯度：大标题28/页题20/卡题16-17/
+            // 正文15/次级12-13，字重 700/600/500 分档
             textTheme: TextTheme(
+              headlineMedium: TextStyle(
+                fontSize: 28,
+                height: 1.2,
+                fontWeight: FontWeight.w700,
+                color: cs.onSurface,
+              ),
               titleLarge: TextStyle(
-                fontSize: 18,
+                fontSize: 20,
+                height: 1.25,
                 fontWeight: FontWeight.w600,
                 color: cs.onSurface,
               ),
               titleMedium: TextStyle(
                 fontSize: 16,
+                height: 1.3,
                 fontWeight: FontWeight.w600,
                 color: cs.onSurface,
               ),
-              bodyMedium: TextStyle(fontSize: 14, color: cs.onSurface),
-              bodySmall: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+              bodyLarge: TextStyle(
+                fontSize: 15,
+                height: 1.4,
+                color: cs.onSurface,
+              ),
+              bodyMedium: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: cs.onSurface,
+              ),
+              bodySmall: TextStyle(
+                fontSize: 12,
+                height: 1.35,
+                color: cs.onSurfaceVariant,
+              ),
+              labelMedium: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: cs.onSurfaceVariant,
+              ),
             ),
           );
         }
 
         return _cachedApp = MaterialApp(
+          navigatorKey: _navKey,
           locale: _langOverride < 0
               ? null
               : const [
@@ -1239,7 +1681,8 @@ class _ShellState extends State<Shell> {
   List<int> _visiblePages(Snap snap) => [
     if (snap.boolOr('navShowHome', true)) 0,
     if (snap.boolOr('navShowConfigs', true)) 1,
-    2,
+    if (snap.boolOr('navShowRules', true)) 2,
+    3,
   ];
 
   /// 底栏/悬浮栏：长按横滑跟手、胶囊跟随手指、松手吸附切页（照 Lumen）。
@@ -1253,117 +1696,133 @@ class _ShellState extends State<Shell> {
     final icons = [
       Icons.home_outlined,
       Icons.folder_outlined,
+      Icons.rule_outlined,
       Icons.settings_outlined,
     ];
-    final selIcons = [Icons.home, Icons.folder, Icons.settings];
-    final labels = [t('home'), t('configs'), t('settings')];
+    final selIcons = [Icons.home, Icons.folder, Icons.rule, Icons.settings];
+    final labels = [t('home'), t('configs'), t('rulesSection'), t('settings')];
     var selPos = visible.indexOf(_page);
     if (selPos < 0) selPos = visible.length - 1;
     final activePos = _dragPos ?? selPos;
+    // 窄胶囊居中：宽度按实际菜单数自适应（关菜单自动变窄），
+    // 图标间距收紧，不再全宽摊开（v0.44）
+    final screenW = MediaQuery.sizeOf(context).width;
+    final itemTarget = showText ? 74.0 : 62.0;
+    final barW = floating
+        ? (visible.length * itemTarget).clamp(0.0, screenW - _s16 * 2)
+        : screenW;
     return SafeArea(
       top: false,
       child: Padding(
         padding: floating
             ? const EdgeInsets.fromLTRB(_s16, _s6, _s16, _s10)
             : EdgeInsets.zero,
-        child: Container(
-          height: floating ? 64 : 68,
-          decoration: BoxDecoration(
-            color: floating ? cs.surfaceContainerLowest : cs.surface,
-            borderRadius: floating ? BorderRadius.circular(32) : null,
-            border: floating
-                ? Border.all(color: cs.outlineVariant)
-                : Border(top: BorderSide(color: cs.outlineVariant)),
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final w = constraints.maxWidth;
-              final itemW = w / visible.length;
-              final capsuleW = expand ? itemW * 0.66 : itemW * 0.54;
-              final capsuleLeft = _dragX != null
-                  ? (_dragX! - capsuleW / 2).clamp(4.0, w - capsuleW - 4)
-                  : activePos * itemW + (itemW - capsuleW) / 2;
-              int posAt(double dx) =>
-                  (dx / itemW).floor().clamp(0, visible.length - 1);
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapDown: (d) =>
-                    setState(() => _page = visible[posAt(d.localPosition.dx)]),
-                onLongPressStart: (d) => setState(() {
-                  _dragX = d.localPosition.dx;
-                  _dragPos = posAt(d.localPosition.dx);
-                }),
-                onLongPressMoveUpdate: (d) => setState(() {
-                  _dragX = d.localPosition.dx;
-                  _dragPos = posAt(d.localPosition.dx);
-                }),
-                onLongPressEnd: (_) => setState(() {
-                  if (_dragPos != null) _page = visible[_dragPos!];
-                  _dragX = null;
-                  _dragPos = null;
-                }),
-                onLongPressCancel: () => setState(() {
-                  _dragX = null;
-                  _dragPos = null;
-                }),
-                child: Stack(
-                  children: [
-                    AnimatedPositioned(
-                      duration: _dragX != null || !animations
-                          ? Duration.zero
-                          : const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      left: capsuleLeft,
-                      top: (floating ? 64 : 68) / 2 - 22,
-                      width: capsuleW,
-                      height: 44,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: cs.primaryContainer,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                      ),
+        child: Align(
+          alignment: Alignment.center,
+          heightFactor: 1,
+          child: SizedBox(
+            width: barW,
+            child: Container(
+              height: floating ? 64 : 68,
+              decoration: BoxDecoration(
+                color: floating ? cs.surfaceContainerLowest : cs.surface,
+                borderRadius: floating ? BorderRadius.circular(32) : null,
+                border: floating
+                    ? Border.all(color: cs.outlineVariant)
+                    : Border(top: BorderSide(color: cs.outlineVariant)),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final w = constraints.maxWidth;
+                  final itemW = w / visible.length;
+                  final capsuleW = itemW - (expand ? 12 : 16);
+                  final capsuleLeft = _dragX != null
+                      ? (_dragX! - capsuleW / 2).clamp(4.0, w - capsuleW - 4)
+                      : activePos * itemW + (itemW - capsuleW) / 2;
+                  int posAt(double dx) =>
+                      (dx / itemW).floor().clamp(0, visible.length - 1);
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (d) => setState(
+                      () => _page = visible[posAt(d.localPosition.dx)],
                     ),
-                    Row(
+                    onLongPressStart: (d) => setState(() {
+                      _dragX = d.localPosition.dx;
+                      _dragPos = posAt(d.localPosition.dx);
+                    }),
+                    onLongPressMoveUpdate: (d) => setState(() {
+                      _dragX = d.localPosition.dx;
+                      _dragPos = posAt(d.localPosition.dx);
+                    }),
+                    onLongPressEnd: (_) => setState(() {
+                      if (_dragPos != null) _page = visible[_dragPos!];
+                      _dragX = null;
+                      _dragPos = null;
+                    }),
+                    onLongPressCancel: () => setState(() {
+                      _dragX = null;
+                      _dragPos = null;
+                    }),
+                    child: Stack(
                       children: [
-                        for (var pos = 0; pos < visible.length; pos++)
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  pos == activePos
-                                      ? selIcons[visible[pos]]
-                                      : icons[visible[pos]],
-                                  size: 22,
-                                  color: pos == activePos
-                                      ? cs.onPrimaryContainer
-                                      : cs.onSurfaceVariant,
-                                ),
-                                if (showText)
-                                  Text(
-                                    labels[visible[pos]],
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      height: 1.2,
-                                      fontWeight: pos == activePos
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
+                        AnimatedPositioned(
+                          duration: _dragX != null || !animations
+                              ? Duration.zero
+                              : const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          left: capsuleLeft,
+                          top: (floating ? 64 : 68) / 2 - 22,
+                          width: capsuleW,
+                          height: 44,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: cs.primaryContainer,
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            for (var pos = 0; pos < visible.length; pos++)
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      pos == activePos
+                                          ? selIcons[visible[pos]]
+                                          : icons[visible[pos]],
+                                      size: 22,
                                       color: pos == activePos
                                           ? cs.onPrimaryContainer
                                           : cs.onSurfaceVariant,
                                     ),
-                                  ),
-                              ],
-                            ),
-                          ),
+                                    if (showText)
+                                      Text(
+                                        labels[visible[pos]],
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          height: 1.2,
+                                          fontWeight: pos == activePos
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: pos == activePos
+                                              ? cs.onPrimaryContainer
+                                              : cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
-              );
-            },
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),
@@ -1373,6 +1832,7 @@ class _ShellState extends State<Shell> {
   late final List<Widget> _pages = [
     HomePage(onGoConfigs: () => setState(() => _page = 1)),
     const ConfigsPage(),
+    const RulesPage(),
     const SettingsPage(),
   ];
 
@@ -1389,7 +1849,7 @@ class _ShellState extends State<Shell> {
           body: SafeArea(
             bottom: false,
             child: IndexedStack(
-              index: _visiblePages(snap).contains(_page) ? _page : 2,
+              index: _visiblePages(snap).contains(_page) ? _page : 3,
               children: pages,
             ),
           ),
@@ -1450,7 +1910,11 @@ Widget _card(
     if (i > 0) rows.add(divider);
     rows.add(children[i]);
   }
-  return Card(child: Column(children: rows));
+  // mainAxisSize.min：底部窗口里按内容自适应高度，
+  // 不撑满窗口留大片空白（Jamie 截图 bug，全 app 同修）
+  return Card(
+    child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+  );
 }
 
 /// 标准小开关（46x28），全站统一，不用默认大尺寸。
@@ -1501,7 +1965,7 @@ Widget _row(
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: cs.primaryContainer.withValues(alpha: 0.55),
+                color: cs.primaryContainer.withValues(alpha: 0.75),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, size: 18, color: cs.primary),
@@ -1525,7 +1989,7 @@ Widget _row(
                           height: 1.25,
                           fontWeight: strong
                               ? FontWeight.w600
-                              : FontWeight.w400,
+                              : FontWeight.w500,
                           color: selected ? cs.primary : cs.onSurface,
                         ),
                       ),
@@ -1612,19 +2076,12 @@ bool _isProtocolType(String type) =>
       'dns',
     }.contains(type);
 
-/// 按延迟排序（只改显示）：组入口（selector/urltest/direct 等）
-/// 钉顶保持原序；真节点延迟升序，未测/测速中在超时/失败前，
-/// 同档同值按原序稳定不抖。
+/// 按延迟排序（只改显示）：自动选择等组入口钉顶（显示的是
+/// 最低节点）；DIRECT 按延迟值参与排序（Jamie：红色 1001ms
+/// 还钉在上面是 bug），与真节点同档升序，未测/测速中在
+/// 超时/失败前，同档同值按原序稳定不抖。
 List<dynamic> sortItemsByDelay(List<dynamic> items) {
-  const pinned = {
-    'direct',
-    'block',
-    'selector',
-    'urltest',
-    'fallback',
-    'relay',
-    'dns',
-  };
+  const pinned = {'block', 'selector', 'urltest', 'fallback', 'relay', 'dns'};
   int rank(Map im) {
     if (pinned.contains(im['type'])) return 0;
     final d = im['delay'] as num?;
@@ -1647,10 +2104,31 @@ List<dynamic> sortItemsByDelay(List<dynamic> items) {
   return [for (final e in indexed) e.$2];
 }
 
-/// 菜单显示顺序（样本断言同一逻辑）：排序开=自动/DIRECT
-/// 钉前两位+真节点延迟升序；关=配置原序。选中不钉顶。
+/// 菜单显示顺序（样本断言同一逻辑）：排序开=自动选择钉顶+
+/// DIRECT 与真节点按延迟升序；关=配置原序。选中不钉顶。
 List<dynamic> orderMenuItems(List<dynamic> items, bool sortByDelay) =>
     sortByDelay ? sortItemsByDelay(items) : items;
+
+/// 收藏置顶（v0.46，Jamie：收藏优先级最高）：自动选择之后、
+/// DIRECT 与普通节点之前，多个收藏按收藏顺序；不受延迟排序
+/// 与隐藏超时影响（超时收藏也显示，隐藏判定在调用处豁免）。
+/// 其余保持原有顺序（排序开=延迟序，关=配置原序），取消
+/// 收藏即回原位置。
+List<dynamic> pinFavorites(List<dynamic> items, List<String> favorites) {
+  if (favorites.isEmpty) return items;
+  final favSet = favorites.toSet();
+  bool isAuto(Map im) =>
+      '${im['tag']}' == '自动选择' || im['type'] == 'urltest';
+  final byTag = {for (final i in items) '${(i as Map)['tag']}': i};
+  return [
+    for (final i in items)
+      if (isAuto(i as Map) && !favSet.contains('${i['tag']}')) i,
+    for (final tag in favorites)
+      if (byTag.containsKey(tag)) byTag[tag],
+    for (final i in items)
+      if (!isAuto(i as Map) && !favSet.contains('${(i)['tag']}')) i,
+  ];
+}
 
 String _delayLabel(num? delay) => delay == null
     ? '—'
@@ -1749,7 +2227,7 @@ class NodeMenuCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: sel
-              ? cs.primaryContainer.withValues(alpha: 0.55)
+              ? cs.primaryContainer.withValues(alpha: 0.75)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
@@ -2015,13 +2493,77 @@ String _memberSubtitle(Map im) {
 
 /// 成员行（底部窗口内）：左勾、完整名不截断、协议小字、
 /// 右延迟，选中整行染色。首页组列表不再内嵌成员。
+/// 长按节点菜单（v0.46）：收藏置顶/取消收藏一项，带星标，
+/// 点按即生效关闭；自动选择/DIRECT 不给菜单（调用处传 null）。
+void _favoriteMenu(
+  BuildContext context,
+  Map im,
+  bool favorite,
+  VoidCallback onToggle,
+) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) {
+      final cs = Theme.of(ctx).colorScheme;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _displayName(im),
+                style: const TextStyle(
+                  fontSize: 16,
+                  height: 1.3,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              InkWell(
+                key: const ValueKey('favorite-toggle'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onToggle();
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    children: [
+                      Icon(
+                        favorite ? Icons.star : Icons.star_border,
+                        size: 22,
+                        color: cs.primary,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        favorite ? t('unfavorite') : t('favoritePin'),
+                        style: const TextStyle(fontSize: 15, height: 1.3),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
 Widget _memberRow(
   BuildContext context,
   String groupTag,
   Map im,
   String selected,
-  void Function(String group, String tag) onSelect,
-) {
+  void Function(String group, String tag) onSelect, {
+  bool favorite = false,
+  VoidCallback? onToggleFavorite,
+}) {
   final cs = Theme.of(context).colorScheme;
   final tag = '${im['tag']}';
   final sel = tag == selected;
@@ -2030,13 +2572,16 @@ Widget _memberRow(
   return InkWell(
     key: ValueKey('member-row-$groupTag-$tag'),
     onTap: () => onSelect(groupTag, tag),
+    onLongPress: onToggleFavorite == null
+        ? null
+        : () => _favoriteMenu(context, im, favorite, onToggleFavorite),
     borderRadius: BorderRadius.circular(12),
     splashColor: cs.primary.withValues(alpha: 0.08),
     highlightColor: Colors.transparent,
     child: Container(
       decoration: BoxDecoration(
         color: sel
-            ? cs.primaryContainer.withValues(alpha: 0.55)
+            ? cs.primaryContainer.withValues(alpha: 0.75)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
       ),
@@ -2082,6 +2627,10 @@ Widget _memberRow(
               ],
             ),
           ),
+          if (favorite) ...[
+            const SizedBox(width: 6),
+            Icon(Icons.star, size: 15, color: cs.primary),
+          ],
           const SizedBox(width: 8),
           Text(
             _delayLabel(delay),
@@ -2100,11 +2649,49 @@ Widget _memberRow(
   );
 }
 
+int _groupsCacheSig = 0;
+({List<dynamic> groups, Map<String, int> hiddenCounts, bool delayAnomaly})?
+_groupsCache;
+
 /// 显示分组计算（首页组列表与底部窗口共用同一份）：去重、
 /// 隐藏超时（选中永不隐藏）、按延迟排序、测速异常不隐藏。
+/// 每秒快照大多只变速度，签名没变直接复用上次结果，
+/// 不每秒重算去重排序拖滚动。
 ({List<dynamic> groups, Map<String, int> hiddenCounts, bool delayAnomaly})
 displayGroupsOf(Snap snap, bool showHidden) {
   final rawGroups = snap.list('groups');
+  final favorites = [
+    for (final e in snap.list('favoriteNodes')) '$e',
+  ];
+  var sig = Object.hash(
+    showHidden,
+    snap.boolean('hideTimeout'),
+    snap.boolOr('sortByDelay', true),
+    snap.boolean('delayAnomaly'),
+    Object.hashAll(favorites),
+  );
+  for (final g in rawGroups) {
+    final gm = g as Map;
+    sig = Object.hash(
+      sig,
+      '${gm['tag']}',
+      '${gm['kind'] ?? gm['type'] ?? ''}',
+      '${gm['selected'] ?? ''}',
+      gm['delay'],
+    );
+    for (final item in ((gm['items'] as List? ?? const []))) {
+      final im = item as Map;
+      sig = Object.hash(
+        sig,
+        '${im['tag']}',
+        '${im['type'] ?? ''}',
+        im['delay'],
+        '${im['current'] ?? ''}',
+      );
+    }
+  }
+  final cached = _groupsCache;
+  if (cached != null && sig == _groupsCacheSig) return cached;
   var delayAnomaly = snap.boolean('delayAnomaly');
   if (!delayAnomaly) {
     var tested = 0, timedOut = 0;
@@ -2132,6 +2719,7 @@ displayGroupsOf(Snap snap, bool showHidden) {
     bool isHiddenTimeout(Object? item) {
       final im = item as Map;
       return hideTimeout &&
+          !favorites.contains('${im['tag']}') &&
           '${im['tag']}' != selected &&
           _isProtocolType('${im['type'] ?? ''}') &&
           ((im['delay'] as num?) == -1 || (im['delay'] as num?) == -3);
@@ -2141,21 +2729,28 @@ displayGroupsOf(Snap snap, bool showHidden) {
     var visible = showHidden
         ? allItems
         : allItems.where((i) => !isHiddenTimeout(i)).toList();
-    visible = orderMenuItems(visible, snap.boolOr('sortByDelay', true));
+    visible = pinFavorites(
+      orderMenuItems(visible, snap.boolOr('sortByDelay', true)),
+      favorites,
+    );
     gm['items'] = visible;
     gm['total'] = allItems.length;
     displayGroups.add(gm);
   }
-  return (
+  final result = (
     groups: displayGroups,
     hiddenCounts: hiddenCounts,
     delayAnomaly: delayAnomaly,
   );
+  _groupsCacheSig = sig;
+  _groupsCache = result;
+  return result;
 }
 
-/// 首页分组列表（v0.40）：只剩组行（首字块+组名+当前选中+
-/// 类型+延迟+进入箭头），点组打开底部窗口看全部节点，
-/// 首页不再被成员撑长。组名未知也原样显示，长名完整换行。
+/// 首页分组列表（v0.41 化繁为简）：组行只留组名+当前节点+
+/// 延迟+进入箭头，点组打开底部窗口看全部节点（类型与
+/// 可见总数在窗口顶部），首页不再被成员撑长。组名未知
+/// 也原样显示，长名完整换行。
 class GroupListCard extends StatelessWidget {
   final List<dynamic> groups;
   final Map<String, int> hiddenCounts;
@@ -2171,13 +2766,11 @@ class GroupListCard extends StatelessWidget {
   Widget _groupRow(BuildContext context, Map gm) {
     final cs = Theme.of(context).colorScheme;
     final tag = '${gm['tag']}';
-    final kind = '${gm['kind'] ?? gm['type'] ?? 'selector'}';
     final selected = '${gm['selected'] ?? ''}';
-    final items = (gm['items'] as List? ?? const []);
-    final total = gm['total'] as int? ?? items.length;
-    final hiddenCount = hiddenCounts[tag] ?? 0;
     final delay = gm['delay'] as num?;
-    final firstChar = tag.isEmpty ? '?' : tag.characters.first;
+    // 化繁为简（v0.41，Jamie：表格不好看）：去掉首字块，
+    // 只留组名+当前节点，右侧只留延迟+箭头；类型与可见
+    // 总数在底部窗口顶部已有，不在行里堆三层。
     return InkWell(
       key: ValueKey('group-row-$tag'),
       onTap: () => onOpenGroup(tag),
@@ -2185,31 +2778,10 @@ class GroupListCard extends StatelessWidget {
       splashColor: cs.primary.withValues(alpha: 0.08),
       highlightColor: Colors.transparent,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 13),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                firstChar,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontSize: 17,
-                  height: 1.2,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2218,12 +2790,13 @@ class GroupListCard extends StatelessWidget {
                     tag,
                     key: ValueKey('group-title-$tag'),
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 15.5,
                       height: 1.3,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (selected.isNotEmpty)
+                  if (selected.isNotEmpty) ...[
+                    const SizedBox(height: 2),
                     Text(
                       selected.toLowerCase() == 'direct' ? 'DIRECT' : selected,
                       style: TextStyle(
@@ -2232,46 +2805,25 @@ class GroupListCard extends StatelessWidget {
                         color: cs.onSurfaceVariant,
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  _kindLabel(kind),
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.3,
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 120),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      hiddenCount > 0
-                          ? '${items.length}/$total · ${_delayLabel(delay)}'
-                          : _delayLabel(delay),
-                      maxLines: 1,
-                      softWrap: false,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.3,
-                        fontWeight: FontWeight.w500,
-                        color: _delayColor(context, delay),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            const SizedBox(width: 12),
+            Text(
+              _delayLabel(delay),
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.3,
+                fontWeight: FontWeight.w500,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: _delayColor(context, delay),
+              ),
             ),
-            const SizedBox(width: 4),
-            Icon(Icons.chevron_right, size: 22, color: cs.onSurfaceVariant),
+            const SizedBox(width: 2),
+            Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant),
           ],
         ),
       ),
@@ -2283,7 +2835,7 @@ class GroupListCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(_s16, _s10, _s16, _s10),
+        padding: const EdgeInsets.fromLTRB(_s16, 2, _s16, 2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -2307,12 +2859,22 @@ class GroupListCard extends StatelessWidget {
 /// 圆角大窗口，约八成高可上拉，拖抓手/标题跟手，下拉或
 /// 点空白关闭；成员单列独立滚动。顶部组名+类型+当前选择，
 /// 右上延迟排序（与设置同一状态）与测速图标。
+/// 可收藏：真节点与嵌套组；自动选择/DIRECT 不收藏。
+bool _canFavorite(Map im) =>
+    '${im['tag']}' != '自动选择' &&
+    im['type'] != 'urltest' &&
+    im['type'] != 'direct' &&
+    im['type'] != 'block' &&
+    im['type'] != 'dns';
+
 class GroupSheet extends StatefulWidget {
   final Snap snap;
   final String groupTag;
   final void Function(String group, String tag) onSelect;
   final VoidCallback onToggleSort;
+  final VoidCallback onToggleHide;
   final VoidCallback onTest;
+  final ValueChanged<String> onToggleFavorite;
 
   const GroupSheet({
     super.key,
@@ -2320,7 +2882,9 @@ class GroupSheet extends StatefulWidget {
     required this.groupTag,
     required this.onSelect,
     required this.onToggleSort,
+    required this.onToggleHide,
     required this.onTest,
+    required this.onToggleFavorite,
   });
 
   @override
@@ -2502,6 +3066,25 @@ class _GroupSheetState extends State<GroupSheet> {
                               ),
                             ),
                             IconButton(
+                              key: const ValueKey('sheet-hide'),
+                              tooltip: t('hideTimeout'),
+                              onPressed: widget.onToggleHide,
+                              icon: Icon(
+                                snap.boolean('hideTimeout')
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                size: 22,
+                              ),
+                              color: snap.boolean('hideTimeout')
+                                  ? cs.onPrimaryContainer
+                                  : cs.onSurfaceVariant,
+                              style: IconButton.styleFrom(
+                                backgroundColor: snap.boolean('hideTimeout')
+                                    ? cs.primaryContainer
+                                    : Colors.transparent,
+                              ),
+                            ),
+                            IconButton(
                               key: const ValueKey('sheet-test'),
                               tooltip: t('connectivityTest'),
                               onPressed: widget.onTest,
@@ -2604,6 +3187,15 @@ class _GroupSheetState extends State<GroupSheet> {
                               setState(() => _optimistic = tag);
                               widget.onSelect(group, tag);
                             },
+                            favorite: snap
+                                .list('favoriteNodes')
+                                .contains('${(items[idx] as Map)['tag']}'),
+                            onToggleFavorite:
+                                _canFavorite(items[idx] as Map)
+                                ? () => widget.onToggleFavorite(
+                                    '${(items[idx] as Map)['tag']}',
+                                  )
+                                : null,
                           ),
                         ],
                       );
@@ -2771,14 +3363,13 @@ Widget _speedCard(BuildContext context, Snap snap) {
           SizedBox(
             height: 72,
             width: double.infinity,
-            child: CustomPaint(
-              painter: _WavePainter(
-                down: List.of(_downHist),
-                up: List.of(_upHist),
-                downColor: cs.primary,
-                upColor: cs.tertiary,
-                gridColor: cs.outlineVariant.withValues(alpha: 0.35),
-              ),
+            child: _DotMatrix(
+              down: _downHist,
+              up: _upHist,
+              version: _histVersion,
+              downColor: cs.primary,
+              upColor: cs.tertiary,
+              idleColor: cs.outlineVariant,
             ),
           ),
           const SizedBox(height: _s16),
@@ -2801,79 +3392,361 @@ Widget _speedCard(BuildContext context, Snap snap) {
   );
 }
 
-class _WavePainter extends CustomPainter {
+/// 圆点矩阵均衡器（Prowl 自有创意，替代折线图）：下行/上行
+/// 各一带圆点，列=最近采样，点大小/亮度随速度起伏，颜色
+/// 主题色深浅渐变；帧间平滑补间不跳变，静止时呼吸微光。
+class _DotMatrix extends StatefulWidget {
   final List<double> down;
   final List<double> up;
+  final int version;
   final Color downColor;
   final Color upColor;
-  final Color gridColor;
-  const _WavePainter({
+  final Color idleColor;
+  const _DotMatrix({
     required this.down,
     required this.up,
+    required this.version,
     required this.downColor,
     required this.upColor,
-    required this.gridColor,
+    required this.idleColor,
+  });
+  @override
+  State<_DotMatrix> createState() => _DotMatrixState();
+}
+
+class _DotMatrixState extends State<_DotMatrix>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim;
+  final _shownDown = List<double>.filled(30, 0);
+  final _shownUp = List<double>.filled(30, 0);
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    )..repeat();
+    _anim.addListener(_tick);
+  }
+
+  void _tick() {
+    // 向目标采样平滑补间（每帧靠拢 18%），不跳变
+    final td = _targets(widget.down);
+    final tu = _targets(widget.up);
+    var moved = false;
+    for (var i = 0; i < 30; i++) {
+      final nd = _shownDown[i] + (td[i] - _shownDown[i]) * 0.18;
+      final nu = _shownUp[i] + (tu[i] - _shownUp[i]) * 0.18;
+      if ((nd - _shownDown[i]).abs() > 0.0005 ||
+          (nu - _shownUp[i]).abs() > 0.0005) {
+        moved = true;
+      }
+      _shownDown[i] = nd;
+      _shownUp[i] = nu;
+    }
+    if (moved || _idle()) setState(() {});
+  }
+
+  bool _idle() =>
+      _shownDown.every((v) => v < 0.02) && _shownUp.every((v) => v < 0.02);
+
+  List<double> _targets(List<double> hist) {
+    var maxV = 1024.0;
+    for (final v in [...widget.down, ...widget.up]) {
+      if (v > maxV) maxV = v;
+    }
+    final out = List<double>.filled(30, 0);
+    final start = hist.length > 30 ? hist.length - 30 : 0;
+    for (var i = start; i < hist.length; i++) {
+      final v = hist[i] < 0 ? 0.0 : hist[i];
+      // 对数刻度：小流量也看得见律动，大流量不爆顶
+      out[30 - (hist.length - i)] = math.log(1 + v) / math.log(1 + maxV);
+    }
+    return out;
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: _DotPainter(
+          down: _shownDown,
+          up: _shownUp,
+          phase: _anim.value,
+          downColor: widget.downColor,
+          upColor: widget.upColor,
+          idleColor: widget.idleColor,
+        ),
+        size: Size.infinite,
+      ),
+    );
+  }
+}
+
+class _DotPainter extends CustomPainter {
+  final List<double> down;
+  final List<double> up;
+  final double phase;
+  final Color downColor;
+  final Color upColor;
+  final Color idleColor;
+  const _DotPainter({
+    required this.down,
+    required this.up,
+    required this.phase,
+    required this.downColor,
+    required this.upColor,
+    required this.idleColor,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 裁剪到绘图区：任何样本不许画出区外压文字/冲卡片
     canvas.clipRect(Offset.zero & size);
-    final grid = Paint()
-      ..color = gridColor
-      ..strokeWidth = 1;
-    for (var i = 1; i <= 3; i++) {
-      final y = size.height * i / 4;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
-    var maxV = 1024.0;
-    for (final v in [...down, ...up]) {
-      if (v > maxV) maxV = v;
-    }
-    void series(List<double> data, Color color) {
-      if (data.isEmpty) return;
-      final pts = <Offset>[];
-      for (var i = 0; i < data.length; i++) {
-        final x = data.length == 1 ? size.width : size.width * i / 59;
-        final v = data[i] < 0 ? 0.0 : data[i];
-        final y = (size.height - (v / maxV) * (size.height - 6) - 2).clamp(
-          2.0,
-          size.height - 2,
-        );
-        pts.add(Offset(x, y));
+    const cols = 30;
+    const rows = 5;
+    final dx = size.width / cols;
+    final bandH = size.height / 2;
+    final dy = bandH / rows;
+    final maxR = math.min(dx, dy) * 0.42;
+    void band(List<double> data, Color base, double top) {
+      for (var c = 0; c < cols; c++) {
+        final v = data[c].clamp(0.0, 1.0);
+        final lit = (v * rows).ceil();
+        // 呼吸微光：静止时整带缓慢明暗，列间相位错开成波
+        final breath =
+            0.5 + 0.5 * math.sin((phase * 2 + c / cols) * math.pi * 2);
+        for (var r = 0; r < rows; r++) {
+          final level = rows - r; // 1=底行 5=顶行
+          final on = level <= lit;
+          final cx = dx * c + dx / 2;
+          final cy = top + dy * r + dy / 2;
+          if (on) {
+            // 深浅渐变：越靠顶越亮、越大，列越新越实
+            final t = level / rows;
+            final color = Color.lerp(
+              base.withValues(alpha: 0.45),
+              base,
+              t,
+            )!.withValues(alpha: 0.55 + 0.45 * (c / cols));
+            canvas.drawCircle(
+              Offset(cx, cy),
+              maxR * (0.55 + 0.45 * t) * (0.7 + 0.3 * v),
+              Paint()..color = color,
+            );
+          } else {
+            canvas.drawCircle(
+              Offset(cx, cy),
+              maxR * 0.32,
+              Paint()
+                ..color = idleColor.withValues(alpha: 0.18 + 0.14 * breath),
+            );
+          }
+        }
       }
-      if (pts.length == 1) pts.insert(0, Offset(0, pts.first.dy));
-      final fill = Path()..moveTo(pts.first.dx, size.height);
-      for (final p in pts) {
-        fill.lineTo(p.dx, p.dy);
-      }
-      fill
-        ..lineTo(pts.last.dx, size.height)
-        ..close();
-      canvas.drawPath(fill, Paint()..color = color.withValues(alpha: 0.16));
-      final line = Path()..moveTo(pts.first.dx, pts.first.dy);
-      for (final p in pts.skip(1)) {
-        line.lineTo(p.dx, p.dy);
-      }
-      canvas.drawPath(
-        line,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..strokeJoin = StrokeJoin.round
-          ..strokeCap = StrokeCap.round,
-      );
-      canvas.drawCircle(pts.last, 3, Paint()..color = color);
     }
 
-    series(down, downColor);
-    series(up, upColor);
+    band(down, downColor, 0);
+    band(up, upColor, bandH);
   }
 
   @override
-  bool shouldRepaint(_WavePainter old) =>
-      old.down != down || old.up != up || old.downColor != downColor;
+  bool shouldRepaint(_DotPainter old) => true;
+}
+
+/// 首页双卡：活跃连接（真数，点按跳活动页）+ 内存信息
+/// （进程 PSS 现取 + 内核 Go 内存/协程，圆点迷你趋势）。
+Widget _liveCards(BuildContext context, Snap snap) {
+  final cs = Theme.of(context).colorScheme;
+  var tcp = 0, udp = 0;
+  for (final c in snap.list('connections')) {
+    final net = ((c as Map)['network'] as String? ?? '').toLowerCase();
+    if (net == 'udp') {
+      udp++;
+    } else if (net == 'tcp') {
+      tcp++;
+    }
+  }
+  Widget miniDots() {
+    final data = _memHist.length > 24
+        ? _memHist.sublist(_memHist.length - 24)
+        : _memHist;
+    var maxV = 1.0, minV = double.infinity;
+    for (final v in data) {
+      if (v > maxV) maxV = v;
+      if (v < minV) minV = v;
+    }
+    if (minV == double.infinity) minV = 0;
+    return SizedBox(
+      height: 14,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < 24; i++)
+            Expanded(
+              child: Center(
+                child: Container(
+                  width: 4,
+                  height: 4,
+                  margin: EdgeInsets.only(
+                    bottom: i < data.length && maxV > minV
+                        ? ((data[i] - minV) / (maxV - minV)) * 8
+                        : 0,
+                  ),
+                  decoration: BoxDecoration(
+                    color: cs.primary.withValues(
+                      alpha: i < data.length ? 0.35 + 0.65 * (i / 24) : 0.15,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget card({
+    required IconData icon,
+    required String title,
+    required String big,
+    required String sub,
+    VoidCallback? onTap,
+    Widget? extra,
+  }) {
+    return Expanded(
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.all(_s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 20,
+                  child: Row(
+                    children: [
+                      Icon(icon, size: 18, color: cs.primary),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      if (onTap != null)
+                        Icon(
+                          Icons.chevron_right,
+                          size: 18,
+                          color: cs.onSurfaceVariant,
+                        )
+                      else
+                        const SizedBox(width: 18),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                // 大数字定高基线对齐，长数字只缩放不撑卡
+                SizedBox(
+                  height: 28,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        big,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                SizedBox(
+                  height: 16,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        sub,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.3,
+                          color: cs.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                // 圆点趋势行两卡同高占位（无趋势的卡留空同高）
+                extra ?? const SizedBox(height: 14),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  final pss = snap.integer('memoryPss');
+  final kernel = snap.integer('memory');
+  return RepaintBoundary(
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          card(
+            icon: Icons.swap_horiz,
+            title: t('activeConn'),
+            big: '${snap.integer('connectionsIn')}',
+            sub: 'TCP $tcp · UDP $udp',
+            onTap: () => Navigator.push(context, _route(const ActivityPage())),
+          ),
+          const SizedBox(width: _s16),
+          card(
+            icon: Icons.memory,
+            title: t('memoryInfo'),
+            // 大字=内核 Go 内存真值；未连接/取不到如实显进程
+            // PSS 并标注状态，不打横线不假装。
+            big: kernel > 0
+                ? _bytes(kernel)
+                : (pss > 0 ? _bytes(pss) : t('noData')),
+            sub: kernel > 0
+                ? '${t('kernelMem')} · ${t('processMem')} PSS ${_bytes(pss)}'
+                : snap.state == 2
+                ? '${t('processMem')} PSS · ${t('kernelMem')} ${t('noData')}'
+                : '${t('disconnected')} · ${t('processMem')} PSS',
+            extra: miniDots(),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 // ---- 首页 ----
@@ -2886,6 +3759,11 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  // 组卡缓存：每秒快照只变速度时组行数据没变，复用同一
+  // widget 实例，Flutter 直接跳过整卡重建，滚动不被拖。
+  String _groupCardSig = '';
+  Widget? _groupCardCache;
+
   /// 点组打开底部窗口：窗口内实时跟随快照（延迟填充/选中/
   /// 排序状态），点节点真切换并同步组行与首页当前节点。
   void _openGroupSheet(String tag) {
@@ -2917,9 +3795,27 @@ class _HomePageState extends State<HomePage> {
               if (ctx.mounted) _toast(ctx, '$e');
             }
           },
+          onToggleHide: () async {
+            try {
+              await _call('setHideTimeout', {
+                'value': !snap.boolean('hideTimeout'),
+              });
+              await _refresh();
+            } catch (e) {
+              if (ctx.mounted) _toast(ctx, '$e');
+            }
+          },
           onTest: () async {
             try {
               await _call('testDelay');
+            } catch (e) {
+              if (ctx.mounted) _toast(ctx, '$e');
+            }
+          },
+          onToggleFavorite: (node) async {
+            try {
+              await _call('toggleFavorite', {'tag': node});
+              await _refresh();
             } catch (e) {
               if (ctx.mounted) _toast(ctx, '$e');
             }
@@ -3300,9 +4196,10 @@ class _HomePageState extends State<HomePage> {
         final failCard = _failCard(context, snap);
         final keepAliveCard = _keepAliveCard(context, snap);
         final children = <Widget>[
-          _card(context, topRows),
+          RepaintBoundary(child: _card(context, topRows)),
           if (noConfig) _onboardCard(context, snap),
-          if (!noConfig) _speedCard(context, snap),
+          if (!noConfig) RepaintBoundary(child: _speedCard(context, snap)),
+          if (!noConfig) _liveCards(context, snap),
           ?failCard,
           ?keepAliveCard,
         ];
@@ -3352,15 +4249,24 @@ class _HomePageState extends State<HomePage> {
               ),
             );
           }
-          children.add(
-            RepaintBoundary(
+          final cs = Theme.of(context).colorScheme;
+          final sig = StringBuffer()
+            ..write('${cs.primary.toARGB32()}/${cs.brightness}');
+          for (final g in data.groups) {
+            final gm = g as Map;
+            sig.write('|${gm['tag']}:${gm['selected']}:${gm['delay']}');
+          }
+          if (_groupCardCache == null || sig.toString() != _groupCardSig) {
+            _groupCardSig = sig.toString();
+            _groupCardCache = RepaintBoundary(
               child: GroupListCard(
                 groups: data.groups,
                 hiddenCounts: data.hiddenCounts,
                 onOpenGroup: _openGroupSheet,
               ),
-            ),
-          );
+            );
+          }
+          children.add(_groupCardCache!);
         }
         return _page(
           children,
@@ -3397,8 +4303,96 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// 代理模式：只给用户能懂的三选一。智能模式内部固定
-/// 国内直连/广告屏蔽/服务分流，用户不管理规则。
+/// 代理模式：三选一 + 绕过中国大陆开关（Jamie v0.41
+/// 加回，默认开；关=智能模式国内也走代理，全局/直连
+/// 不受影响）。其余规则仍隐藏逻辑，用户不管理。
+/// 预置规则清单（key, 图标, 标题键, 说明键, 当前值）：
+/// 与原生模板同一状态，开关真生效。
+List<(String, IconData, String, String, bool)> _presetRules(Snap snap) {
+  final svc = snap.m['presetServices'] as Map? ?? const {};
+  bool svcOn(String k) => svc[k] is bool ? svc[k] as bool : true;
+  return [
+    (
+      'bypass',
+      Icons.alt_route_outlined,
+      'bypassCn',
+      'bypassCnSub',
+      snap.boolOr('bypassCn', true),
+    ),
+    (
+      'adblock',
+      Icons.block_outlined,
+      'presetAdBlock',
+      'presetAdBlockSub',
+      snap.boolOr('presetAdBlock', true),
+    ),
+    (
+      'quic',
+      Icons.speed_outlined,
+      'presetQuic',
+      'presetQuicSub',
+      snap.boolOr('presetQuic', false),
+    ),
+    ('ai', Icons.smart_toy_outlined, 'presetAi', 'presetAiSub', svcOn('ai')),
+    (
+      'youtube',
+      Icons.play_circle_outline,
+      'presetYoutube',
+      'presetYoutubeSub',
+      svcOn('youtube'),
+    ),
+    (
+      'google',
+      Icons.search_outlined,
+      'presetGoogle',
+      'presetGoogleSub',
+      svcOn('google'),
+    ),
+    (
+      'telegram',
+      Icons.send_outlined,
+      'presetTelegram',
+      'presetTelegramSub',
+      svcOn('telegram'),
+    ),
+    (
+      'github',
+      Icons.code_outlined,
+      'presetGithub',
+      'presetGithubSub',
+      svcOn('github'),
+    ),
+    (
+      'tiktok',
+      Icons.music_note_outlined,
+      'presetTiktok',
+      'presetTiktokSub',
+      svcOn('tiktok'),
+    ),
+    (
+      'fcm',
+      Icons.notifications_outlined,
+      'presetFcm',
+      'presetFcmSub',
+      svcOn('fcm'),
+    ),
+  ];
+}
+
+/// 自定义规则列表（快照 JSON 字符串解析，坏数据按空）。
+List<Map<dynamic, dynamic>> _customRouteList(Snap snap) {
+  try {
+    final v = jsonDecode(snap.str('customRoutes'));
+    if (v is List) {
+      return [
+        for (final e in v)
+          if (e is Map) e,
+      ];
+    }
+  } catch (_) {}
+  return const [];
+}
+
 class ModePage extends StatelessWidget {
   const ModePage({super.key});
   @override
@@ -3458,6 +4452,1171 @@ class ModePage extends StatelessWidget {
     );
   }
 }
+
+/// 规则页（底部导航独立一栏，v0.45 二级分类）：
+/// 顶部规则总开关管全部；下面内置规则/秋风广告规则/
+/// 自定义导入三张大卡，卡外右侧是整类总开关（关=整类
+/// 不生效、子状态保留），点卡片其他区域进详情。返回回规则页。
+const _basicKeys = ['bypass', 'adblock', 'quic'];
+const _serviceKeys = [
+  'ai',
+  'youtube',
+  'google',
+  'telegram',
+  'github',
+  'tiktok',
+  'fcm',
+];
+
+String _enabledOf(int on, int total) =>
+    t('enabledOf').replaceFirst('%d', '$on').replaceFirst('%d', '$total');
+
+Future<void> _setPreset(BuildContext context, String key, bool v) async {
+  try {
+    await _call('setPresetRule', {'key': key, 'value': v});
+  } catch (e) {
+    if (context.mounted) _toast(context, '$e');
+  }
+  await _refresh();
+}
+
+Future<void> _setAwa(BuildContext context, bool v) async {
+  try {
+    await _call('setAwa', {'value': v});
+  } catch (e) {
+    if (context.mounted) _toast(context, '$e');
+  }
+  await _refresh();
+}
+
+/// 秋风更新状态一行：下载中/失败原因/已更新时间/还没下载。
+String _awaStatus(Snap snap) {
+  if (snap.boolean('awaDownloading')) return t('awaDownloading');
+  final fail = snap.str('awaFailure');
+  final at = snap.integer('awaUpdatedAt');
+  if (at > 0) {
+    return t('awaUpdated').replaceFirst('%s', _fmtTimeShort(at));
+  }
+  if (fail.isNotEmpty) return fail;
+  return t('awaNever');
+}
+
+/// 内置规则详情：基础+服务分流全部开关（分节标明），
+/// 总开关关时置灰；旧基础/服务整类关着的节单独置灰，
+/// 状态保留（迁移不丢，拨大卡开关整类恢复）。
+class BuiltinRulesPage extends StatelessWidget {
+  const BuiltinRulesPage({super.key});
+
+  Widget _section(
+    BuildContext context,
+    Snap snap,
+    String title,
+    List<String> keys,
+    bool enabled,
+  ) {
+    final presets = {for (final p in _presetRules(snap)) p.$1: p};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(_s6, _s6, _s6, _s10),
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Opacity(
+          opacity: enabled ? 1 : 0.45,
+          child: _card(context, [
+            for (final key in keys)
+              _switchRow(
+                context,
+                icon: presets[key]!.$2,
+                title: t(presets[key]!.$3),
+                subtitle: t(presets[key]!.$4),
+                value: presets[key]!.$5,
+                onChanged: enabled ? (v) => _setPreset(context, key, v) : null,
+              ),
+          ]),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('builtinRules')), elevation: 0),
+      body: ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (context, snap, _) {
+          final master = snap.boolOr('rulesMaster', true);
+          return _page([
+            _section(
+              context,
+              snap,
+              t('basicRules'),
+              _basicKeys,
+              master && snap.boolOr('rulesCatBasic', true),
+            ),
+            _section(
+              context,
+              snap,
+              t('serviceRules'),
+              _serviceKeys,
+              master && snap.boolOr('rulesCatService', true),
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+/// 秋风广告规则详情：启用开关、更新状态、手动更新、来源说明。
+/// 开=秋风替代内置广告，关=回内置（内置屏蔽广告开时）。
+class AwaRulesPage extends StatelessWidget {
+  const AwaRulesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('awaRules')), elevation: 0),
+      body: ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (context, snap, _) {
+          final master = snap.boolOr('rulesMaster', true);
+          final downloading = snap.boolean('awaDownloading');
+          return _page([
+            Opacity(
+              opacity: master ? 1 : 0.45,
+              child: _card(context, [
+                _switchRow(
+                  context,
+                  icon: Icons.block_outlined,
+                  title: t('awaRules'),
+                  subtitle: t('awaRulesSub'),
+                  value: snap.boolean('awaOn'),
+                  onChanged: master ? (v) => _setAwa(context, v) : null,
+                ),
+                _row(
+                  context,
+                  icon: Icons.schedule_outlined,
+                  title: _awaStatus(snap),
+                  subtitle: t('awaAbout'),
+                ),
+                _row(
+                  context,
+                  icon: Icons.refresh_outlined,
+                  title: t('awaUpdateNow'),
+                  chevron: true,
+                  onTap: downloading
+                      ? null
+                      : () async {
+                          try {
+                            await _call('updateAwa');
+                            if (context.mounted) {
+                              _toast(context, t('awaUpdateDone'));
+                            }
+                          } catch (e) {
+                            if (context.mounted) _toast(context, '$e');
+                          }
+                          await _refresh();
+                        },
+                ),
+              ]),
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+class RulesPage extends StatelessWidget {
+  const RulesPage({super.key});
+
+  /// 分类大卡：点卡进详情，右侧整类总开关。
+  Widget _categoryCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool catOn,
+    required bool master,
+    required VoidCallback onTap,
+    required ValueChanged<bool> onCatChanged,
+  }) {
+    return Opacity(
+      opacity: master ? 1 : 0.45,
+      child: _card(context, [
+        _row(
+          context,
+          icon: icon,
+          title: title,
+          subtitle: subtitle,
+          strong: true,
+          chevron: true,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _switch(value: catOn, onChanged: master ? onCatChanged : null),
+              const SizedBox(width: 2),
+              Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: Theme.of(context).colorScheme.onSurfaceVariant
+                    .withValues(alpha: 0.7),
+              ),
+            ],
+          ),
+          onTap: onTap,
+        ),
+      ]),
+    );
+  }
+
+  Future<void> _setCategory(BuildContext context, String key, bool v) async {
+    try {
+      await _call('setRuleCategory', {'key': key, 'value': v});
+    } catch (e) {
+      if (context.mounted) _toast(context, '$e');
+    }
+    await _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Snap>(
+      valueListenable: _snap,
+      builder: (context, snap, _) {
+        final master = snap.boolOr('rulesMaster', true);
+        final presets = {for (final p in _presetRules(snap)) p.$1: p.$5};
+        // 内置已开数只数整类开着的节（旧基础/服务迁移状态如实）
+        int onCount(List<String> keys, bool catOn) =>
+            catOn ? keys.where((k) => presets[k] == true).length : 0;
+        final builtinOn =
+            onCount(_basicKeys, snap.boolOr('rulesCatBasic', true)) +
+            onCount(_serviceKeys, snap.boolOr('rulesCatService', true));
+        final builtinTotal = _basicKeys.length + _serviceKeys.length;
+        final custom = _customRouteList(snap);
+        final customOn = custom.where((r) => r['enabled'] != false).length;
+        return _page([
+          Padding(
+            padding: const EdgeInsets.only(left: _s6, top: _s6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t('rulesSection'),
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  t('rulesSmartOnly'),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _card(context, [
+            _switchRow(
+              context,
+              icon: Icons.rule_outlined,
+              title: t('rulesMaster'),
+              subtitle: t('rulesMasterSub'),
+              value: master,
+              onChanged: (v) async {
+                try {
+                  await _call('setRulesMaster', {'value': v});
+                } catch (e) {
+                  if (context.mounted) _toast(context, '$e');
+                }
+                await _refresh();
+              },
+            ),
+          ]),
+          _categoryCard(
+            context,
+            icon: Icons.tune_outlined,
+            title: t('builtinRules'),
+            subtitle: _enabledOf(builtinOn, builtinTotal),
+            catOn: snap.boolOr('rulesCatBuiltin', true),
+            master: master,
+            onTap: () =>
+                Navigator.push(context, _route(const BuiltinRulesPage())),
+            onCatChanged: (v) => _setCategory(context, 'builtin', v),
+          ),
+          _categoryCard(
+            context,
+            icon: Icons.block_outlined,
+            title: t('awaRules'),
+            subtitle: snap.boolean('awaOn')
+                ? _awaStatus(snap)
+                : t('awaRulesSub'),
+            catOn: snap.boolean('awaOn'),
+            master: master,
+            onTap: () => Navigator.push(context, _route(const AwaRulesPage())),
+            onCatChanged: (v) => _setAwa(context, v),
+          ),
+          _categoryCard(
+            context,
+            icon: Icons.route_outlined,
+            title: t('customImport'),
+            subtitle:
+                '${t('customRoutesSub')} · ${_enabledOf(customOn, custom.length)}',
+            catOn: snap.boolOr('rulesCatCustom', true),
+            master: master,
+            onTap: () =>
+                Navigator.push(context, _route(const CustomRoutesPage())),
+            onCatChanged: (v) => _setCategory(context, 'custom', v),
+          ),
+        ]);
+      },
+    );
+  }
+}
+
+// ---- 自定义路由（v0.42，参考 NekoBox 化繁为简） ----
+
+/// 规则匹配摘要（人话一行）：域名/IP/应用/端口/规则集。
+String routeSummary(Map r) {
+  List<dynamic> l(String k) => (r[k] as List?) ?? const [];
+  final parts = <String>[];
+  final domains = l('domains');
+  if (domains.isNotEmpty) {
+    parts.add(
+      domains.length == 1
+          ? '${domains.first}'
+          : '${domains.first} +${domains.length - 1}',
+    );
+  }
+  final cidrs = l('cidrs');
+  if (cidrs.isNotEmpty) {
+    parts.add(
+      cidrs.length == 1
+          ? '${cidrs.first}'
+          : '${cidrs.first} +${cidrs.length - 1}',
+    );
+  }
+  final apps = l('apps');
+  if (apps.isNotEmpty) {
+    parts.add(t('appsN').replaceAll('%d', '${apps.length}'));
+  }
+  final ports = l('ports');
+  if (ports.isNotEmpty) {
+    parts.add(t('portsLabel').replaceAll('%s', ports.join(',')));
+  }
+  final net = '${r['network'] ?? 'all'}';
+  if (net != 'all') parts.add(net.toUpperCase());
+  final url = '${r['ruleSetUrl'] ?? ''}';
+  final file = '${r['ruleSetName'] ?? ''}';
+  if (url.isNotEmpty || file.isNotEmpty) {
+    parts.add(
+      '${t('ruleSetLabel')} ${file.isNotEmpty ? file : url.split('/').last}',
+    );
+  }
+  return parts.join(' · ');
+}
+
+class CustomRoutesPage extends StatefulWidget {
+  const CustomRoutesPage({super.key});
+  @override
+  State<CustomRoutesPage> createState() => _CustomRoutesPageState();
+}
+
+class _CustomRoutesPageState extends State<CustomRoutesPage> {
+  bool _edit = false;
+  final _selected = <String>{};
+
+  void _exitEdit() => setState(() {
+    _edit = false;
+    _selected.clear();
+  });
+
+  Future<void> _guard(Future<Object?> Function() fn) async {
+    try {
+      final r = await fn();
+      await _refresh();
+      if (!mounted) return;
+      if (r is num) {
+        _toast(context, t('importedN').replaceAll('%d', '$r'));
+      } else if (r == 'exported') {
+        _toast(context, t('exported'));
+      }
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    }
+  }
+
+  Future<void> _importMenu() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s16),
+          child: _card(ctx, [
+            _row(
+              ctx,
+              icon: Icons.folder_open_outlined,
+              title: t('importRouteFile'),
+              subtitle: t('importRouteFileSub'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _guard(() => _call('importCustomRouteFile'));
+              },
+            ),
+            _row(
+              ctx,
+              icon: Icons.link,
+              title: t('importRouteUrl'),
+              subtitle: t('importRouteUrlSub'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _importUrl();
+              },
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _importUrl() async {
+    final urlCtl = TextEditingController();
+    final nameCtl = TextEditingController();
+    var action = 'proxy';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          title: Text(t('importRouteUrl')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtl,
+                decoration: InputDecoration(labelText: t('routeName')),
+              ),
+              const SizedBox(height: _s10),
+              TextField(
+                controller: urlCtl,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(
+                  hintText: 'https://…/rules.srs',
+                ),
+              ),
+              const SizedBox(height: _s10),
+              _actionChips(action, (v) => setDlg(() => action = v)),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(t('importRoutes')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || urlCtl.text.trim().isEmpty) return;
+    _toast(context, t('importing'));
+    await _guard(
+      () => _call('importCustomRuleSetUrl', {
+        'url': urlCtl.text.trim(),
+        'name': nameCtl.text.trim(),
+        'action': action,
+      }),
+    );
+  }
+
+  Future<void> _exportMenu() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s16),
+          child: _card(ctx, [
+            _row(
+              ctx,
+              icon: Icons.save_alt_outlined,
+              title: t('exportRouteFile'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _guard(() => _call('exportCustomRoutes'));
+              },
+            ),
+            _row(
+              ctx,
+              icon: Icons.share_outlined,
+              title: t('shareRoutes'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _guard(() => _call('shareCustomRoutes'));
+              },
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return PopScope(
+      canPop: !_edit,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _edit) _exitEdit();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(t('customImport')),
+          elevation: 0,
+          actions: _edit
+              ? [TextButton(onPressed: _exitEdit, child: Text(t('done')))]
+              : [
+                  IconButton(
+                    icon: const Icon(Icons.file_download_outlined),
+                    tooltip: t('importRoutes'),
+                    onPressed: _importMenu,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.file_upload_outlined),
+                    tooltip: t('exportRoutes'),
+                    onPressed: _exportMenu,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.add),
+                    tooltip: t('addRoute'),
+                    onPressed: () => _editRoute(context, null),
+                  ),
+                ],
+        ),
+        body: ValueListenableBuilder<Snap>(
+          valueListenable: _snap,
+          builder: (context, snap, _) {
+            final rules = _customRouteList(snap);
+            if (_edit) {
+              final ids = rules.map((r) => '${r['id']}').toSet();
+              _selected.retainWhere(ids.contains);
+            }
+            final allSelected =
+                rules.isNotEmpty && _selected.length >= rules.length;
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(_s16, _s6, _s16, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      t('rulesSmartOnly'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: rules.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(_s26),
+                            child: Text(
+                              t('noCustomRoutes'),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: cs.onSurfaceVariant),
+                            ),
+                          ),
+                        )
+                      : ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(
+                            _s16,
+                            _s10,
+                            _s16,
+                            _s26,
+                          ),
+                          children: [
+                            for (final r in rules) ...[
+                              _routeCard(context, r),
+                              const SizedBox(height: _s10),
+                            ],
+                          ],
+                        ),
+                ),
+                if (_edit)
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(_s16, _s6, _s16, _s10),
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: _s16,
+                            vertical: _s6,
+                          ),
+                          child: Row(
+                            children: [
+                              TextButton(
+                                onPressed: () => setState(() {
+                                  if (allSelected) {
+                                    _selected.clear();
+                                  } else {
+                                    _selected
+                                      ..clear()
+                                      ..addAll(rules.map((r) => '${r['id']}'));
+                                  }
+                                }),
+                                child: Text(
+                                  allSelected
+                                      ? t('deselectAll')
+                                      : t('selectAll'),
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  t('selectedN')
+                                      .replaceAll('%d', '${_selected.length}'),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _selected.isEmpty
+                                    ? null
+                                    : () async {
+                                        await _guard(
+                                          () => _call('deleteCustomRoutes', {
+                                            'ids': _selected.toList(),
+                                          }),
+                                        );
+                                        if (mounted) _exitEdit();
+                                      },
+                                child: Text(
+                                  t('delete'),
+                                  style: TextStyle(
+                                    color: _selected.isEmpty
+                                        ? cs.onSurfaceVariant.withValues(
+                                            alpha: 0.5,
+                                          )
+                                        : cs.error,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _routeCard(BuildContext context, Map r) {
+    final cs = Theme.of(context).colorScheme;
+    final id = '${r['id']}';
+    final enabled = r['enabled'] != false;
+    final picked = _selected.contains(id);
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(_radius),
+        onTap: _edit
+            ? () => setState(
+                () => picked ? _selected.remove(id) : _selected.add(id),
+              )
+            : () => _editRoute(context, r),
+        onLongPress: _edit
+            ? null
+            : () => setState(() {
+                _edit = true;
+                _selected.add(id);
+              }),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_s16, _s10, _s16, _s10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  if (_edit) ...[
+                    Icon(
+                      picked
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      size: 24,
+                      color: picked ? cs.primary : cs.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${r['name'] ?? ''}',
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.3,
+                            fontWeight: FontWeight.w600,
+                            color: enabled ? cs.onSurface : cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          routeSummary(r),
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.35,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!_edit)
+                    _switch(
+                      value: enabled,
+                      onChanged: (v) => _guard(
+                        () => _call('setCustomRouteEnabled', {
+                          'id': id,
+                          'value': v,
+                        }),
+                      ),
+                    ),
+                ],
+              ),
+              if (!_edit) ...[
+                const SizedBox(height: _s10),
+                _actionChips(
+                  '${r['action'] ?? 'proxy'}',
+                  (v) => _guard(
+                    () =>
+                        _call('setCustomRouteAction', {'id': id, 'action': v}),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editRoute(BuildContext context, Map? existing) async {
+    final r = existing ?? const {};
+    String joinLines(String k) =>
+        ((r[k] as List?) ?? const []).map((e) => '$e').join('\n');
+    final nameCtl = TextEditingController(text: '${r['name'] ?? ''}');
+    final domainCtl = TextEditingController(text: joinLines('domains'));
+    final cidrCtl = TextEditingController(text: joinLines('cidrs'));
+    final portCtl = TextEditingController(
+      text: ((r['ports'] as List?) ?? const []).join(', '),
+    );
+    var apps = <String>{
+      for (final e in ((r['apps'] as List?) ?? const [])) '$e',
+    };
+    var action = '${r['action'] ?? 'proxy'}';
+    var network = '${r['network'] ?? 'all'}';
+    final ruleSetUrl = '${r['ruleSetUrl'] ?? ''}';
+    final ruleSetName = '${r['ruleSetName'] ?? ''}';
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        return StatefulBuilder(
+          builder: (ctx, setSheet) => SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                _s16,
+                0,
+                _s16,
+                MediaQuery.viewInsetsOf(ctx).bottom + _s16,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      existing == null ? t('addRoute') : t('editRoute'),
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: _s10),
+                    TextField(
+                      controller: nameCtl,
+                      decoration: InputDecoration(labelText: t('routeName')),
+                    ),
+                    const SizedBox(height: _s10),
+                    TextField(
+                      controller: domainCtl,
+                      minLines: 1,
+                      maxLines: 4,
+                      keyboardType: TextInputType.url,
+                      decoration: InputDecoration(
+                        labelText: t('routeDomains'),
+                        hintText: t('routeDomainsHint'),
+                      ),
+                    ),
+                    const SizedBox(height: _s10),
+                    TextField(
+                      controller: cidrCtl,
+                      minLines: 1,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        labelText: t('routeCidrs'),
+                        hintText: t('routeCidrsHint'),
+                      ),
+                    ),
+                    const SizedBox(height: _s10),
+                    _card(ctx, [
+                      _row(
+                        ctx,
+                        icon: Icons.apps_outlined,
+                        title: t('routeApps'),
+                        subtitle: apps.isEmpty
+                            ? t('routeAppsHint')
+                            : t('appsN').replaceAll('%d', '${apps.length}'),
+                        chevron: true,
+                        onTap: () async {
+                          final picked = await _pickApps(ctx, apps);
+                          if (picked != null) {
+                            setSheet(() => apps = picked);
+                          }
+                        },
+                      ),
+                    ]),
+                    const SizedBox(height: _s10),
+                    TextField(
+                      controller: portCtl,
+                      keyboardType: TextInputType.text,
+                      decoration: InputDecoration(
+                        labelText: t('routePorts'),
+                        hintText: t('routePortsHint'),
+                      ),
+                    ),
+                    if (ruleSetUrl.isNotEmpty || ruleSetName.isNotEmpty) ...[
+                      const SizedBox(height: _s10),
+                      Text(
+                        '${t('ruleSetLabel')} ${ruleSetName.isNotEmpty ? ruleSetName : ruleSetUrl.split('/').last}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: _s16),
+                    Text(
+                      t('routeNetwork'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: _s6),
+                    _chips(
+                      [('all', t('netAll')), ('tcp', 'TCP'), ('udp', 'UDP')],
+                      network,
+                      (v) => setSheet(() => network = v),
+                    ),
+                    const SizedBox(height: _s10),
+                    Text(
+                      t('routeAction'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: _s6),
+                    _actionChips(action, (v) => setSheet(() => action = v)),
+                    const SizedBox(height: _s16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () async {
+                          List<String> lines(String s) => s
+                              .split(RegExp(r'[\n,;]+'))
+                              .map((e) => e.trim())
+                              .where((e) => e.isNotEmpty)
+                              .toList();
+                          final rule = {
+                            'id': '${r['id'] ?? ''}',
+                            'name': nameCtl.text.trim(),
+                            'enabled': r['enabled'] != false,
+                            'action': action,
+                            'network': network,
+                            'domains': lines(domainCtl.text),
+                            'cidrs': lines(cidrCtl.text),
+                            'apps': apps.toList(),
+                            'ports': lines(portCtl.text),
+                            'ruleSetUrl': ruleSetUrl,
+                            'ruleSetFile': '${r['ruleSetFile'] ?? ''}',
+                            'ruleSetName': ruleSetName,
+                          };
+                          try {
+                            await _call('saveCustomRoute', {
+                              'rule': jsonEncode(rule),
+                            });
+                            await _refresh();
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (mounted) _toast(context, t('saved'));
+                          } catch (e) {
+                            // 非法输入不保存，窗口留着改
+                            if (ctx.mounted) _toast(ctx, '$e');
+                          }
+                        },
+                        child: Text(t('save')),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// 选应用：复用代理范围列表缓存，搜索+勾选，保存回编辑窗。
+  Future<Set<String>?> _pickApps(
+    BuildContext context,
+    Set<String> initial,
+  ) async {
+    var apps = _appsCache ?? const <dynamic>[];
+    final selected = {...initial};
+    var query = '';
+    var loading = _appsCache == null;
+    return showModalBottomSheet<Set<String>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        return StatefulBuilder(
+          builder: (ctx, setSheet) {
+            if (loading) {
+              _call('getInstalledApps')
+                  .then((r) {
+                    final fresh = r is List ? r : const <dynamic>[];
+                    _appsCache = fresh;
+                    if (ctx.mounted) {
+                      setSheet(() {
+                        apps = fresh;
+                        loading = false;
+                      });
+                    }
+                  })
+                  .catchError((_) {
+                    if (ctx.mounted) setSheet(() => loading = false);
+                    return null;
+                  });
+            }
+            final q = query.trim().toLowerCase();
+            final filtered = [
+              for (final a in apps)
+                if (q.isEmpty ||
+                    '${(a as Map)['name']}'.toLowerCase().contains(q) ||
+                    '${a['package']}'.toLowerCase().contains(q))
+                  a,
+            ];
+            return SafeArea(
+              child: SizedBox(
+                height: MediaQuery.sizeOf(ctx).height * 0.8,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s16),
+                  child: Column(
+                    children: [
+                      TextField(
+                        onChanged: (v) => setSheet(() => query = v),
+                        decoration: InputDecoration(
+                          hintText: t('searchApps'),
+                          prefixIcon: const Icon(Icons.search),
+                        ),
+                      ),
+                      const SizedBox(height: _s10),
+                      Expanded(
+                        child: loading
+                            ? const Center(child: CircularProgressIndicator())
+                            : Card(
+                                child: ListView.separated(
+                                  itemCount: filtered.length,
+                                  separatorBuilder: (_, _) => Divider(
+                                    height: 1,
+                                    indent: 76,
+                                    color: cs.outlineVariant,
+                                  ),
+                                  itemBuilder: (context, i) {
+                                    final a = filtered[i] as Map;
+                                    final pkg = '${a['package']}';
+                                    final sel = selected.contains(pkg);
+                                    final icon = '${a['icon'] ?? ''}';
+                                    return InkWell(
+                                      onTap: () => setSheet(
+                                        () => sel
+                                            ? selected.remove(pkg)
+                                            : selected.add(pkg),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: _s16,
+                                          vertical: 8,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              sel
+                                                  ? Icons.check_circle
+                                                  : Icons
+                                                        .radio_button_unchecked,
+                                              color: sel
+                                                  ? cs.primary
+                                                  : cs.onSurfaceVariant,
+                                            ),
+                                            const SizedBox(width: 10),
+                                            ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              child: icon.isNotEmpty
+                                                  ? Image.memory(
+                                                      _iconBytes(icon),
+                                                      width: 36,
+                                                      height: 36,
+                                                      cacheWidth: 72,
+                                                      gaplessPlayback: true,
+                                                    )
+                                                  : _appFallback(cs),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    '${a['name']}',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 15,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    pkg,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color:
+                                                          cs.onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                      ),
+                      const SizedBox(height: _s10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              t('selectedN')
+                                  .replaceAll('%d', '${selected.length}'),
+                            ),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(ctx, selected),
+                            child: Text(t('done')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+/// 动作胶囊三选（代理/直连/屏蔽），卡片与编辑窗共用。
+Widget _actionChips(String value, ValueChanged<String> onChanged) => _chips(
+  [
+    ('proxy', t('actionProxy')),
+    ('direct', t('actionDirect')),
+    ('block', t('actionBlock')),
+  ],
+  value,
+  onChanged,
+);
+
+Widget _chips(
+  List<(String, String)> options,
+  String value,
+  ValueChanged<String> onChanged,
+) => Builder(
+  builder: (context) {
+    final cs = Theme.of(context).colorScheme;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final o in options)
+          ChoiceChip(
+            label: Text(o.$2),
+            selected: value == o.$1,
+            showCheckmark: false,
+            selectedColor: cs.primaryContainer,
+            labelStyle: TextStyle(
+              fontSize: 13,
+              height: 1.3,
+              color: value == o.$1 ? cs.onPrimaryContainer : cs.onSurface,
+            ),
+            visualDensity: VisualDensity.comfortable,
+            onSelected: (_) => onChanged(o.$1),
+          ),
+      ],
+    );
+  },
+);
 
 // ---- 配置页 ----
 
@@ -3740,15 +5899,14 @@ class _ConfigsPageState extends State<ConfigsPage> {
     final updatedMs0 = isSub0
         ? ((c['lastUpdate'] as num?)?.toInt() ?? 0)
         : ((c['updated'] as num?)?.toInt() ?? 0);
-    // 类型已由组标题标明，副标题只留节点数·时间·使用中，一行排完
-    final subInfoText = isSub0
-        ? _subInfoText(c['subInfo'] as String? ?? '')
-        : '';
-    final subtitle0 =
-        '${t('nodesN').replaceAll('%d', '$nodeCount0')}'
-        '${updatedMs0 > 0 ? ' · ${_fmtTimeShort(updatedMs0)}' : ''}'
-        '${isCurrent ? ' · ${t('inUse')}' : ''}'
-        '${subInfoText.isNotEmpty ? '\n$subInfoText' : ''}';
+    // 订阅卡化繁为简：名称 + 一行剩余/剩天 + 进度条；
+    // 节点数/更新时间/已用/总量/到期日都在编辑页。
+    // 本地配置副标题只留节点数·时间·使用中，一行排完。
+    final subtitle0 = isSub0
+        ? _subCardText(c['subInfo'] as String? ?? '')
+        : '${t('nodesN').replaceAll('%d', '$nodeCount0')}'
+              '${updatedMs0 > 0 ? ' · ${_fmtTimeShort(updatedMs0)}' : ''}'
+              '${isCurrent ? ' · ${t('inUse')}' : ''}';
     if (_edit) {
       final picked = _selected.contains(id);
       final cs = Theme.of(context).colorScheme;
@@ -3925,31 +6083,130 @@ _SubInfo? _parseSubInfo(String info) {
 String _gb(int bytes) =>
     '${(bytes / 1024 / 1024 / 1024).toStringAsFixed(1)} GB';
 
-String _subInfoText(String info) {
+/// 订阅卡一行：剩余流量 · 剩天数，不废话。
+String _subCardText(String info) {
   final si = _parseSubInfo(info);
   if (si == null) return '';
   final parts = <String>[];
-  if (si.remain >= 0) parts.add('${t('subRemain')} ${_gb(si.remain)}');
+  if (si.remain >= 0) {
+    parts.add('${t('subRemain')} ${_gb(si.remain)}');
+  } else if (si.used > 0 && si.total == 0) {
+    parts.add('${t('subRemain')} ${t('subUnlimited')}');
+  }
+  if (si.expire > 0) {
+    final d = DateTime.fromMillisecondsSinceEpoch(si.expire * 1000);
+    final days = d.difference(DateTime.now()).inDays;
+    parts.add(
+      days < 0 ? t('subExpired') : t('subDaysLeft').replaceAll('%d', '$days'),
+    );
+  }
+  return parts.join(' · ');
+}
+
+/// 编辑页订阅信息卡（v0.46 排版，Jamie：一线条一大进度条
+/// 一线条太丑）：独立卡、无分割线、细进度条，剩余/已用/
+/// 到期/重置各一行标签+值对齐，呼吸感。
+Widget? _subInfoCard(BuildContext context, String info) {
+  final si = _parseSubInfo(info);
+  if (si == null) return null;
+  final cs = Theme.of(context).colorScheme;
+  final rows = <(String, String)>[];
+  if (si.remain >= 0) {
+    rows.add((t('subRemain'), _gb(si.remain)));
+  } else if (si.used > 0 && si.total == 0) {
+    rows.add((t('subRemain'), t('subUnlimited')));
+  }
   if (si.total > 0) {
-    parts.add('${t('subUsed')} ${_gb(si.used)} / ${_gb(si.total)}');
+    rows.add((t('subUsed'), '${_gb(si.used)} / ${_gb(si.total)}'));
   } else if (si.used > 0 && si.remain < 0) {
-    parts.add('${t('subUsed')} ${_gb(si.used)} · ${t('subUnlimited')}');
+    rows.add((t('subUsed'), _gb(si.used)));
   }
   if (si.expire > 0) {
     final d = DateTime.fromMillisecondsSinceEpoch(si.expire * 1000);
     String two(int v) => v.toString().padLeft(2, '0');
     final date = '${d.year}-${two(d.month)}-${two(d.day)}';
     final days = d.difference(DateTime.now()).inDays;
-    parts.add(
+    rows.add((
+      t('subExpire'),
       days < 0
-          ? '${t('subExpire')} $date · ${t('subExpired')}'
-          : '${t('subExpire')} $date · ${t('subDaysLeft').replaceAll('%d', '$days')}',
-    );
+          ? '$date · ${t('subExpired')}'
+          : '$date · ${t('subDaysLeft').replaceAll('%d', '$days')}',
+    ));
   }
   if (si.resetDays >= 0) {
-    parts.add(t('subResetDays').replaceAll('%d', '${si.resetDays}'));
+    rows.add((
+      t('subReset'),
+      t('subResetDays').replaceAll('%d', '${si.resetDays}'),
+    ));
   }
-  return parts.join(' · ');
+  if (rows.isEmpty) return null;
+  return Card(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(_s16, 14, _s16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.pie_chart_outline, size: 18, color: cs.primary),
+              const SizedBox(width: 8),
+              Text(
+                t('subInfo'),
+                style: const TextStyle(
+                  fontSize: 15,
+                  height: 1.3,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          if (si.ratio != null) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: si.ratio,
+                minHeight: 3,
+                backgroundColor: cs.surfaceContainerHigh,
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
+          for (final (label, value) in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.3,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.3,
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// 订阅编辑：名称/URL/自动更新/间隔/信任，立即更新，编辑内容。
@@ -3996,7 +6253,7 @@ class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
   @override
   Widget build(BuildContext context) {
     final c = widget.config;
-    final info = _subInfoText(c['subInfo'] as String? ?? '');
+    final infoCard = _subInfoCard(context, c['subInfo'] as String? ?? '');
     return Scaffold(
       appBar: AppBar(
         title: Text(t('subscription')),
@@ -4045,6 +6302,12 @@ class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
           ),
           _row(
             context,
+            icon: Icons.hub_outlined,
+            title: t('nodeCount'),
+            value: '${(c['nodeCount'] as num?)?.toInt() ?? 0}',
+          ),
+          _row(
+            context,
             icon: Icons.schedule_outlined,
             title: t('subLastUpdate'),
             value: _fmtTime((c['lastUpdate'] as num?)?.toInt() ?? 0),
@@ -4055,27 +6318,6 @@ class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
             title: t('subSize'),
             value: _bytes((c['size'] as num?)?.toInt() ?? 0),
           ),
-          if (info.isNotEmpty)
-            _row(
-              context,
-              icon: Icons.pie_chart_outline,
-              title: t('subscription'),
-              subtitle: info,
-            ),
-          if (_parseSubInfo(c['subInfo'] as String? ?? '')?.ratio != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(_s16 + 42, 2, _s16, 10),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(
-                  value: _parseSubInfo(c['subInfo'] as String? ?? '')!.ratio,
-                  minHeight: 5,
-                  backgroundColor: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainerHigh,
-                ),
-              ),
-            ),
           _row(
             context,
             icon: Icons.refresh,
@@ -4108,6 +6350,7 @@ class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
                 Navigator.push(context, _route(ConfigEditorPage(config: c))),
           ),
         ]),
+        ?infoCard,
       ]),
     );
   }
@@ -4426,18 +6669,6 @@ class SettingsPage extends StatelessWidget {
             ),
             _row(
               context,
-              icon: Icons.explore_outlined,
-              title: t('globalRoute'),
-              chevron: true,
-              value: [
-                t('modeRule'),
-                t('modeGlobal'),
-                t('modeDirect'),
-              ][snap.integer('mode').clamp(0, 2)],
-              onTap: () => Navigator.push(context, _route(const ModePage())),
-            ),
-            _row(
-              context,
               icon: Icons.article_outlined,
               title: t('diagnosticLog'),
               chevron: true,
@@ -4566,10 +6797,27 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
+/// 应用图标解码缓存：base64 只解一次，滚动不重复解码；
+/// 代理范围页与活动页共用同一份。
+final _iconBytesCache = <String, Uint8List>{};
+Uint8List _iconBytes(String b64) =>
+    _iconBytesCache.putIfAbsent(b64, () => base64Decode(b64));
+
+/// 代理范围应用列表缓存：首次加载后留内存，再打开先显
+/// 缓存秒开，后台静默刷新比对增删。
+List<dynamic>? _appsCache;
+String _appsSig(List<dynamic> apps) => apps
+    .map((a) {
+      final m = a as Map;
+      return '${m['package']}|${m['name']}|${m['system']}|'
+          '${'${m['icon'] ?? ''}'.length}';
+    })
+    .join(';');
+
 Widget _appFallback(ColorScheme cs) => Container(
   width: 40,
   height: 40,
-  color: cs.primaryContainer.withValues(alpha: 0.55),
+  color: cs.primaryContainer.withValues(alpha: 0.75),
   child: Icon(Icons.apps, size: 22, color: cs.primary),
 );
 
@@ -4605,9 +6853,10 @@ class ActivityPage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                         child: appIcon.isNotEmpty
                             ? Image.memory(
-                                base64Decode(appIcon),
+                                _iconBytes(appIcon),
                                 width: 40,
                                 height: 40,
+                                cacheWidth: 80,
                                 fit: BoxFit.cover,
                                 gaplessPlayback: true,
                                 errorBuilder: (_, _, _) => _appFallback(cs),
@@ -5447,6 +7696,13 @@ class AppearancePage extends StatelessWidget {
                   ),
                   _switchRow(
                     context,
+                    icon: Icons.rule_outlined,
+                    title: t('rulesSection'),
+                    value: snap.boolOr('navShowRules', true),
+                    onChanged: (v) => _prefBool(context, 'nav_show_rules', v),
+                  ),
+                  _switchRow(
+                    context,
                     icon: Icons.settings_outlined,
                     title: t('settings'),
                     value: true,
@@ -5789,26 +8045,6 @@ class PalettePage extends StatelessWidget {
                 ),
               ),
             ),
-            _card(context, [
-              _row(
-                context,
-                icon: Icons.public,
-                title: t('dynamicColor'),
-                subtitle: t('dynamicSub'),
-                trailing: _switch(
-                  value: snap.boolean('dynamicColor'),
-                  onChanged: (v) async {
-                    try {
-                      await _call('setDynamicColor', {'value': v});
-                      await _refresh();
-                    } catch (e) {
-                      _reportError(e, null);
-                      if (context.mounted) _toast(context, '$e');
-                    }
-                  },
-                ),
-              ),
-            ]),
           ]);
         },
       ),
@@ -6063,31 +8299,6 @@ class NodeSubPage extends StatelessWidget {
             ),
             _row(
               context,
-              icon: Icons.sort_outlined,
-              title: t('sortByDelay'),
-              subtitle: t('sortByDelaySub'),
-              trailing: _switch(
-                value: snap.boolOr('sortByDelay', true),
-                onChanged: (v) async {
-                  await _call('setSortByDelay', {'value': v});
-                  await _refresh();
-                },
-              ),
-            ),
-            _row(
-              context,
-              icon: Icons.visibility_off_outlined,
-              title: t('hideTimeout'),
-              trailing: _switch(
-                value: snap.boolean('hideTimeout'),
-                onChanged: (v) async {
-                  await _call('setHideTimeout', {'value': v});
-                  await _refresh();
-                },
-              ),
-            ),
-            _row(
-              context,
               icon: Icons.speed_outlined,
               title: t('autoTest'),
               trailing: _switch(
@@ -6198,10 +8409,10 @@ class PerAppPage extends StatefulWidget {
 }
 
 class _PerAppPageState extends State<PerAppPage> {
-  List<dynamic> _apps = const [];
+  List<dynamic> _apps = _appsCache ?? const [];
   final _selected = <String>{};
   String _query = '';
-  bool _loading = true;
+  bool _loading = _appsCache == null;
   int _mode = 2;
   bool _showSystem = false;
 
@@ -6214,16 +8425,22 @@ class _PerAppPageState extends State<PerAppPage> {
   }
 
   Future<void> _load() async {
+    // 先显缓存秒开，后台静默刷新：增删/改名才更新列表，
+    // 搜索词与勾选状态都在 state 里，不被刷新冲掉。
     try {
       final r = await _call('getInstalledApps');
-      if (mounted) {
+      final fresh = r is List ? r : const <dynamic>[];
+      final changed =
+          _appsCache == null || _appsSig(fresh) != _appsSig(_appsCache!);
+      _appsCache = fresh;
+      if (mounted && (changed || _loading)) {
         setState(() {
-          _apps = r is List ? r : const [];
+          _apps = fresh;
           _loading = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && _loading) {
         setState(() => _loading = false);
         _toast(context, '$e');
       }
@@ -6436,9 +8653,11 @@ class _PerAppPageState extends State<PerAppPage> {
                                     borderRadius: BorderRadius.circular(8),
                                     child: icon.isNotEmpty
                                         ? Image.memory(
-                                            base64Decode(icon),
+                                            _iconBytes(icon),
                                             width: 36,
                                             height: 36,
+                                            cacheWidth: 72,
+                                            gaplessPlayback: true,
                                           )
                                         : _appFallback(cs),
                                   ),
@@ -6523,7 +8742,7 @@ class _PerAppPageState extends State<PerAppPage> {
                             if (context.mounted) {
                               _toast(
                                 context,
-                                r == 'reconnect'
+                                r == 'reconnecting'
                                     ? t('reconnectHint')
                                     : t('saved'),
                               );
@@ -6586,7 +8805,7 @@ class _TunPageState extends State<TunPage> {
       });
       await _refresh();
       if (mounted) {
-        _toast(context, r == 'reconnect' ? t('reconnectHint') : t('saved'));
+        _toast(context, r == 'reconnecting' ? t('reconnectHint') : t('saved'));
       }
     } catch (e) {
       if (mounted) _toast(context, '$e');
@@ -6691,15 +8910,31 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    Widget infoRow(String title, String value) => _row(
+    Future<void> open(String url) async {
+      try {
+        await _call('openUrl', {'url': url});
+      } catch (e) {
+        if (context.mounted) _toast(context, '$e');
+      }
+    }
+
+    Widget section(String title) => Padding(
+      padding: const EdgeInsets.fromLTRB(_s6, _s6, _s6, _s10),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: cs.onSurfaceVariant,
+        ),
+      ),
+    );
+    Widget linkRow(String title, String sub, String url) => _row(
       context,
       title: title,
-      trailing: Text(
-        value,
-        maxLines: 1,
-        textAlign: TextAlign.right,
-        style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
-      ),
+      subtitle: sub,
+      trailing: Icon(Icons.open_in_new, size: 18, color: cs.onSurfaceVariant),
+      onTap: () => open(url),
     );
     return Scaffold(
       appBar: AppBar(title: Text(t('about')), elevation: 0),
@@ -6727,20 +8962,109 @@ class AboutPage extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (final label in [
+                      'v${snap.str('versionName')}',
+                      'GPL-3.0',
+                    ]) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cs.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.25,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
                 Text(
-                  'v${snap.str('versionName')}',
+                  t('aboutTagline'),
+                  textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: _s16),
+                FilledButton.icon(
+                  onPressed: snap.str('updState') == 'checking'
+                      ? null
+                      : () => _manualCheckUpdate(context),
+                  icon: const Icon(Icons.system_update_outlined, size: 18),
+                  label: Text(switch (snap.str('updState')) {
+                    'checking' => t('checkingUpdate'),
+                    'available' ||
+                    'ready' => '${t('newVersion')} ${snap.str('updTag')}',
+                    'latest' => t('latestVersion'),
+                    _ => t('checkUpdate'),
+                  }),
                 ),
               ],
             ),
           ),
+          section(t('checkUpdate')),
           _card(context, [
-            infoRow(t('version'), snap.str('versionName')),
-            infoRow(t('author'), 'Su Wanqing'),
-            infoRow(
-              t('coreVersion'),
-              'sing-box ${snap.str('coreVersion')} (libbox)',
+            _switchRow(
+              context,
+              icon: Icons.notifications_outlined,
+              title: t('autoCheckUpdate'),
+              subtitle: t('autoCheckUpdateSub'),
+              value: snap.boolOr('autoUpdate', true),
+              onChanged: (v) async {
+                await _call('setAutoUpdate', {
+                  'value': v,
+                }).catchError((_) => null);
+                await _refresh();
+              },
+            ),
+            _row(
+              context,
+              icon: Icons.rss_feed_outlined,
+              title: t('updateChannel'),
+              value: t('channelStable'),
+            ),
+          ], dividerIndent: _s16),
+          section(t('moreSection')),
+          _card(context, [
+            linkRow(
+              t('projectUrl'),
+              'github.com/guguli685-creator/Prowl',
+              'https://github.com/guguli685-creator/Prowl',
+            ),
+            linkRow(
+              '${t('coreRepo')} sing-box ${snap.str('coreVersion')}',
+              'github.com/SagerNet/sing-box',
+              'https://github.com/SagerNet/sing-box',
+            ),
+          ], dividerIndent: _s16),
+          section(t('contributors')),
+          _card(context, [
+            _row(context, title: 'Su Wanqing', subtitle: t('author')),
+            _row(
+              context,
+              title: 'SagerNet',
+              subtitle: 'sing-box ${t('coreRepo')}',
+            ),
+            _row(
+              context,
+              title: 'TG-Twilight',
+              subtitle: 'AWAvenue 秋风广告规则 · GPL-3.0',
             ),
           ], dividerIndent: _s16),
           Card(

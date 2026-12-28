@@ -7,11 +7,11 @@
 **干净的 sing-box 代理客户端 · 信号与守护猫**
 
 无广告、无统计、无账号、不内嵌节点。难的东西不留给用户：
-规则是隐藏的内部逻辑，新手粘贴订阅链接、打开开关就能用。
+默认规则开箱即用，新手粘贴订阅链接、打开开关就能用；想调的人有看得懂的规则页。
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v0.40-E91E63)
+![Version](https://img.shields.io/badge/version-v0.46-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.11-16283C)
@@ -20,9 +20,10 @@
 
 ## 下载
 
-| 平台 | 直链 |
-|---|---|
-| Android arm64 | [Prowl-v0.40.apk](https://github.com/guguli685-creator/Prowl/releases/download/v0.40/Prowl-v0.40.apk) |
+<table width="100%">
+<tr><th align="left">平台</th><th align="left">直链</th></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.46/Prowl-v0.46.apk">Prowl-v0.46.apk</a></td></tr>
+</table>
 
 覆盖安装保留数据 · 包名 `com.jamie.proxy` · minSdk 29 · 作者 Su Wanqing
 
@@ -33,10 +34,14 @@
 | **导入** | 文件 / 剪贴板 / 链接；sing-box JSON、Base64 节点串、Clash YAML（vless / vmess / trojan / ss / hysteria2 等） |
 | **订阅** | 自动更新、更新时去重、剩余流量 / 已用总量 / 到期日期显示（信息头优先，假节点文案兜底，不编造） |
 | **分组自动识别** | 每份配置的分组都不一样，靠结构认组（selector / urltest / select / url-test / fallback / load-balance / relay），组名、顺序、成员、默认选中都从配置本身读，不按订阅一家家适配；纯节点配置才生成模板「节点选择」。首页是组列表，点组打开底部窗口看成员，顶部有延迟排序与测速 |
-| **模式** | 只有智能 / 全局 / 直连。智能是固定内置模板：绕过大陆、广告屏蔽、AI / YouTube / Google / Telegram / GitHub / TikTok 等服务分流，规则集内置兜底、后台更新。没有规则编辑、规则集管理、覆写脚本 |
+| **模式** | 只有智能 / 全局 / 直连。智能走内置模板：绕过大陆、广告屏蔽、AI / YouTube / Google / Telegram / GitHub / TikTok 等服务分流，规则集内置兜底、后台更新 |
+| **规则页** | 独立「规则」页：总开关一键全关/全开，下面内置规则 / 秋风广告规则 / 自定义导入三类，卡外整类开关、点进详情逐项开关（绕过大陆、屏蔽广告、屏蔽 QUIC、AI / 影音 / Google / Telegram / GitHub / TikTok / 推送分流）。秋风广告规则独立卡带更新状态与手动更新，壳下载校验、失败回退内置 |
+| **自定义路由** | 卡片式规则：域名 / IP / 应用 / 端口 / 网络匹配，动作胶囊 代理 / 直连 / 屏蔽点按切换，长按多选删除；可导入规则文件与规则集链接、可导出，排在内置规则之前，智能模式生效 |
 | **托管生成** | 默认订阅只取节点与分组，规则 / DNS / 规则集由客户端统一生成；手写配置可在编辑深处切「按配置原样」 |
 | **测速** | 未连接 TCP 延迟、已连接代理延迟，分开标注；按延迟排序、隐藏超时节点、自动选择由壳子选最低延迟；只有一个自动测速开关 |
-| **状态** | 速度大卡（上下行 + 波形 + 本次流量）、活动连接（应用图标与流量）、诊断日志、崩溃日志（摘要优先） |
+| **收藏置顶** | 长按节点收藏置顶，钉在最顶部，延迟排序与隐藏超时都动不了它；取消还是长按同一个菜单，按配置分别记住 |
+| **状态** | 速度点阵均衡器（上下行点阵动画 + 本次流量）、首页活动连接 + 内存双卡（真实数据，点进活动页看应用图标与流量）、诊断日志、崩溃日志（摘要优先） |
+| **应用内更新** | 每日自动检查新版，弹窗看更新说明，下载带进度可取消，安装前校验包名 / 版本 / 签名；关于页可手动检查 |
 | **设置套件** | 语言（跟随系统 / 简体中文 / English / 日本語 / 한국어）、主题（跟随系统 / 浅色 / 深色）、动态颜色、全局自定义色盘、权限页（全部声明权限的真实状态）、图标颜色跟随（背景恒白） |
 | **系统集成** | 快捷设置磁贴、桌面小部件、通知只显示一行上下行速度 |
 
@@ -100,6 +105,7 @@ with_naive_outbound / with_clash_api 等），目标 `./experimental/libbox`。
   [sing-geoip](https://github.com/SagerNet/sing-geoip) rule-set 分支。
 - **Flutter** — [@flutter](https://github.com/flutter)，
   https://github.com/flutter/flutter ，界面框架。
+- **秋风广告规则（可选来源）** — [@TG-Twilight](https://github.com/TG-Twilight) 的 [AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule)，GPL-3.0；选「秋风」时壳下载其 sing-box JSON 规则集，失败回退内置。
 - **gomobile 构建链** — SagerNet 的 gomobile/gobind 分支用于把
   sing-box 编译为 Android libbox AAR。
 

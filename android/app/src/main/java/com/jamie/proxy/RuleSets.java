@@ -60,6 +60,29 @@ final class RuleSets {
         return d;
     }
 
+    /** 秋风广告规则集（壳下载缓存，状态/手动更新同一来源）。 */
+    static RemoteSet awaSet() {
+        RemoteSet s = new RemoteSet();
+        s.tag = "awa-ads";
+        s.url = Store.AWA_URL;
+        s.format = "source";
+        s.intervalMs = DEFAULT_INTERVAL_MS;
+        return s;
+    }
+
+    /** 秋风缓存更新时间（毫秒，0=还没下到可用缓存）。 */
+    static long awaUpdatedAt(Context c) {
+        File f = fileFor(dir(c), awaSet());
+        return valid(f, "source") ? f.lastModified() : 0;
+    }
+
+    /** 手动更新秋风：强制重下校验落盘，成功=有可用缓存。 */
+    static boolean updateAwa(Context c) {
+        RemoteSet s = awaSet();
+        downloadOne(dir(c), s, 8000, 20000);
+        return valid(fileFor(dir(c), s), s.format);
+    }
+
     /** 从运行副本 JSON 收集全部远程 rule_set（URL 去重）。 */
     static List<RemoteSet> collect(String runtimeJson) {
         Map<String, RemoteSet> byUrl = new LinkedHashMap<>();
@@ -693,7 +716,9 @@ final class RuleSets {
             Context c, String configId, String content) {
         String sig = configId + "|" + content.hashCode()
                 + "|" + Prefs.mode(c) + "|" + Prefs.bypassCn(c)
-                + "|" + Prefs.adBlock(c) + "|" + Prefs.overrideMode(c)
+                + "|" + Prefs.adBlock(c) + "|" + Prefs.adSource(c)
+                + "|" + Prefs.ruleCategorySig(c)
+                + "|" + Prefs.overrideMode(c)
                 + "|" + Prefs.overrideServices(c)
                 + "|" + Prefs.customRuleSets(c).hashCode()
                 + "|" + Prefs.customRules(c).hashCode()

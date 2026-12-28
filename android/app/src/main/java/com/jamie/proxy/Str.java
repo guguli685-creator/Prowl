@@ -38,6 +38,7 @@ public final class Str {
         put("disconnected", "未连接", "Disconnected", "未接続", "연결 안 됨");
         put("connecting", "连接中", "Connecting", "接続中", "연결 중");
         put("disconnect", "断开", "Disconnect", "切断", "연결 해제");
+        put("newVersion", "发现新版本", "New version", "新バージョン", "새 버전");
         put("download", "下载", "Download", "ダウンロード", "다운로드");
         put("upload", "上传", "Upload", "アップロード", "업로드");
         put("sessionTraffic", "本次流量", "Session", "今回の通信量", "이번 사용량");

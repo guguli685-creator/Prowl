@@ -63,9 +63,13 @@ public class VpnSvc extends VpnService implements PlatformInterface,
     public static final String ACTION_START = "com.jamie.proxy.START";
     public static final String ACTION_STOP = "com.jamie.proxy.STOP";
     public static final String ACTION_RELOAD = "com.jamie.proxy.RELOAD";
+    public static final String ACTION_RECONNECT = "com.jamie.proxy.RECONNECT";
     public static final String ACTION_REFRESH = "com.jamie.proxy.REFRESH_NOTIF";
 
-    private static final String CHANNEL = "proxy";
+    // v0.41 换新渠道：旧 "proxy" 是 IMPORTANCE_LOW，HyperOS
+    // 把低重要性通知折叠排底（Jamie：通知不是一直在顶部）；
+    // 已建渠道重要性改不了，只能换 ID 迁移并删旧渠道。
+    private static final String CHANNEL = "proxy_status";
     private static final int NOTIF_ID = 1;
 
     private CommandServer server;
@@ -145,6 +149,14 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         if (ACTION_RELOAD.equals(action)) {
             if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
                 new Thread(this::reloadBox, "box-reload").start();
+            }
+            return START_NOT_STICKY;
+        }
+        if (ACTION_RECONNECT.equals(action)) {
+            // 代理范围/TUN 参数只在 TUN 建立时写入，热重载不重建
+            // TUN 不生效：已连接时受控重连一次立即生效。
+            if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
+                new Thread(this::reconnectBox, "box-reconnect").start();
             }
             return START_NOT_STICKY;
         }
@@ -266,6 +278,26 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             Log.e("proxy", "start failed", e);
             fail(friendlyError(e));
         }
+    }
+
+    /** 受控重连：停内核+TUN 后按已保存设置（代理范围/TUN
+     *  参数/配置/节点/模式）直接重连，本次流量总量用偏移保住，
+     *  不清零。失败由 startBox 的 fail 如实报错停下。 */
+    private synchronized void reconnectBox() {
+        if (Box.state != Box.STARTED && Box.state != Box.STARTING) return;
+        Box.appendLog("reconnecting to apply scope/tun settings");
+        final long prevUp = Box.uplinkTotal;
+        final long prevDown = Box.downlinkTotal;
+        Box.setState(Box.STARTING, null);
+        updateNotification(true);
+        try { stopBoxInternal(); } catch (Throwable ignored) { }
+        Box.disconnectClient();
+        // 内核总量从 0 数起：偏移保住本次流量连续
+        Box.uplinkTotalOffset = prevUp;
+        Box.downlinkTotalOffset = prevDown;
+        Box.uplinkTotal = prevUp;
+        Box.downlinkTotal = prevDown;
+        startBox();
     }
 
     private synchronized void reloadBox() {
@@ -751,11 +783,17 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         NotificationManager nm = (NotificationManager)
                 getSystemService(NOTIFICATION_SERVICE);
         if (nm != null) {
-            // 同 ID 重建只更新名称：覆盖安装后旧渠道名也改 Prowl
+            // IMPORTANCE_DEFAULT 排位靠前不折叠，但无声无震：
+            // 渠道声音置空、关震动，常驻通知不扰人。
             NotificationChannel ch = new NotificationChannel(CHANNEL,
-                    Prefs.t(this, "appName"), NotificationManager.IMPORTANCE_LOW);
+                    Prefs.t(this, "appName"),
+                    NotificationManager.IMPORTANCE_DEFAULT);
             ch.setShowBadge(false);
+            ch.setSound(null, null);
+            ch.enableVibration(false);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             nm.createNotificationChannel(ch);
+            nm.deleteNotificationChannel("proxy");
         }
     }
 
@@ -776,7 +814,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         Intent stop = new Intent(this, VpnSvc.class).setAction(ACTION_STOP);
         PendingIntent stopPi = PendingIntent.getService(this, 1, stop,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(this, CHANNEL)
+        Notification.Builder b = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setColor(Prefs.accent(this))
                 .setContentTitle(title)
@@ -784,6 +822,15 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                 .setContentIntent(openPi)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
+                .setCategory(Notification.CATEGORY_SERVICE)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setShowWhen(false);
+        if (Build.VERSION.SDK_INT >= 31) {
+            // 前台服务通知立即显示，不被系统延迟折叠
+            b.setForegroundServiceBehavior(
+                    Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        }
+        return b
                 .addAction(new Notification.Action.Builder(null,
                         Prefs.t(this, "disconnect"), stopPi).build())
                 .build();
