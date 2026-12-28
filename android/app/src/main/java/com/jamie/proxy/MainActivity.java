@@ -1237,7 +1237,9 @@ public class MainActivity extends FlutterActivity {
                     java.util.List<java.util.concurrent.Future<String>>
                             futures = new ArrayList<>();
                     for (Store.ConfigMeta c : subs) {
-                        futures.add(pool.submit(() -> {
+                        // 统一防护提交（Box.trySubmit）：被拒返回
+                        // null，下面按该份失败如实计数
+                        futures.add(Box.trySubmit(pool, () -> {
                             String err = SubUpdateReceiver
                                     .updateOne(this, c.id);
                             return err == null ? null
@@ -1248,6 +1250,10 @@ public class MainActivity extends FlutterActivity {
                     java.util.List<String> failed = new ArrayList<>();
                     for (java.util.concurrent.Future<String> f
                             : futures) {
+                        if (f == null) {
+                            failed.add("更新任务被拒绝");
+                            continue;
+                        }
                         try {
                             String r = f.get(180,
                                     java.util.concurrent.TimeUnit

@@ -345,12 +345,15 @@ final class RuleSets {
                 Math.min(4, sets.size()));
         List<Future<Boolean>> futures = new ArrayList<>();
         for (RemoteSet s : sets) {
-            futures.add(pool.submit((Callable<Boolean>) () ->
+            // 统一防护提交（Box.trySubmit）：被拒返回 null，
+            // 下面跳过不计 changed，旧缓存保留
+            futures.add(Box.trySubmit(pool, (Callable<Boolean>) () ->
                     downloadOne(dir, s, connectTimeoutMs,
                             readTimeoutMs)));
         }
         int changed = 0;
         for (Future<Boolean> fu : futures) {
+            if (fu == null) continue;
             try {
                 if (Boolean.TRUE.equals(
                         fu.get(120, TimeUnit.SECONDS))) changed++;

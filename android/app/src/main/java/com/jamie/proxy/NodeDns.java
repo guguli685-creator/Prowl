@@ -284,8 +284,14 @@ final class NodeDns {
                             && inflight.size() < CONCURRENCY) {
                         String domain = queue.remove(0);
                         attempts.merge(domain, 1, Integer::sum);
-                        Future<List<String>> future = pool.submit(
-                                () -> resolver.resolve(domain));
+                        // 统一防护提交（Box.trySubmit）：被拒
+                        // 返回 null，按失败收尾不丢域名
+                        Future<List<String>> future = Box.trySubmit(
+                                pool, () -> resolver.resolve(domain));
+                        if (future == null) {
+                            finishFailure(domain, "rejected");
+                            continue;
+                        }
                         inflight.put(domain, new Attempt(future,
                                 System.currentTimeMillis()));
                     }

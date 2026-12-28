@@ -111,6 +111,38 @@ final class Box {
     private static final java.util.concurrent.atomic.AtomicInteger proxyGen =
             new java.util.concurrent.atomic.AtomicInteger();
     private static volatile java.util.concurrent.ExecutorService tcpPool;
+
+    /** 向线程池提交任务的统一防护（v0.52 崩溃修复）：池已被
+     *  新一轮 shutdownNow 时旧轮协调线程仍在 submit 循环里，
+     *  AbortPolicy 抛 RejectedExecutionException 无人接会崩
+     *  进程。提交前查 isShutdown 并接住拒绝异常，返回 false
+     *  由调用方按「任务丢弃」处理（测速/下载收尾丢弃无害，
+     *  结果代次判定本来就会忽略旧轮）。全 app 所有
+     *  ExecutorService 提交点统一走这里，不许裸 execute/submit。 */
+    static boolean tryExecute(
+            java.util.concurrent.ExecutorService pool, Runnable task) {
+        if (pool == null || pool.isShutdown()) return false;
+        try {
+            pool.execute(task);
+            return true;
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            return false;
+        }
+    }
+
+    /** tryExecute 的 submit 版：被拒绝返回 null，调用方如实
+     *  按失败/跳过处理，不许把 null 当成功。 */
+    static <T> java.util.concurrent.Future<T> trySubmit(
+            java.util.concurrent.ExecutorService pool,
+            java.util.concurrent.Callable<T> task) {
+        if (pool == null || pool.isShutdown()) return null;
+        try {
+            return pool.submit(task);
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            return null;
+        }
+    }
+
     /** 自动选择周期重测：自动组改 selector 后内核不再 interval
      *  自测，壳每 3 分钟整轮测速选最低（自动测速开关关则停）。 */
     private static final Handler autoHandler =
@@ -971,26 +1003,32 @@ final class Box {
     static boolean tcpTest(String content) {
         java.util.List<String[]> nodes = Store.parseNodes(content);
         if (nodes.isEmpty()) return false;
-        // 新一轮直接覆盖旧轮：旧池 shutdownNow、代次失效不回写
-        int gen = tcpGen.incrementAndGet();
-        java.util.concurrent.ExecutorService oldPool = tcpPool;
-        if (oldPool != null) oldPool.shutdownNow();
+        // 新一轮直接覆盖旧轮：旧池 shutdownNow、代次失效不回写。
+        // 代次递增+旧池关闭+新池创建放同一同步块：并发调用时
+        // tcpPool 不会被旧轮协调线程事后覆盖成已关闭的池。
+        // 自适应并发：节点多时 24 并行（46 节点约两波），上限防
+        // fd/电量失控；逐个回填、通知节流 150ms 不刷爆快照
+        final int gen;
+        final java.util.concurrent.ExecutorService pool;
+        synchronized (Box.class) {
+            gen = tcpGen.incrementAndGet();
+            java.util.concurrent.ExecutorService oldPool = tcpPool;
+            if (oldPool != null) oldPool.shutdownNow();
+            int threads = Math.min(24, Math.max(8, nodes.size()));
+            pool = java.util.concurrent.Executors
+                    .newFixedThreadPool(threads);
+            tcpPool = pool;
+        }
         tcpTesting = true;
         delayKind = "tcp";
         notifyChanged();
         new Thread(() -> {
-            // 自适应并发：节点多时 24 并行（46 节点约两波），上限防
-            // fd/电量失控；逐个回填、通知节流 150ms 不刷爆快照
-            int threads = Math.min(24, Math.max(8, nodes.size()));
-            java.util.concurrent.ExecutorService pool =
-                    java.util.concurrent.Executors.newFixedThreadPool(threads);
-            tcpPool = pool;
             java.util.concurrent.atomic.AtomicLong lastNotify =
                     new java.util.concurrent.atomic.AtomicLong();
             java.util.concurrent.CountDownLatch latch =
                     new java.util.concurrent.CountDownLatch(nodes.size());
             for (String[] node : nodes) {
-                pool.execute(() -> {
+                boolean submitted = tryExecute(pool, () -> {
                     long start = System.currentTimeMillis();
                     int delay = -1;
                     java.net.Socket socket = new java.net.Socket();
@@ -1019,9 +1057,21 @@ final class Box {
                     }
                     latch.countDown();
                 });
+                // 池已被新一轮 shutdown：任务丢弃并补 countDown，
+                // 旧轮协调线程尽快退出，不抛异常、不干等满 30 秒
+                if (!submitted) latch.countDown();
             }
-            try { latch.await(30, java.util.concurrent.TimeUnit.SECONDS); }
-            catch (InterruptedException ignored) { }
+            // 分段等：被新一轮覆盖后立即退出（排队任务已被
+            // shutdownNow 清掉，latch 永远凑不齐，不能死等）
+            long waitDeadline = System.currentTimeMillis() + 30000;
+            try {
+                while (gen == tcpGen.get()
+                        && System.currentTimeMillis() < waitDeadline
+                        && !latch.await(200,
+                                java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                    // 继续等本轮任务收尾
+                }
+            } catch (InterruptedException ignored) { }
             pool.shutdownNow();
             if (gen != tcpGen.get()) return;
             tcpTesting = false;
