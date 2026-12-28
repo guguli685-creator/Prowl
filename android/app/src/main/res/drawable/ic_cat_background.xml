@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Prowl 信号猫：线条猫脸 + 绿色信号胡须（Jamie 定稿重绘） -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
+</vector>

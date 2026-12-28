@@ -1,0 +1,6763 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalMaterialLocalizations;
+import 'package:material_ui/material_ui.dart';
+
+// Prowl Flutter 界面：Material 3 Expressive 换皮（大标题/柔和粉彩 tonal/
+// 大圆角卡/胶囊分段/底栏选中胶囊，学 Mornye 样式不抄品牌），图标文案自有。
+// 原生真链路经 MethodChannel/EventChannel 桥接，功能不增不删。
+// tonal 全部由当前强调色同色相派生，禁止移色相串色（v0.9 绿粉教训）。
+
+const _methods = MethodChannel('com.jamie.proxy/methods');
+const _events = EventChannel('com.jamie.proxy/events');
+
+const double _s6 = 6, _s10 = 10, _s16 = 16, _s26 = 26;
+const double _rowH = 48, _radius = 24;
+// 全站视觉 token：间距 6/10/16/26、行高 56（节点紧凑 44）、
+// 卡圆角 24 内嵌控件 14/16 同心、字号 13/15/16/17/20/28 层级。
+// 页面边距按屏宽适配，大字体靠 minHeight+换行不截断。
+const Color _seedBlue = Color(0xFF1B6EF3);
+
+void _reportError(Object error, StackTrace? stack) {
+  _methods
+      .invokeMethod('logError', {'message': '$error\n$stack'})
+      .catchError((_) => null);
+}
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // edge-to-edge：浅色顶栏与状态栏融合、底栏与导航栏融合，无黑边。
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  // 初始 overlay，之后由 MaterialApp builder 按当前主题接管且恒定不变色。
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: Brightness.dark,
+      systemNavigationBarDividerColor: Colors.transparent,
+    ),
+  );
+  // Flutter 侧错误与原生崩溃落同一日志，下次启动可查。
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    _reportError(details.exception, details.stack);
+  };
+  WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
+    _reportError(error, stack);
+    return true;
+  };
+  runZonedGuarded(
+    () => runApp(const ProxyApp()),
+    (error, stack) => _reportError(error, stack),
+  );
+}
+
+// ---- 四语文案（默认跟随系统，外观里可手动切换） ----
+
+int _langOverride = -1; // -1 跟随系统 / 0 中 / 1 英 / 2 日 / 3 韩
+
+int _lang() {
+  if (_langOverride >= 0) return _langOverride;
+  final code = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+  if (code == 'zh') return 0;
+  if (code == 'ja') return 2;
+  if (code == 'ko') return 3;
+  return 1;
+}
+
+const _str = <String, List<String>>{
+  'appName': ['Prowl', 'Prowl', 'Prowl', 'Prowl'],
+  'home': ['首页', 'Home', 'ホーム', '홈'],
+  'configs': ['配置', 'Configs', '設定一覧', '설정 목록'],
+  'data': ['数据', 'Data', 'データ', '데이터'],
+  'settings': ['设置', 'Settings', '設定', '설정'],
+  'more': ['更多', 'More', 'その他', '더보기'],
+  'connected': ['已连接', 'Connected', '接続済み', '연결됨'],
+  'disconnected': ['未连接', 'Disconnected', '未接続', '연결 안 됨'],
+  'connecting': ['连接中', 'Connecting', '接続中', '연결 중'],
+  'stopping': ['断开中', 'Disconnecting', '切断中', '연결 해제 중'],
+  'globalRoute': ['代理模式', 'Proxy mode', 'プロキシモード', '프록시 모드'],
+  'connectivityTest': ['连通性测试', 'Connectivity test', '接続テスト', '연결 테스트'],
+  'needConnect': ['连接后可测', 'Connect first', '接続後に測定', '연결 후 측정'],
+  'tcpDelay': ['TCP 延迟', 'TCP latency', 'TCP 遅延', 'TCP 지연'],
+  'proxyDelay': ['代理延迟', 'Proxy latency', 'プロキシ遅延', '프록시 지연'],
+  'testing': ['测速中…', 'Testing…', '測定中…', '측정 중…'],
+  'timeout': ['超时', 'Timeout', 'タイムアウト', '시간 초과'],
+  'testFailed': ['失败', 'Failed', '失敗', '실패'],
+  'testAnomaly': [
+    '测速异常，已显示全部',
+    'Speed test looks wrong; showing all',
+    '測定異常のため全て表示',
+    '속도 측정 이상, 전체 표시',
+  ],
+  'hiddenTimeout': [
+    '已隐藏 {n} 个超时/失败节点',
+    '{n} timed-out/failed nodes hidden',
+    'タイムアウト {n} 件を非表示',
+    '시간 초과 {n}개 숨김',
+  ],
+  'collapseTimeout': [
+    '收起超时节点',
+    'Hide timed-out nodes',
+    'タイムアウトを隠す',
+    '시간 초과 노드 숨기기',
+  ],
+  'modeRule': ['智能', 'Smart', 'スマート', '스마트'],
+  'modeGlobal': ['全局', 'Global', '全体', '전역'],
+  'modeDirect': ['直连', 'Direct', '直接', '직접'],
+  'modeSmartSub': [
+    '国内直连，国外走代理，自动配好',
+    'China direct, abroad via proxy, auto setup',
+    '国内直結、海外はプロキシ、自動設定',
+    '국내 직결, 해외는 프록시, 자동 설정',
+  ],
+  'modeGlobalSub': ['全部走代理', 'Everything via proxy', 'すべてプロキシ経由', '전부 프록시 경유'],
+  'modeDirectSub': ['全部不走代理', 'Everything direct', 'すべて直接接続', '전부 직접 연결'],
+  'currentConfig': ['当前配置', 'Current config', '現在の設定', '현재 설정'],
+  'nodesN': ['%d 个节点', '%d nodes', '%d ノード', '노드 %d개'],
+  'localConfig': ['本地配置', 'Local config', 'ローカル設定', '로컬 설정'],
+  'inUse': ['使用中', 'In use', '使用中', '사용 중'],
+  'noConfig': ['还没有配置', 'No config yet', '設定がありません', '설정 없음'],
+  'noConfigFile': [
+    '没有配置文件，请先添加配置文件',
+    'No config file yet, add one first',
+    '設定ファイルがありません',
+    '설정 파일이 없습니다',
+  ],
+  'noNodes': [
+    '配置里没有节点分组',
+    'No outbound groups in config',
+    '設定にグループがありません',
+    '설정에 그룹 없음',
+  ],
+  'importTitle': ['导入配置', 'Import config', '設定をインポート', '설정 가져오기'],
+  'importFileSub': [
+    '选择 JSON 配置文件',
+    'Pick a JSON config file',
+    'JSON設定ファイルを選択',
+    'JSON 설정 파일 선택',
+  ],
+  'importClipboardSub': [
+    '读取剪贴板中的配置',
+    'Read config from clipboard',
+    'クリップボードから読み取る',
+    '클립보드에서 읽기',
+  ],
+  'importUrlSub': ['填写配置链接', 'Enter a config URL', '設定URLを入力', '설정 URL 입력'],
+  'download': ['下行', 'Download', '下り', '다운로드'],
+  'upload': ['上行', 'Upload', '上り', '업로드'],
+  'importFile': ['从文件导入', 'From file', 'ファイルから', '파일에서'],
+  'importClipboard': ['从剪贴板导入', 'From clipboard', 'クリップボードから', '클립보드에서'],
+  'importUrl': ['从链接导入', 'From URL', 'URLから', 'URL에서'],
+  'importing': ['导入中', 'Importing', '読み込み中', '가져오는 중'],
+  'confirm': ['确定', 'OK', 'OK', '확인'],
+  'cancel': ['取消', 'Cancel', 'キャンセル', '취소'],
+  'done': ['完成', 'Done', '完了', '완료'],
+  'close': ['关闭', 'Close', '閉じる', '닫기'],
+  'delete': ['删除', 'Delete', '削除', '삭제'],
+  'selectAll': ['全选', 'Select all', 'すべて選択', '전체 선택'],
+  'deselectAll': ['取消全选', 'Deselect all', '選択解除', '선택 해제'],
+  'activeShort': ['活跃', 'Active', '接続', '활성'],
+  'sessionTraffic': ['本次流量', 'Session', '今回の通信量', '이번 사용량'],
+  'entryNode': ['入口', 'Entry', '入口', '입구'],
+  'exitNode': ['出口', 'Exit', '出口', '출구'],
+  'activity': ['活动', 'Activity', 'アクティビティ', '활동'],
+  'activitySub': [
+    '查看活动连接',
+    'View active connections',
+    'アクティブ接続を表示',
+    '활성 연결 보기',
+  ],
+  'modeGlobalFull': ['全局代理', 'Global proxy', '全体プロキシ', '전체 프록시'],
+  'modeRuleFull': ['智能模式', 'Smart mode', 'スマートモード', '스마트 모드'],
+  'modeDirectFull': ['全部直连', 'All direct', '全て直接', '모두 직접'],
+  'nodeSelect': ['节点选择', 'Nodes', 'ノード選択', '노드 선택'],
+  'autoSelect': ['自动选择', 'Auto', '自動選択', '자동 선택'],
+  'directLabel': ['直连', 'Direct', '直接', '직결'],
+  'sortByDelay': ['按延迟排序', 'Sort by delay', '遅延順', '지연순 정렬'],
+  'sortByDelaySub': [
+    '组内延迟低的在前，超时沉底',
+    'Fastest first, timeouts last',
+    '遅延の低い順、タイムアウトは最後',
+    '지연 낮은 순, 시간 초과는 맨 아래',
+  ],
+  'managedMode': ['自动配好', 'Auto setup', '自動設定', '자동 설정'],
+  'managedModeSub': [
+    '只用节点，其余自动配好，不用管',
+    'Nodes only; the rest is set up for you',
+    'ノードのみ、他は自動設定',
+    '노드만 사용, 나머지는 자동 설정',
+  ],
+  'rawMode': ['按配置原样', 'As written', '設定のまま', '설정 원본대로'],
+  'rawModeSub': [
+    '手写配置才用，照原文跑',
+    'For hand-written configs; runs as written',
+    '手書き設定用、そのまま実行',
+    '수동 작성 설정용, 원본대로 실행',
+  ],
+  'diagnosticLog': ['诊断日志', 'Diagnostic log', '診断ログ', '진단 로그'],
+  'crashLog': ['崩溃日志', 'Crash log', 'クラッシュログ', '충돌 로그'],
+  'crashLogSub': ['查看崩溃记录', 'View crash records', 'クラッシュ記録', '충돌 기록'],
+  'crashUnread': ['有新的崩溃日志', 'New crash log', '新しいクラッシュログ', '새 충돌 로그'],
+  'noCrash': ['暂无崩溃记录', 'No crashes recorded', '記録なし', '기록 없음'],
+  'crashFullNote': [
+    '摘要版，复制即摘要；完整原文在 crash-full.log',
+    'Summary shown and copied; full report in crash-full.log',
+    '要約を表示・コピー、全文は crash-full.log',
+    '요약 표시·복사, 전체는 crash-full.log',
+  ],
+  'logsSub': ['查看内核日志', 'View core logs', 'コアログを表示', '코어 로그 보기'],
+  'memoryInfo': ['内存信息', 'Memory', 'メモリ', '메모리'],
+  'goroutines': ['协程', 'Goroutines', 'ゴルーチン', '고루틴'],
+  'connections': ['条连接', 'connections', '接続', '연결'],
+  'noActivity': ['暂无连接', 'No connections', '接続がありません', '연결 없음'],
+  'copy': ['复制', 'Copy', 'コピー', '복사'],
+  'clear': ['清空', 'Clear', '消去', '지우기'],
+  'copied': ['已复制', 'Copied', 'コピーしました', '복사됨'],
+  'theme': ['主题', 'Theme', 'テーマ', '테마'],
+  'language': ['语言', 'Language', '言語', '언어'],
+  'insecureTls': [
+    '忽略证书错误',
+    'Ignore certificate errors',
+    '証明書エラーを無視',
+    '인증서 오류 무시',
+  ],
+  'insecureTlsSub': [
+    '不验证节点证书，有中间人风险',
+    'Skips node certificate verification; MITM risk',
+    'ノード証明書を検証しません（中間者リスク）',
+    '노드 인증서를 검증하지 않음 (MITM 위험)',
+  ],
+  'perAppBypass': ['代理范围', 'Proxy scope', 'プロキシ範囲', '프록시 범위'],
+  'nodeSub': ['节点与订阅', 'Nodes & subscriptions', 'ノードと購読', '노드 및 구독'],
+  'autoUpdateSub': [
+    '自动更新订阅',
+    'Auto-update subscriptions',
+    '購読の自動更新',
+    '구독 자동 업데이트',
+  ],
+  'testUrl': ['测速地址', 'Test URL', 'テストURL', '테스트 URL'],
+  'autoTest': ['自动测速', 'Auto speed test', '自動テスト', '자동 속도 테스트'],
+  'dedupeUpdate': ['更新时去重', 'Dedupe on update', '更新時に重複除去', '업데이트 시 중복 제거'],
+  'scopeAll': ['所有应用', 'All apps', 'すべてのアプリ', '모든 앱'],
+  'scopeOnly': ['只代理选中', 'Only selected', '選択のみ', '선택만'],
+  'scopeExclude': ['排除选中', 'Exclude selected', '選択を除外', '선택 제외'],
+  'scopeAllHint': [
+    '所有应用走代理，智能模式自动决定出口',
+    'All apps use the proxy; smart mode decides',
+    'すべてのアプリがプロキシ経由',
+    '모든 앱이 프록시 경유',
+  ],
+  'scopeOnlyHint': [
+    '只有选中应用走代理，其余直连',
+    'Only selected apps use the proxy',
+    '選択したアプリのみプロキシ経由',
+    '선택한 앱만 프록시 경유',
+  ],
+  'scopeExcludeHint': [
+    '选中应用绕过代理直连，其余走代理',
+    'Selected apps bypass the proxy, others use it',
+    '選択したアプリは直結、他はプロキシ経由',
+    '선택한 앱은 직결, 나머지는 프록시 경유',
+  ],
+  'showSystemApps': ['显示系统应用', 'Show system apps', 'システムアプリを表示', '시스템 앱 표시'],
+  'invert': ['反选', 'Invert', '反転', '반전'],
+  'copyList': ['复制包名', 'Copy packages', 'パッケージをコピー', '패키지 복사'],
+  'pasteList': ['粘贴包名', 'Paste packages', 'パッケージを貼付', '패키지 붙여넣기'],
+  'hideTimeout': [
+    '隐藏超时节点',
+    'Hide timed-out nodes',
+    'タイムアウトを隠す',
+    '시간 초과 노드 숨기기',
+  ],
+  'searchApps': ['搜索应用', 'Search apps', 'アプリを検索', '앱 검색'],
+  'tunSettings': ['TUN 设置', 'TUN settings', 'TUN 設定', 'TUN 설정'],
+  'tunStack': ['协议栈', 'Stack', 'スタック', '스택'],
+  'tunStrict': ['严格路由', 'Strict route', '厳密ルーティング', '엄격 라우팅'],
+  'tunAutoRoute': ['自动路由', 'Auto route', '自動ルーティング', '자동 라우팅'],
+  'errorDetail': ['点按看详情', 'Tap for details', 'タップで詳細', '탭하여 상세 보기'],
+  'tunSub': [
+    '连接走系统 VpnService TUN',
+    'Traffic via system VpnService TUN',
+    'システム VpnService TUN 経由',
+    '시스템 VpnService TUN 경유',
+  ],
+  'reconnectHint': [
+    '已保存，重新连接后生效',
+    'Saved; reconnect to apply',
+    '保存しました。再接続で有効',
+    '저장됨. 다시 연결하면 적용',
+  ],
+  'themeSystem': ['跟随系统', 'System', 'システム', '시스템'],
+  'themeLight': ['浅色', 'Light', 'ライト', '라이트'],
+  'themeDark': ['深色', 'Dark', 'ダーク', '다크'],
+  'themeSub': [
+    '跟随系统、浅色或深色',
+    'System, light or dark',
+    'システム・ライト・ダーク',
+    '시스템·라이트·다크',
+  ],
+  'dynamicColor': ['动态颜色', 'Dynamic color', 'ダイナミックカラー', '다이내믹 색상'],
+  'dynamicSub': [
+    '跟随壁纸取色',
+    'Follow wallpaper colors',
+    '壁紙の色に合わせる',
+    '배경화면 색상 따르기',
+  ],
+  'palette': ['色盘', 'Palette', 'パレット', '팔레트'],
+  'paletteSub': [
+    '预设色板与全色轮',
+    'Presets and color wheel',
+    'プリセットとカラーホイール',
+    '프리셋과 색상환',
+  ],
+  'permissions': ['权限', 'Permissions', '権限', '권한'],
+  'permSub': [
+    '查看全部权限状态',
+    'View all permission states',
+    '権限の状態を表示',
+    '모든 권한 상태 보기',
+  ],
+  'allowed': ['已允许', 'Allowed', '許可済み', '허용됨'],
+  'notAllowed': ['未允许', 'Not allowed', '未許可', '허용 안 됨'],
+  'appPermSettings': [
+    '应用权限设置',
+    'App permission settings',
+    'アプリの権限設定',
+    '앱 권한 설정',
+  ],
+  'permInternet': ['网络', 'Internet', 'インターネット', '인터넷'],
+  'permNetworkState': ['网络状态', 'Network state', 'ネットワーク状態', '네트워크 상태'],
+  'permNotification': ['通知', 'Notifications', '通知', '알림'],
+  'permForeground': ['前台服务', 'Foreground service', 'フォアグラウンドサービス', '포그라운드 서비스'],
+  'permForegroundExempt': [
+    '前台服务（系统豁免）',
+    'Foreground service (exempt)',
+    'FGサービス（免除）',
+    'FG 서비스(면제)',
+  ],
+  'permQueryAll': [
+    '查询已安装应用',
+    'Query installed apps',
+    'インストール済みアプリの照会',
+    '설치된 앱 조회',
+  ],
+  'appearance': ['外观', 'Appearance', '外観', '외관'],
+  'appearanceSub': [
+    '主题、颜色、图标、菜单栏',
+    'Theme, color, icon, nav bar',
+    'テーマ・色・アイコン・バー',
+    '테마·색상·아이콘·메뉴바',
+  ],
+  'preview': ['预览', 'Preview', 'プレビュー', '미리보기'],
+  'customColorTile': ['自定义', 'Custom', 'カスタム', '사용자 지정'],
+  'appIcon': ['软件图标', 'App icon', 'アプリアイコン', '앱 아이콘'],
+  'iconFollowDynamic': [
+    '跟随动态色彩',
+    'Follow dynamic color',
+    'ダイナミックカラーに追従',
+    '동적 색상 따르기',
+  ],
+  'iconFollowCustom': ['跟随自选颜色', 'Follow chosen color', '選択色に追従', '선택 색상 따르기'],
+  'iconManual': ['手动选色', 'Pick manually', '手動で選択', '수동 선택'],
+  'followSystemFont': [
+    '跟随系统字体',
+    'Follow system font size',
+    'システムフォントサイズに追従',
+    '시스템 글꼴 크기 따르기',
+  ],
+  'animations': ['动画效果', 'Animations', 'アニメーション', '애니메이션'],
+  'navStyle': ['菜单栏样式', 'Nav bar style', 'バーのスタイル', '메뉴바 스타일'],
+  'navFloating': ['悬浮栏', 'Floating bar', 'フローティングバー', '플로팅 바'],
+  'navBottom': ['底部栏', 'Bottom bar', 'ボトムバー', '하단 바'],
+  'navShowText': ['显示文字', 'Show labels', 'ラベルを表示', '텍스트 표시'],
+  'navExpand': ['文字撑开', 'Expand selected label', '選択ラベルを展開', '선택 텍스트 펼치기'],
+  'navShowItems': ['菜单栏显示', 'Nav bar items', 'バー項目', '메뉴바 항목'],
+  'permBoot': [
+    '开机自启（订阅更新）',
+    'Boot (subscription update)',
+    '起動時（購読更新）',
+    '부팅 시(구독 업데이트)',
+  ],
+  'subscription': ['订阅', 'Subscription', '購読', '구독'],
+  'subName': ['名称', 'Name', '名前', '이름'],
+  'subUrl': ['订阅链接', 'Subscription URL', '購読URL', '구독 URL'],
+  'subAuto': ['自动更新', 'Auto update', '自動更新', '자동 업데이트'],
+  'subInterval': ['更新间隔（分钟）', 'Interval (minutes)', '間隔（分）', '간격(분)'],
+  'subUpdateNow': ['立即更新', 'Update now', '今すぐ更新', '지금 업데이트'],
+  'subLastUpdate': ['更新时间', 'Updated', '更新日時', '업데이트 시간'],
+  'subSize': ['大小', 'Size', 'サイズ', '크기'],
+  'subNever': ['未更新', 'Never', '未更新', '업데이트 안 됨'],
+  'subRemain': ['剩余', 'Remaining', '残り', '남음'],
+  'subUsed': ['已用', 'Used', '使用済み', '사용'],
+  'subExpire': ['到期', 'Expires', '期限', '만료'],
+  'subDaysLeft': ['剩 %d 天', '%d days left', '残り%d日', '%d일 남음'],
+  'subExpired': ['已过期', 'Expired', '期限切れ', '만료됨'],
+  'subResetDays': ['%d 天后重置', 'Resets in %d days', '%d日後にリセット', '%d일 후 초기화'],
+  'subUnlimited': ['不限量', 'Unlimited', '無制限', '무제한'],
+  'editConfig': ['编辑配置', 'Edit config', '設定を編集', '설정 편집'],
+  'editContent': ['编辑内容', 'Edit content', '内容を編集', '내용 편집'],
+  'rename': ['重命名', 'Rename', '名前を変更', '이름 변경'],
+  'formatJson': ['格式化', 'Format', '整形', '서식'],
+  'find': ['查找', 'Find', '検索', '찾기'],
+  'save': ['保存', 'Save', '保存', '저장'],
+  'saved': ['已保存', 'Saved', '保存しました', '저장됨'],
+  'subEditWarn': [
+    '手动修改后，下次订阅更新会覆盖这些修改。',
+    'Manual edits will be overwritten by the next subscription update.',
+    '手動編集は次回の購読更新で上書きされます。',
+    '수동 수정은 다음 구독 업데이트 때 덮어씌워집니다.',
+  ],
+  'about': ['关于', 'About', '情報', '정보'],
+  'aboutSub': ['版本与内核信息', 'Version and core info', 'バージョンとコア情報', '버전 및 코어 정보'],
+  'version': ['版本', 'Version', 'バージョン', '버전'],
+  'author': ['作者', 'Author', '作者', '제작자'],
+  'coreVersion': ['内核', 'Core', 'コア', '코어'],
+  'aboutText': [
+    'Prowl 是图形壳，连接走系统 VpnService TUN，代理内核为官方 sing-box libbox。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'Prowl is a graphical shell; traffic goes through the system VpnService TUN, core is the official sing-box libbox. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'Prowl はグラフィカルシェルです。プロキシコアは公式 sing-box libbox。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'Prowl은 그래픽 셸이며 프록시 코어는 공식 sing-box libbox입니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+  ],
+  'startFailed': ['启动失败', 'Failed to start', '起動に失敗', '시작 실패'],
+  'reloadFailed': ['重载失败', 'Reload failed', '再読み込み失敗', '다시 로드 실패'],
+  'selectedN': ['已选 %d 项', '%d selected', '%d 件選択', '%d개 선택'],
+  // 新手开箱 v0.28
+  'permBattery': [
+    '电池优化白名单（保活）',
+    'Battery exemption (keep alive)',
+    '電池最適化の除外（常駐）',
+    '배터리 최적화 제외(유지)',
+  ],
+  'onboardTitle': ['三步就能用', 'Ready in 3 steps', '3ステップで使える', '3단계면 사용 가능'],
+  'onboardStep1': [
+    '1. 复制机场给的订阅链接',
+    '1. Copy your subscription link',
+    '1. 購読リンクをコピー',
+    '1. 구독 링크 복사',
+  ],
+  'onboardStep2': [
+    '2. 点下面按钮粘贴导入',
+    '2. Tap below to paste and import',
+    '2. 下のボタンで貼り付けて読み込む',
+    '2. 아래 버튼으로 붙여넣어 가져오기',
+  ],
+  'onboardStep3': [
+    '3. 回首页打开开关，允许 VPN',
+    '3. Turn on the switch and allow VPN',
+    '3. スイッチを入れてVPNを許可',
+    '3. 스위치를 켜고 VPN 허용',
+  ],
+  'onboardPaste': [
+    '粘贴订阅链接导入',
+    'Paste subscription link to import',
+    '購読リンクを貼り付けて読み込む',
+    '구독 링크 붙여넣어 가져오기',
+  ],
+  'onboardDetected': [
+    '检测到剪贴板里有链接，点上面按钮导入',
+    'Link found in clipboard — tap above to import',
+    'クリップボードにリンクがあります',
+    '클립보드에 링크가 있습니다',
+  ],
+  'onboardNote': [
+    '导入后国内直连、国外走代理、自动选最快节点都已配好，不用改设置。',
+    'China direct, abroad via proxy, fastest node auto-selected — preconfigured.',
+    '国内直結・海外プロキシ・最速ノード自動選択は設定済みです。',
+    '국내 직결·해외 프록시·최速 노드 자동 선택이 설정되어 있습니다.',
+  ],
+  'failVpn': [
+    '没拿到 VPN 权限，连接开不了。点重新授权，在系统弹窗选允许。',
+    'VPN permission not granted. Tap retry and allow it in the system dialog.',
+    'VPN権限がありません。再試行して許可してください。',
+    'VPN 권한이 없습니다. 다시 시도해 허용하세요.',
+  ],
+  'failNodeTimeout': [
+    '节点连不上。先换自动选择（选最快的），还不行就更新订阅。',
+    'Nodes unreachable. Switch to auto-select, or update the subscription.',
+    'ノードに接続できません。自動選択に切り替えるか購読を更新。',
+    '노드에 연결할 수 없습니다. 자동 선택으로 바꾸거나 구독을 업데이트하세요.',
+  ],
+  'failSubExpired': [
+    '订阅链接可能过期了。先更新订阅，还不行去机场换新链接。',
+    'Subscription link may have expired. Update it, or get a new link.',
+    '購読リンクが期限切れの可能性があります。更新するか新しいリンクを。',
+    '구독 링크가 만료됐을 수 있습니다. 업데이트하거나 새 링크를 받으세요.',
+  ],
+  'failConfig': [
+    '这份配置有问题。换一份配置，或重新导入订阅。',
+    'This config has a problem. Pick another or re-import.',
+    'この設定に問題があります。別の設定を選ぶか再読み込みを。',
+    '이 설정에 문제가 있습니다. 다른 설정을 고르거나 다시 가져오세요.',
+  ],
+  'failNetwork': [
+    '网络没通。检查 Wi-Fi/流量后重试。',
+    'Network unreachable. Check Wi-Fi/data and retry.',
+    'ネットワークに接続できません。確認して再試行。',
+    '네트워크에 연결할 수 없습니다. 확인 후 재시도하세요.',
+  ],
+  'retryConnect': ['重试连接', 'Retry', '再試行', '다시 연결'],
+  'reauthorize': ['重新授权', 'Authorize again', '再許可', '다시 권한 허용'],
+  'switchAuto': ['换自动选择', 'Use auto-select', '自動選択に切替', '자동 선택으로'],
+  'updateSub': ['更新订阅', 'Update subscription', '購読を更新', '구독 업데이트'],
+  'goConfigs': ['去配置页', 'Go to configs', '設定ページへ', '설정 페이지로'],
+  'keepAliveTitle': [
+    '防止被系统杀后台',
+    'Keep it running in background',
+    'バックグラウンドで止められないために',
+    '백그라운드에서 종료되지 않도록',
+  ],
+  'keepAliveSub': [
+    '把本应用加入电池优化白名单并允许自启动，连接更稳。',
+    'Exempt from battery optimization and allow auto-start for a stable connection.',
+    '電池最適化を除外し自動起動を許可すると安定します。',
+    '배터리 최적화 제외와 자동 시작 허용 시 더 안정적입니다.',
+  ],
+  'batteryWhitelist': ['电池白名单', 'Battery whitelist', '電池ホワイトリスト', '배터리 화이트리스트'],
+  'autoStartSettings': ['自启动设置', 'Auto-start settings', '自動起動設定', '자동 시작 설정'],
+  'dontShowAgain': ['不再提示', "Don't show again", '再表示しない', '다시 표시 안 함'],
+  'bootAutoConnect': ['开机自动连接', 'Connect on boot', '起動時に自動接続', '부팅 시 자동 연결'],
+  'bootAutoConnectSub': [
+    '重启手机后自动连上（需已授权 VPN）',
+    'Reconnect after reboot (VPN must be granted)',
+    '再起動後に自動接続（VPN許可が必要）',
+    '재부팅 후 자동 연결 (VPN 권한 필요)',
+  ],
+  'launchAutoConnect': [
+    '打开应用自动连接',
+    'Connect on launch',
+    '起動時に接続',
+    '앱 열 때 자동 연결',
+  ],
+  'resetDefaults': ['恢复默认设置', 'Reset defaults', 'デフォルトに戻す', '기본값 복원'],
+  'resetDefaultsSub': [
+    '模式与测速回到开箱默认',
+    'Mode & testing back to defaults',
+    'モードを初期値へ',
+    '모드 기본값으로',
+  ],
+  'resetConfirmTitle': [
+    '恢复默认设置？',
+    'Reset defaults?',
+    'デフォルトに戻しますか？',
+    '기본값으로 복원할까요?',
+  ],
+  'resetConfirmBody': [
+    '恢复：智能模式、按延迟排序、测速地址、默认出口自动选择、自动配好。\n保留：配置/订阅/链接、外观语言主题、代理范围。',
+    'Restores smart mode, sort, test URL, auto-select exit, auto setup. Keeps configs, appearance, per-app scope.',
+    'スマートモード等を初期値に戻します。設定・外観は保持。',
+    '스마트 모드 등을 기본값으로 복원합니다. 구성·외관은 유지.',
+  ],
+  'resetDone': ['已恢复默认设置', 'Defaults restored', 'デフォルトに戻しました', '기본값 복원 완료'],
+};
+
+String t(String key) => _str[key]?[_lang()] ?? key;
+
+// ---- 状态 ----
+
+class Snap {
+  Map<dynamic, dynamic> m = {};
+  int get state => (m['state'] as num?)?.toInt() ?? 0;
+  bool get on => state == 1 || state == 2;
+  String get lastError => (m['lastError'] as String?) ?? '';
+  String get lastErrorDetail => (m['lastErrorDetail'] as String?) ?? '';
+  List<dynamic> list(String k) => (m[k] as List?) ?? const [];
+  String str(String k) => (m[k] as String?) ?? '';
+  int integer(String k) => (m[k] as num?)?.toInt() ?? 0;
+  bool boolean(String k) => m[k] == true;
+  bool boolOr(String k, bool def) => m[k] is bool ? m[k] as bool : def;
+}
+
+final _snap = ValueNotifier<Snap>(Snap());
+
+/// 多选态底栏覆盖：配置页多选时发布多选栏，Shell 用它替换
+/// 导航栏（同一位置同一形态），退出多选置空恢复导航栏。
+final _bottomBarOverride = ValueNotifier<Widget?>(null);
+
+/// 最近 60 秒上下行真采样（每秒快照一份），首页波形图用。
+final _downHist = <double>[];
+final _upHist = <double>[];
+int _lastSampleMs = 0;
+
+void _sampleRates(Snap snap) {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  if (now - _lastSampleMs < 900) return;
+  _lastSampleMs = now;
+  final on = snap.state == 2;
+  // 计数器重置/重连/回滚时内核速率差分可为负，入历史前钳到 0，
+  // 负样本会把波形画到基线以下压文字（Jamie 真机截图根因）
+  double clampRate(int v) => on && v > 0 ? v.toDouble() : 0;
+  _downHist.add(clampRate(snap.integer('downlink')));
+  _upHist.add(clampRate(snap.integer('uplink')));
+  while (_downHist.length > 60) {
+    _downHist.removeAt(0);
+    _upHist.removeAt(0);
+  }
+}
+
+Future<void> _refresh() async {
+  try {
+    final r = await _methods.invokeMethod<Map<dynamic, dynamic>>('getSnapshot');
+    if (r != null) _snap.value = Snap()..m = r;
+  } catch (_) {}
+}
+
+Future<Object?> _call(String method, [Map<String, Object?>? args]) async {
+  try {
+    return await _methods.invokeMethod(method, args);
+  } on PlatformException catch (e) {
+    throw e.message ?? e.code;
+  }
+}
+
+String _rate(num bps) {
+  if (bps < 1024) return '$bps B/s';
+  if (bps < 1024 * 1024) return '${(bps / 1024).toStringAsFixed(1)} KB/s';
+  return '${(bps / 1024 / 1024).toStringAsFixed(1)} MB/s';
+}
+
+String _bytes(num b) {
+  if (b < 1024) return '$b B';
+  if (b < 1024 * 1024) return '${(b / 1024).toStringAsFixed(1)} KB';
+  if (b < 1024 * 1024 * 1024) {
+    return '${(b / 1024 / 1024).toStringAsFixed(1)} MB';
+  }
+  return '${(b / 1024 / 1024 / 1024).toStringAsFixed(2)} GB';
+}
+
+void _toast(BuildContext context, String msg) {
+  // 长错误完整显示可复制，不塞胶囊截断；短提示小圆角 snackbar。
+  if (msg.length > 60) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: SingleChildScrollView(child: SelectableText(msg)),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: msg));
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: Text(t('copy')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(t('close')),
+          ),
+        ],
+      ),
+    );
+    return;
+  }
+  final m = ScaffoldMessenger.of(context);
+  m.clearSnackBars();
+  m.showSnackBar(
+    SnackBar(
+      content: Text(msg),
+      duration: const Duration(milliseconds: 1600),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      margin: const EdgeInsets.fromLTRB(_s16, 0, _s16, 76),
+    ),
+  );
+}
+
+/// 首页错误只显一行中文摘要，英文长详情进弹窗可复制、
+/// 诊断日志留全文，不再整屏红字铺首页。
+String _errorSummary(Snap snap) {
+  final err = snap.lastError;
+  // 后台自动处理文案本身说清去向，完整显示不截断、不加后缀，
+  // 不引用户去任何管理页（规则是隐藏逻辑）
+  if (err.contains('后台自动处理')) return err;
+  String head;
+  if (err.contains('已回滚')) {
+    head = '${t('reloadFailed')}，已回滚，连接保持';
+  } else if (err.contains('连接保持')) {
+    head = '${t('reloadFailed')}，连接保持';
+  } else {
+    var s = err.split('（').first.split('(').first.trim();
+    if (s.length > 36 || s.isEmpty) {
+      s = snap.state == 2 ? t('reloadFailed') : t('startFailed');
+    }
+    head = s;
+  }
+  return snap.lastErrorDetail.isEmpty ? head : '$head · ${t('errorDetail')}';
+}
+
+/// 失败分类（与原生 Box.classifyError 同口径，旧快照兜底）：
+/// 只认关键词，认不出 unknown，不编造原因。
+String failKindOf(String err) {
+  if (err.isEmpty) return '';
+  final s = err.toLowerCase();
+  if (err.contains('后台自动处理')) return 'ruleset';
+  if (s.contains('vpn') &&
+      (err.contains('权限') ||
+          s.contains('permission') ||
+          s.contains('denied'))) {
+    return 'vpn';
+  }
+  if (err.contains('过期') ||
+      s.contains('http 401') ||
+      s.contains('http 403') ||
+      err.contains('无权限')) {
+    return 'subExpired';
+  }
+  if (err.contains('超时') || s.contains('timeout') || s.contains('timed out')) {
+    return 'nodeTimeout';
+  }
+  if (err.contains('配置') ||
+      s.contains('decode') ||
+      s.contains('check') ||
+      s.contains('invalid')) {
+    return 'config';
+  }
+  if (s.contains('network') ||
+      s.contains('connect') ||
+      s.contains('dns') ||
+      err.contains('网络')) {
+    return 'network';
+  }
+  return 'unknown';
+}
+
+/// 零动画路由：页面直接替换，无交叉淡入重影。
+Route<T> _route<T>(Widget page) => PageRouteBuilder<T>(
+  pageBuilder: (_, _, _) => page,
+  transitionDuration: Duration.zero,
+  reverseTransitionDuration: Duration.zero,
+);
+
+/// 柔和粉彩 tonal：全部由 seed 同色相派生（只变饱和/明度，绝不移色相），
+/// 杜绝 fromSeed expressive 那种绿/粉串色。seed 为色盘/动态色选择，默认蓝。
+Color _tonal(Color seed, double saturation, double lightness) {
+  final hsl = HSLColor.fromColor(seed);
+  // 灰色 seed 保持灰，不硬造色相
+  final sat = hsl.saturation < 0.08 ? hsl.saturation : saturation;
+  return hsl
+      .withSaturation(sat.clamp(0.0, 1.0))
+      .withLightness(lightness.clamp(0.0, 1.0))
+      .toColor();
+}
+
+ColorScheme _scheme(Color seed, Brightness b) {
+  if (b == Brightness.dark) {
+    final primary = _tonal(seed, 0.55, 0.78);
+    return ColorScheme(
+      brightness: b,
+      primary: primary,
+      onPrimary: _tonal(seed, 0.45, 0.14),
+      primaryContainer: _tonal(seed, 0.38, 0.30),
+      onPrimaryContainer: _tonal(seed, 0.55, 0.90),
+      secondary: _tonal(seed, 0.28, 0.76),
+      onSecondary: _tonal(seed, 0.30, 0.14),
+      secondaryContainer: _tonal(seed, 0.24, 0.24),
+      onSecondaryContainer: _tonal(seed, 0.35, 0.88),
+      tertiary: _tonal(seed, 0.28, 0.76),
+      onTertiary: _tonal(seed, 0.30, 0.14),
+      tertiaryContainer: _tonal(seed, 0.24, 0.24),
+      onTertiaryContainer: _tonal(seed, 0.35, 0.88),
+      error: const Color(0xFFFF8A80),
+      onError: const Color(0xFF2A0E0E),
+      errorContainer: const Color(0xFF3A2222),
+      onErrorContainer: const Color(0xFFFFDAD6),
+      surface: _tonal(seed, 0.20, 0.07),
+      onSurface: _tonal(seed, 0.18, 0.92),
+      onSurfaceVariant: _tonal(seed, 0.14, 0.68),
+      surfaceContainerLowest: _tonal(seed, 0.20, 0.10),
+      surfaceContainerLow: _tonal(seed, 0.20, 0.11),
+      surfaceContainer: _tonal(seed, 0.20, 0.14),
+      surfaceContainerHigh: _tonal(seed, 0.20, 0.17),
+      surfaceContainerHighest: _tonal(seed, 0.20, 0.20),
+      outline: _tonal(seed, 0.16, 0.45),
+      outlineVariant: _tonal(seed, 0.16, 0.24),
+      inverseSurface: _tonal(seed, 0.20, 0.90),
+      onInverseSurface: _tonal(seed, 0.30, 0.12),
+      inversePrimary: seed,
+      shadow: Colors.black,
+      scrim: Colors.black,
+      surfaceTint: Colors.transparent,
+    );
+  }
+  return ColorScheme(
+    brightness: b,
+    primary: seed,
+    onPrimary: Colors.white,
+    primaryContainer: _tonal(seed, 0.55, 0.88),
+    onPrimaryContainer: _tonal(seed, 0.55, 0.24),
+    secondary: _tonal(seed, 0.30, 0.42),
+    onSecondary: Colors.white,
+    secondaryContainer: _tonal(seed, 0.38, 0.90),
+    onSecondaryContainer: _tonal(seed, 0.35, 0.26),
+    tertiary: _tonal(seed, 0.30, 0.42),
+    onTertiary: Colors.white,
+    tertiaryContainer: _tonal(seed, 0.38, 0.90),
+    onTertiaryContainer: _tonal(seed, 0.35, 0.26),
+    error: const Color(0xFFB3261E),
+    onError: Colors.white,
+    errorContainer: const Color(0xFFF9DEDC),
+    onErrorContainer: const Color(0xFF8C1D18),
+    surface: _tonal(seed, 0.42, 0.975),
+    onSurface: _tonal(seed, 0.22, 0.11),
+    onSurfaceVariant: _tonal(seed, 0.16, 0.44),
+    surfaceContainerLowest: Colors.white,
+    surfaceContainerLow: _tonal(seed, 0.45, 0.985),
+    surfaceContainer: _tonal(seed, 0.40, 0.94),
+    surfaceContainerHigh: _tonal(seed, 0.38, 0.915),
+    surfaceContainerHighest: _tonal(seed, 0.36, 0.89),
+    outline: _tonal(seed, 0.22, 0.72),
+    outlineVariant: _tonal(seed, 0.30, 0.90),
+    inverseSurface: _tonal(seed, 0.25, 0.16),
+    onInverseSurface: Colors.white,
+    inversePrimary: _tonal(seed, 0.55, 0.80),
+    shadow: Colors.black,
+    scrim: Colors.black,
+    surfaceTint: Colors.transparent,
+  );
+}
+
+// ---- 应用 ----
+
+class ProxyApp extends StatefulWidget {
+  const ProxyApp({super.key});
+  @override
+  State<ProxyApp> createState() => _ProxyAppState();
+}
+
+class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
+  StreamSubscription<dynamic>? _sub;
+  Timer? _autoTestTimer;
+  bool _resumed = true;
+  // 快照每秒推送只更新页面数据；主题没变就复用同一 MaterialApp，
+  // 不重建主题、不触发 AnimatedTheme 交叉淡入重影。
+  String? _appKey;
+  Widget? _cachedApp;
+
+  void _autoTest() {
+    final snap = _snap.value;
+    if (!_resumed || !snap.boolOr('autoTest', true)) return;
+    if (snap.str('selectedConfigId').isEmpty) return;
+    _call('testDelay').catchError((_) => null);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    // 回到前台自动测（合并开关开时）；后台不测。
+    if (_resumed) _refresh().then((_) => _autoTest());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh().then((_) => _autoTest());
+    // 前台每 60 秒自动重测，延迟实时刷新；后台不测。
+    _autoTestTimer = Timer.periodic(
+      const Duration(seconds: 60),
+      (_) => _autoTest(),
+    );
+    _sub = _events.receiveBroadcastStream().listen((e) {
+      if (e is Map) {
+        final snap = Snap()..m = e;
+        _sampleRates(snap);
+        _snap.value = snap;
+      }
+    }, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _autoTestTimer?.cancel();
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Snap>(
+      valueListenable: _snap,
+      builder: (context, snap, _) {
+        final accent = snap.integer('accent');
+        // 原生 accent 是唯一来源：新装动态色跟壁纸、老用户已选
+        // 优先、没选过回默认蓝（原生侧已判定，Dart 不再二次门控，
+        // 否则新装动态色被 accentExplicit 挡住不变色）。
+        final seed = accent != 0 ? Color(accent & 0xFFFFFFFF) : _seedBlue;
+        final themePref = snap.integer('theme');
+        _langOverride = snap.m['language'] is num
+            ? (snap.m['language'] as num).toInt()
+            : -1;
+        final followFont = snap.boolOr('followSystemFont', true);
+        final animations = snap.boolOr('animations', true);
+        final appKey =
+            '${seed.toARGB32()}/$themePref/$followFont/$animations/$_langOverride';
+        if (_cachedApp != null && _appKey == appKey) return _cachedApp!;
+        _appKey = appKey;
+        ThemeData theme(Brightness b) {
+          final cs = _scheme(seed, b);
+          return ThemeData(
+            useMaterial3: true,
+            brightness: b,
+            colorScheme: cs,
+            // 按下只有同色系轻水波，绝不橙/黄/异色。
+            splashColor: cs.primary.withValues(alpha: 0.08),
+            highlightColor: Colors.transparent,
+            focusColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            pageTransitionsTheme: const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.android: _NoTransitionBuilder(),
+                TargetPlatform.iOS: _NoTransitionBuilder(),
+                TargetPlatform.macOS: _NoTransitionBuilder(),
+                TargetPlatform.windows: _NoTransitionBuilder(),
+                TargetPlatform.linux: _NoTransitionBuilder(),
+                TargetPlatform.fuchsia: _NoTransitionBuilder(),
+              },
+            ),
+            scaffoldBackgroundColor: cs.surface,
+            cardTheme: CardThemeData(
+              elevation: 0,
+              margin: EdgeInsets.zero,
+              color: cs.surfaceContainerLowest,
+              surfaceTintColor: Colors.transparent,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(_radius),
+              ),
+            ),
+            appBarTheme: AppBarTheme(
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              toolbarHeight: 52,
+              backgroundColor: cs.surface,
+              foregroundColor: cs.onSurface,
+              surfaceTintColor: Colors.transparent,
+              centerTitle: false,
+              titleSpacing: _s16,
+              systemOverlayStyle: SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: b == Brightness.dark
+                    ? Brightness.light
+                    : Brightness.dark,
+                statusBarBrightness: b == Brightness.dark
+                    ? Brightness.dark
+                    : Brightness.light,
+                systemNavigationBarColor: Colors.transparent,
+                systemNavigationBarIconBrightness: b == Brightness.dark
+                    ? Brightness.light
+                    : Brightness.dark,
+                systemNavigationBarDividerColor: Colors.transparent,
+              ),
+              titleTextStyle: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
+                color: cs.onSurface,
+              ),
+              iconTheme: IconThemeData(color: cs.onSurface),
+              actionsIconTheme: IconThemeData(color: cs.onSurface),
+            ),
+            navigationBarTheme: NavigationBarThemeData(
+              elevation: 0,
+              height: 68,
+              backgroundColor: cs.surface,
+              surfaceTintColor: Colors.transparent,
+              indicatorColor: cs.primaryContainer,
+              indicatorShape: const StadiumBorder(),
+              labelTextStyle: WidgetStateProperty.resolveWith(
+                (states) => TextStyle(
+                  fontSize: 13,
+                  fontWeight: states.contains(WidgetState.selected)
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  color: states.contains(WidgetState.selected)
+                      ? cs.onSurface
+                      : cs.onSurfaceVariant,
+                ),
+              ),
+              iconTheme: WidgetStateProperty.resolveWith(
+                (states) => IconThemeData(
+                  size: 25,
+                  color: states.contains(WidgetState.selected)
+                      ? cs.onPrimaryContainer
+                      : cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+            switchTheme: SwitchThemeData(
+              trackColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected)
+                    ? cs.primary
+                    : cs.surfaceContainerHigh,
+              ),
+              thumbColor: WidgetStateProperty.all(Colors.white),
+              trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+            ),
+            segmentedButtonTheme: SegmentedButtonThemeData(
+              style: ButtonStyle(
+                shape: WidgetStateProperty.all(const StadiumBorder()),
+                side: WidgetStateProperty.all(BorderSide.none),
+                padding: WidgetStateProperty.all(
+                  const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                ),
+                backgroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? cs.primary
+                      : cs.surfaceContainer,
+                ),
+                foregroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? Colors.white
+                      : cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+            filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                backgroundColor: cs.primary,
+                foregroundColor: Colors.white,
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
+              ),
+            ),
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: cs.primary,
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 10,
+                ),
+              ),
+            ),
+            checkboxTheme: CheckboxThemeData(
+              fillColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected)
+                    ? cs.primary
+                    : Colors.transparent,
+              ),
+              checkColor: WidgetStateProperty.all(Colors.white),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+            radioTheme: RadioThemeData(
+              fillColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected)
+                    ? cs.primary
+                    : cs.onSurfaceVariant,
+              ),
+            ),
+            listTileTheme: ListTileThemeData(
+              iconColor: cs.primary,
+              textColor: cs.onSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            popupMenuTheme: PopupMenuThemeData(
+              color: cs.surfaceContainerLowest,
+              surfaceTintColor: Colors.transparent,
+              elevation: 1,
+              labelTextStyle: WidgetStateProperty.all(
+                TextStyle(fontSize: 15, color: cs.onSurface),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+            dialogTheme: DialogThemeData(
+              backgroundColor: cs.surfaceContainerLowest,
+              surfaceTintColor: Colors.transparent,
+              titleTextStyle: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface,
+              ),
+              contentTextStyle: TextStyle(
+                fontSize: 14,
+                height: 1.45,
+                color: cs.onSurfaceVariant,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(_radius),
+              ),
+            ),
+            bottomSheetTheme: BottomSheetThemeData(
+              backgroundColor: cs.surfaceContainerLowest,
+              surfaceTintColor: Colors.transparent,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+            ),
+            snackBarTheme: SnackBarThemeData(
+              backgroundColor: cs.inverseSurface,
+              contentTextStyle: TextStyle(
+                fontSize: 14,
+                color: cs.onInverseSurface,
+              ),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            inputDecorationTheme: InputDecorationTheme(
+              filled: true,
+              fillColor: cs.surfaceContainer,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: cs.primary, width: 2),
+              ),
+            ),
+            dividerTheme: DividerThemeData(
+              color: cs.outlineVariant.withValues(alpha: 0.55),
+              thickness: 1,
+              space: 1,
+            ),
+            textTheme: TextTheme(
+              titleLarge: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface,
+              ),
+              titleMedium: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface,
+              ),
+              bodyMedium: TextStyle(fontSize: 14, color: cs.onSurface),
+              bodySmall: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+            ),
+          );
+        }
+
+        return _cachedApp = MaterialApp(
+          locale: _langOverride < 0
+              ? null
+              : const [
+                  Locale('zh', 'CN'),
+                  Locale('en'),
+                  Locale('ja'),
+                  Locale('ko'),
+                ][_langOverride],
+          supportedLocales: const [
+            Locale('zh', 'CN'),
+            Locale('en'),
+            Locale('ja'),
+            Locale('ko'),
+          ],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          themeAnimationDuration: Duration.zero,
+          title: t('appName'),
+          debugShowCheckedModeBanner: false,
+          theme: theme(Brightness.light),
+          darkTheme: theme(Brightness.dark),
+          themeMode: themePref == 1
+              ? ThemeMode.light
+              : themePref == 2
+              ? ThemeMode.dark
+              : ThemeMode.system,
+          builder: (context, child) {
+            final dark = Theme.of(context).brightness == Brightness.dark;
+            final mq = MediaQuery.of(context);
+            return MediaQuery(
+              data: mq.copyWith(
+                textScaler: followFont
+                    ? mq.textScaler
+                    : const TextScaler.linear(1),
+                disableAnimations: !animations,
+              ),
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle(
+                  statusBarColor: Colors.transparent,
+                  statusBarIconBrightness: dark
+                      ? Brightness.light
+                      : Brightness.dark,
+                  statusBarBrightness: dark
+                      ? Brightness.dark
+                      : Brightness.light,
+                  systemNavigationBarColor: Colors.transparent,
+                  systemNavigationBarIconBrightness: dark
+                      ? Brightness.light
+                      : Brightness.dark,
+                  systemNavigationBarDividerColor: Colors.transparent,
+                ),
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
+          },
+          home: const Shell(),
+        );
+      },
+    );
+  }
+}
+
+class _NoTransitionBuilder extends PageTransitionsBuilder {
+  const _NoTransitionBuilder();
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
+}
+
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  int _page = 0;
+  double? _dragX;
+  int? _dragPos;
+
+  List<int> _visiblePages(Snap snap) => [
+    if (snap.boolOr('navShowHome', true)) 0,
+    if (snap.boolOr('navShowConfigs', true)) 1,
+    2,
+  ];
+
+  /// 底栏/悬浮栏：长按横滑跟手、胶囊跟随手指、松手吸附切页（照 Lumen）。
+  Widget _navBar(BuildContext context, Snap snap) {
+    final cs = Theme.of(context).colorScheme;
+    final visible = _visiblePages(snap);
+    final floating = snap.integer('navStyle') == 0;
+    final showText = snap.boolOr('navShowText', true);
+    final expand = showText && snap.boolOr('navExpand', true);
+    final animations = snap.boolOr('animations', true);
+    final icons = [
+      Icons.home_outlined,
+      Icons.folder_outlined,
+      Icons.settings_outlined,
+    ];
+    final selIcons = [Icons.home, Icons.folder, Icons.settings];
+    final labels = [t('home'), t('configs'), t('settings')];
+    var selPos = visible.indexOf(_page);
+    if (selPos < 0) selPos = visible.length - 1;
+    final activePos = _dragPos ?? selPos;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: floating
+            ? const EdgeInsets.fromLTRB(_s16, _s6, _s16, _s10)
+            : EdgeInsets.zero,
+        child: Container(
+          height: floating ? 64 : 68,
+          decoration: BoxDecoration(
+            color: floating ? cs.surfaceContainerLowest : cs.surface,
+            borderRadius: floating ? BorderRadius.circular(32) : null,
+            border: floating
+                ? Border.all(color: cs.outlineVariant)
+                : Border(top: BorderSide(color: cs.outlineVariant)),
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final w = constraints.maxWidth;
+              final itemW = w / visible.length;
+              final capsuleW = expand ? itemW * 0.66 : itemW * 0.54;
+              final capsuleLeft = _dragX != null
+                  ? (_dragX! - capsuleW / 2).clamp(4.0, w - capsuleW - 4)
+                  : activePos * itemW + (itemW - capsuleW) / 2;
+              int posAt(double dx) =>
+                  (dx / itemW).floor().clamp(0, visible.length - 1);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (d) =>
+                    setState(() => _page = visible[posAt(d.localPosition.dx)]),
+                onLongPressStart: (d) => setState(() {
+                  _dragX = d.localPosition.dx;
+                  _dragPos = posAt(d.localPosition.dx);
+                }),
+                onLongPressMoveUpdate: (d) => setState(() {
+                  _dragX = d.localPosition.dx;
+                  _dragPos = posAt(d.localPosition.dx);
+                }),
+                onLongPressEnd: (_) => setState(() {
+                  if (_dragPos != null) _page = visible[_dragPos!];
+                  _dragX = null;
+                  _dragPos = null;
+                }),
+                onLongPressCancel: () => setState(() {
+                  _dragX = null;
+                  _dragPos = null;
+                }),
+                child: Stack(
+                  children: [
+                    AnimatedPositioned(
+                      duration: _dragX != null || !animations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      left: capsuleLeft,
+                      top: (floating ? 64 : 68) / 2 - 22,
+                      width: capsuleW,
+                      height: 44,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: cs.primaryContainer,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        for (var pos = 0; pos < visible.length; pos++)
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  pos == activePos
+                                      ? selIcons[visible[pos]]
+                                      : icons[visible[pos]],
+                                  size: 22,
+                                  color: pos == activePos
+                                      ? cs.onPrimaryContainer
+                                      : cs.onSurfaceVariant,
+                                ),
+                                if (showText)
+                                  Text(
+                                    labels[visible[pos]],
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.2,
+                                      fontWeight: pos == activePos
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: pos == activePos
+                                          ? cs.onPrimaryContainer
+                                          : cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  late final List<Widget> _pages = [
+    HomePage(onGoConfigs: () => setState(() => _page = 1)),
+    const ConfigsPage(),
+    const SettingsPage(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = _pages;
+    return ValueListenableBuilder<Snap>(
+      valueListenable: _snap,
+      builder: (context, snap, _) {
+        final floating = snap.integer('navStyle') == 0;
+        return Scaffold(
+          // 悬浮栏：内容铺到栏下透过，外层全透明，只留胶囊本体
+          extendBody: floating,
+          body: SafeArea(
+            bottom: false,
+            child: IndexedStack(
+              index: _visiblePages(snap).contains(_page) ? _page : 2,
+              children: pages,
+            ),
+          ),
+          bottomNavigationBar: ValueListenableBuilder<Widget?>(
+            valueListenable: _bottomBarOverride,
+            builder: (context, override, _) => (_page == 1 && override != null)
+                ? override
+                : _navBar(context, snap),
+          ),
+        );
+      },
+    );
+  }
+}
+
+Future<String?> _urlDialog(BuildContext context) {
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) {
+      final c = TextEditingController();
+      return AlertDialog(
+        title: Text(t('importUrl')),
+        content: TextField(
+          controller: c,
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(hintText: 'https://…/config.json'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, c.text.trim()),
+            child: Text(t('confirm')),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+// ---- 通用行/卡 ----
+
+Widget _card(
+  BuildContext context,
+  List<Widget> children, {
+  double dividerIndent = _s16 + 32 + 10,
+}) {
+  final divider = Divider(
+    height: 1,
+    indent: dividerIndent,
+    endIndent: _s16,
+    color: Theme.of(context).colorScheme.outlineVariant,
+  );
+  final rows = <Widget>[];
+  for (var i = 0; i < children.length; i++) {
+    if (i > 0) rows.add(divider);
+    rows.add(children[i]);
+  }
+  return Card(child: Column(children: rows));
+}
+
+/// 标准小开关（46x28），全站统一，不用默认大尺寸。
+Widget _switch({required bool value, required ValueChanged<bool>? onChanged}) =>
+    SizedBox(
+      width: 46,
+      height: 28,
+      child: FittedBox(
+        fit: BoxFit.contain,
+        alignment: Alignment.centerRight,
+        child: Switch(
+          value: value,
+          onChanged: onChanged,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      ),
+    );
+
+Widget _row(
+  BuildContext context, {
+  Key? key,
+  IconData? icon,
+  Widget? leading,
+  required String title,
+  Widget? titleSuffix,
+  String? subtitle,
+  String? value,
+  Widget? trailing,
+  VoidCallback? onTap,
+  VoidCallback? onLongPress,
+  bool selected = false,
+  bool strong = false,
+  bool chevron = false,
+  bool singleLine = false,
+}) {
+  final cs = Theme.of(context).colorScheme;
+  final content = ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: _rowH),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _s16, vertical: 8),
+      child: Row(
+        children: [
+          if (leading != null) ...[
+            leading,
+            const SizedBox(width: 8),
+          ] else if (icon != null) ...[
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: cs.primaryContainer.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: cs.primary),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: singleLine ? 1 : null,
+                        overflow: singleLine ? TextOverflow.ellipsis : null,
+                        style: TextStyle(
+                          fontSize: strong ? 16 : 15,
+                          height: 1.25,
+                          fontWeight: strong
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: selected ? cs.primary : cs.onSurface,
+                        ),
+                      ),
+                    ),
+                    if (titleSuffix != null) ...[
+                      const SizedBox(width: 8),
+                      titleSuffix,
+                    ],
+                  ],
+                ),
+                if (subtitle != null && subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: singleLine ? 1 : null,
+                    overflow: singleLine ? TextOverflow.ellipsis : null,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.3,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (value != null) ...[
+            const SizedBox(width: _s10),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * 0.42,
+              ),
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                  color: selected ? cs.primary : cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+          if (trailing != null) ...[const SizedBox(width: _s10), trailing],
+          if (chevron && onTap != null && trailing == null) ...[
+            const SizedBox(width: 2),
+            Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: cs.onSurfaceVariant.withValues(alpha: 0.7),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+  return InkWell(
+    key: key,
+    onTap: onTap,
+    onLongPress: onLongPress,
+    splashColor: cs.primary.withValues(alpha: 0.08),
+    highlightColor: Colors.transparent,
+    focusColor: Colors.transparent,
+    hoverColor: Colors.transparent,
+    borderRadius: BorderRadius.circular(_radius),
+    child: content,
+  );
+}
+
+/// 延迟真实分档色：低绿、中橙、高红，超时红、未测灰。
+/// 只有真协议显协议小字；direct/block/selector/urltest/dns
+/// 不是协议（DIRECT 行不许再写 DIRECT DIRECT）。
+bool _isProtocolType(String type) =>
+    type.isNotEmpty &&
+    !const {
+      'direct',
+      'block',
+      'selector',
+      'urltest',
+      'fallback',
+      'relay',
+      'dns',
+    }.contains(type);
+
+/// 按延迟排序（只改显示）：组入口（selector/urltest/direct 等）
+/// 钉顶保持原序；真节点延迟升序，未测/测速中在超时/失败前，
+/// 同档同值按原序稳定不抖。
+List<dynamic> sortItemsByDelay(List<dynamic> items) {
+  const pinned = {
+    'direct',
+    'block',
+    'selector',
+    'urltest',
+    'fallback',
+    'relay',
+    'dns',
+  };
+  int rank(Map im) {
+    if (pinned.contains(im['type'])) return 0;
+    final d = im['delay'] as num?;
+    if (d != null && d > 0) return 1;
+    if (d == null || d == -2) return 2;
+    return 3; // 超时/失败沉底
+  }
+
+  final indexed = [for (var i = 0; i < items.length; i++) (i, items[i])];
+  indexed.sort((a, b) {
+    final am = a.$2 as Map, bm = b.$2 as Map;
+    final ra = rank(am), rb = rank(bm);
+    if (ra != rb) return ra.compareTo(rb);
+    if (ra == 1) {
+      final cmp = (am['delay'] as num).compareTo(bm['delay'] as num);
+      if (cmp != 0) return cmp;
+    }
+    return a.$1.compareTo(b.$1);
+  });
+  return [for (final e in indexed) e.$2];
+}
+
+/// 菜单显示顺序（样本断言同一逻辑）：排序开=自动/DIRECT
+/// 钉前两位+真节点延迟升序；关=配置原序。选中不钉顶。
+List<dynamic> orderMenuItems(List<dynamic> items, bool sortByDelay) =>
+    sortByDelay ? sortItemsByDelay(items) : items;
+
+String _delayLabel(num? delay) => delay == null
+    ? '—'
+    : (delay == -2
+          ? t('testing')
+          : (delay == -3
+                ? t('testFailed')
+                : (delay < 0 ? t('timeout') : '${delay.toInt()} ms')));
+
+Color _delayColor(BuildContext context, num? delay) {
+  final cs = Theme.of(context).colorScheme;
+  if (delay == null || delay == -2) return cs.onSurfaceVariant;
+  if (delay < 0) return cs.error;
+  if (delay < 300) return const Color(0xFF2E9E5B);
+  if (delay < 600) return const Color(0xFFD9820B);
+  return const Color(0xFFD64545);
+}
+
+/// 单菜单成员去重（样本断言同一逻辑）：同 tag 只留首个，
+/// 自动/DIRECT/节点各一次，不再多组重复。
+List<dynamic> dedupeMenuItems(List<dynamic> items) {
+  final seen = <String>{};
+  return [
+    for (final item in items)
+      if (seen.add('${(item as Map)['tag']}')) item,
+  ];
+}
+
+/// 首页单菜单（v0.34 列表版）：只有一个「节点选择」菜单，
+/// 展开后自动选择 + DIRECT + 全部真实节点单列列表，
+/// 每节点只一次。组头一行标题永不竖排；行高紧凑一致，
+/// 长名换行完整显示禁止省略号；选中整行染色+左侧勾，
+/// 未选中同宽占位，右侧只留延迟。
+class NodeMenuCard extends StatelessWidget {
+  final List<dynamic> items;
+  final String selected;
+  final String autoTag;
+  final bool collapsed;
+  final String countLabel;
+  final num? headDelay;
+  final String exitName;
+  final int hiddenCount;
+  final bool expandedHidden;
+  final VoidCallback onToggle;
+  final VoidCallback onTest;
+  final ValueChanged<String> onSelect;
+  final VoidCallback onToggleHidden;
+
+  const NodeMenuCard({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.autoTag,
+    required this.collapsed,
+    required this.countLabel,
+    required this.headDelay,
+    required this.exitName,
+    required this.hiddenCount,
+    required this.expandedHidden,
+    required this.onToggle,
+    required this.onTest,
+    required this.onSelect,
+    required this.onToggleHidden,
+  });
+
+  String _name(Map im) {
+    final tag = '${im['tag']}';
+    if (tag == autoTag) return t('autoSelect');
+    if (im['type'] == 'direct') return 'DIRECT';
+    return tag;
+  }
+
+  String _subtitle(Map im) {
+    final tag = '${im['tag']}';
+    if (tag == autoTag) {
+      final cur = '${im['current'] ?? ''}';
+      return cur.isEmpty ? 'URLTest' : cur;
+    }
+    if (im['type'] == 'direct') return t('directLabel');
+    final type = '${im['type'] ?? ''}';
+    return _isProtocolType(type) ? type.toUpperCase() : '';
+  }
+
+  Widget _nodeRow(BuildContext context, Map im) {
+    final cs = Theme.of(context).colorScheme;
+    final tag = '${im['tag']}';
+    final sel = tag == selected;
+    final delay = im['delay'] as num?;
+    final sub = _subtitle(im);
+    return InkWell(
+      key: ValueKey('node-row-$tag'),
+      onTap: () => onSelect(tag),
+      borderRadius: BorderRadius.circular(12),
+      splashColor: cs.primary.withValues(alpha: 0.08),
+      highlightColor: Colors.transparent,
+      child: Container(
+        decoration: BoxDecoration(
+          color: sel
+              ? cs.primaryContainer.withValues(alpha: 0.55)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 22,
+              child: sel
+                  ? Icon(Icons.check, size: 18, color: cs.primary)
+                  : null,
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(
+                    child: Text(
+                      _name(im),
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        height: 1.3,
+                        fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
+                        color: sel ? cs.primary : cs.onSurface,
+                      ),
+                    ),
+                  ),
+                  if (sub.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 120),
+                      child: Text(
+                        sub,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.3,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              _delayLabel(delay),
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.3,
+                fontWeight: FontWeight.w500,
+                color: _delayColor(context, delay),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final children = <Widget>[
+      InkWell(
+        key: const ValueKey('node-menu-header'),
+        onTap: onToggle,
+        borderRadius: BorderRadius.circular(16),
+        splashColor: cs.primary.withValues(alpha: 0.08),
+        highlightColor: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    collapsed ? Icons.expand_more : Icons.expand_less,
+                    size: 20,
+                    color: cs.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    t('nodeSelect'),
+                    key: const ValueKey('node-menu-title'),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      height: 1.3,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      countLabel,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    key: const ValueKey('node-menu-test'),
+                    onPressed: onTest,
+                    icon: const Icon(Icons.speed_outlined, size: 20),
+                    color: cs.onSurfaceVariant,
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.only(left: 8),
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                  ),
+                ],
+              ),
+              if (exitName.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 26, top: 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          exitName,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.3,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _delayLabel(headDelay),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.3,
+                          fontWeight: FontWeight.w500,
+                          color: _delayColor(context, headDelay),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ];
+    if (!collapsed) {
+      children.add(const SizedBox(height: 6));
+      for (var i = 0; i < items.length; i++) {
+        if (i > 0) {
+          children.add(
+            Padding(
+              padding: const EdgeInsets.only(left: 32),
+              child: Divider(
+                height: 1,
+                thickness: 0.6,
+                color: cs.outlineVariant.withValues(alpha: 0.5),
+              ),
+            ),
+          );
+        }
+        children.add(_nodeRow(context, items[i] as Map));
+      }
+      if (hiddenCount > 0) {
+        children.add(const SizedBox(height: 6));
+        children.add(
+          InkWell(
+            key: const ValueKey('node-menu-hidden'),
+            onTap: onToggleHidden,
+            borderRadius: BorderRadius.circular(12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 42),
+              child: Row(
+                children: [
+                  const SizedBox(width: 26),
+                  Expanded(
+                    child: Text(
+                      expandedHidden
+                          ? t('collapseTimeout')
+                          : t('hiddenTimeout')
+                                .replaceAll('{n}', '$hiddenCount'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.3,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    expandedHidden ? Icons.expand_less : Icons.expand_more,
+                    size: 20,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+    }
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(_s16, _s10, _s16, _s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    );
+  }
+}
+
+String _kindLabel(String kind) => switch (kind) {
+  'urltest' => 'URLTest',
+  'fallback' => 'Fallback',
+  'relay' => 'Relay',
+  _ => 'Selector',
+};
+
+String _displayName(Map im) {
+  final tag = '${im['tag']}';
+  if (im['type'] == 'direct' || tag.toLowerCase() == 'direct') {
+    return 'DIRECT';
+  }
+  return tag;
+}
+
+String _memberSubtitle(Map im) {
+  final type = '${im['type'] ?? ''}';
+  if (type == 'direct') return t('directLabel');
+  if (const {'selector', 'urltest', 'fallback', 'relay'}.contains(type)) {
+    final cur = '${im['current'] ?? ''}';
+    return cur.isEmpty ? _kindLabel(type) : cur;
+  }
+  return _isProtocolType(type) ? type.toUpperCase() : '';
+}
+
+/// 成员行（底部窗口内）：左勾、完整名不截断、协议小字、
+/// 右延迟，选中整行染色。首页组列表不再内嵌成员。
+Widget _memberRow(
+  BuildContext context,
+  String groupTag,
+  Map im,
+  String selected,
+  void Function(String group, String tag) onSelect,
+) {
+  final cs = Theme.of(context).colorScheme;
+  final tag = '${im['tag']}';
+  final sel = tag == selected;
+  final delay = im['delay'] as num?;
+  final sub = _memberSubtitle(im);
+  return InkWell(
+    key: ValueKey('member-row-$groupTag-$tag'),
+    onTap: () => onSelect(groupTag, tag),
+    borderRadius: BorderRadius.circular(12),
+    splashColor: cs.primary.withValues(alpha: 0.08),
+    highlightColor: Colors.transparent,
+    child: Container(
+      decoration: BoxDecoration(
+        color: sel
+            ? cs.primaryContainer.withValues(alpha: 0.55)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 22,
+            child: sel ? Icon(Icons.check, size: 18, color: cs.primary) : null,
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: Text(
+                    _displayName(im),
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      height: 1.3,
+                      fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
+                      color: sel ? cs.primary : cs.onSurface,
+                    ),
+                  ),
+                ),
+                if (sub.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 130),
+                    child: Text(
+                      sub,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.3,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            _delayLabel(delay),
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.3,
+              fontWeight: FontWeight.w500,
+              color: _delayColor(context, delay),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// 显示分组计算（首页组列表与底部窗口共用同一份）：去重、
+/// 隐藏超时（选中永不隐藏）、按延迟排序、测速异常不隐藏。
+({List<dynamic> groups, Map<String, int> hiddenCounts, bool delayAnomaly})
+displayGroupsOf(Snap snap, bool showHidden) {
+  final rawGroups = snap.list('groups');
+  var delayAnomaly = snap.boolean('delayAnomaly');
+  if (!delayAnomaly) {
+    var tested = 0, timedOut = 0;
+    final seenTags = <String>{};
+    for (final g in rawGroups) {
+      for (final item in ((g as Map)['items'] as List? ?? const [])) {
+        final im = item as Map;
+        if (!seenTags.add('${im['tag']}')) continue;
+        if (!_isProtocolType('${im['type'] ?? ''}')) continue;
+        final d = im['delay'] as num?;
+        if (d == null || d == -2) continue;
+        tested++;
+        if (d == -1 || d == -3) timedOut++;
+      }
+    }
+    delayAnomaly = tested >= 4 && timedOut * 2 > tested;
+  }
+  final hideTimeout = snap.boolean('hideTimeout') && !delayAnomaly;
+  final hiddenCounts = <String, int>{};
+  final displayGroups = <dynamic>[];
+  for (final g in rawGroups) {
+    final gm = Map<String, dynamic>.from(g as Map);
+    final selected = '${gm['selected'] ?? ''}';
+    final allItems = dedupeMenuItems((gm['items'] as List? ?? const []));
+    bool isHiddenTimeout(Object? item) {
+      final im = item as Map;
+      return hideTimeout &&
+          '${im['tag']}' != selected &&
+          _isProtocolType('${im['type'] ?? ''}') &&
+          ((im['delay'] as num?) == -1 || (im['delay'] as num?) == -3);
+    }
+
+    hiddenCounts['${gm['tag']}'] = allItems.where(isHiddenTimeout).length;
+    var visible = showHidden
+        ? allItems
+        : allItems.where((i) => !isHiddenTimeout(i)).toList();
+    visible = orderMenuItems(visible, snap.boolOr('sortByDelay', true));
+    gm['items'] = visible;
+    gm['total'] = allItems.length;
+    displayGroups.add(gm);
+  }
+  return (
+    groups: displayGroups,
+    hiddenCounts: hiddenCounts,
+    delayAnomaly: delayAnomaly,
+  );
+}
+
+/// 首页分组列表（v0.40）：只剩组行（首字块+组名+当前选中+
+/// 类型+延迟+进入箭头），点组打开底部窗口看全部节点，
+/// 首页不再被成员撑长。组名未知也原样显示，长名完整换行。
+class GroupListCard extends StatelessWidget {
+  final List<dynamic> groups;
+  final Map<String, int> hiddenCounts;
+  final ValueChanged<String> onOpenGroup;
+
+  const GroupListCard({
+    super.key,
+    required this.groups,
+    required this.hiddenCounts,
+    required this.onOpenGroup,
+  });
+
+  Widget _groupRow(BuildContext context, Map gm) {
+    final cs = Theme.of(context).colorScheme;
+    final tag = '${gm['tag']}';
+    final kind = '${gm['kind'] ?? gm['type'] ?? 'selector'}';
+    final selected = '${gm['selected'] ?? ''}';
+    final items = (gm['items'] as List? ?? const []);
+    final total = gm['total'] as int? ?? items.length;
+    final hiddenCount = hiddenCounts[tag] ?? 0;
+    final delay = gm['delay'] as num?;
+    final firstChar = tag.isEmpty ? '?' : tag.characters.first;
+    return InkWell(
+      key: ValueKey('group-row-$tag'),
+      onTap: () => onOpenGroup(tag),
+      borderRadius: BorderRadius.circular(16),
+      splashColor: cs.primary.withValues(alpha: 0.08),
+      highlightColor: Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                firstChar,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: 17,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tag,
+                    key: ValueKey('group-title-$tag'),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      height: 1.3,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (selected.isNotEmpty)
+                    Text(
+                      selected.toLowerCase() == 'direct' ? 'DIRECT' : selected,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.3,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  _kindLabel(kind),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.3,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      hiddenCount > 0
+                          ? '${items.length}/$total · ${_delayLabel(delay)}'
+                          : _delayLabel(delay),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.3,
+                        fontWeight: FontWeight.w500,
+                        color: _delayColor(context, delay),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right, size: 22, color: cs.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(_s16, _s10, _s16, _s10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < groups.length; i++) ...[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  thickness: 0.6,
+                  color: cs.outlineVariant.withValues(alpha: 0.5),
+                ),
+              _groupRow(context, groups[i] as Map),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 分组底部窗口（v0.40，Lumen 元数据窗口同款逻辑）：抓手+
+/// 圆角大窗口，约八成高可上拉，拖抓手/标题跟手，下拉或
+/// 点空白关闭；成员单列独立滚动。顶部组名+类型+当前选择，
+/// 右上延迟排序（与设置同一状态）与测速图标。
+class GroupSheet extends StatefulWidget {
+  final Snap snap;
+  final String groupTag;
+  final void Function(String group, String tag) onSelect;
+  final VoidCallback onToggleSort;
+  final VoidCallback onTest;
+
+  const GroupSheet({
+    super.key,
+    required this.snap,
+    required this.groupTag,
+    required this.onSelect,
+    required this.onToggleSort,
+    required this.onTest,
+  });
+
+  @override
+  State<GroupSheet> createState() => _GroupSheetState();
+}
+
+class _GroupSheetState extends State<GroupSheet> {
+  final _sheet = DraggableScrollableController();
+  bool _showHidden = false;
+  String? _optimistic;
+  bool _closing = false;
+
+  @override
+  void dispose() {
+    _sheet.dispose();
+    super.dispose();
+  }
+
+  void _close() {
+    if (_closing || !mounted) return;
+    _closing = true;
+    Navigator.pop(context);
+  }
+
+  /// 抓手/标题拖动跟手：下拉过半关闭，否则回弹八成/上拉九五。
+  void _onHeaderDrag(DragUpdateDetails d) {
+    if (!_sheet.isAttached) return;
+    final h = MediaQuery.sizeOf(context).height;
+    final next = (_sheet.size - d.delta.dy / h).clamp(0.35, 0.95);
+    _sheet.jumpTo(next);
+  }
+
+  void _onHeaderDragEnd(DragEndDetails d) {
+    if (!_sheet.isAttached) return;
+    final v = d.primaryVelocity ?? 0;
+    if (v > 700 || _sheet.size < 0.55) {
+      _close();
+    } else {
+      _sheet.animateTo(
+        _sheet.size > 0.87 ? 0.95 : 0.8,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final snap = widget.snap;
+    final data = displayGroupsOf(snap, _showHidden);
+    Map? gm;
+    for (final g in data.groups) {
+      if ('${(g as Map)['tag']}' == widget.groupTag) gm = g;
+    }
+    if (gm == null) {
+      return const SizedBox(height: 200);
+    }
+    final kind = '${gm['kind'] ?? gm['type'] ?? 'selector'}';
+    final snapSelected = '${gm['selected'] ?? ''}';
+    if (_optimistic == snapSelected) _optimistic = null;
+    final selected = _optimistic ?? snapSelected;
+    final items = (gm['items'] as List? ?? const []);
+    final total = gm['total'] as int? ?? items.length;
+    final hiddenCount = data.hiddenCounts[widget.groupTag] ?? 0;
+    final sortOn = snap.boolOr('sortByDelay', true);
+    final anomaly = data.delayAnomaly && snap.boolean('hideTimeout');
+    return NotificationListener<DraggableScrollableNotification>(
+      onNotification: (n) {
+        if (n.extent <= n.minExtent + 0.01) _close();
+        return false;
+      },
+      child: DraggableScrollableSheet(
+        controller: _sheet,
+        initialChildSize: 0.8,
+        minChildSize: 0.35,
+        maxChildSize: 0.95,
+        snap: true,
+        snapSizes: const [0.8, 0.95],
+        expand: false,
+        builder: (context, scrollController) {
+          return Container(
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerLowest,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+            ),
+            child: Column(
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragUpdate: _onHeaderDrag,
+                  onVerticalDragEnd: _onHeaderDragEnd,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 10),
+                      Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: cs.outlineVariant,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(_s16, 12, 8, 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          widget.groupTag,
+                                          key: const ValueKey('sheet-title'),
+                                          style: const TextStyle(
+                                            fontSize: 18,
+                                            height: 1.3,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: cs.surfaceContainerHighest,
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          _kindLabel(kind),
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            height: 1.2,
+                                            fontWeight: FontWeight.w600,
+                                            color: cs.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${selected.toLowerCase() == 'direct' ? 'DIRECT' : selected}'
+                                    ' · ${items.length}/$total',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      height: 1.3,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              key: const ValueKey('sheet-sort'),
+                              tooltip: t('sortByDelay'),
+                              onPressed: widget.onToggleSort,
+                              icon: const Icon(Icons.swap_vert, size: 22),
+                              color: sortOn
+                                  ? cs.onPrimaryContainer
+                                  : cs.onSurfaceVariant,
+                              style: IconButton.styleFrom(
+                                backgroundColor: sortOn
+                                    ? cs.primaryContainer
+                                    : Colors.transparent,
+                              ),
+                            ),
+                            IconButton(
+                              key: const ValueKey('sheet-test'),
+                              tooltip: t('connectivityTest'),
+                              onPressed: widget.onTest,
+                              icon: const Icon(Icons.speed_outlined, size: 22),
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Divider(
+                        height: 1,
+                        thickness: 0.6,
+                        color: cs.outlineVariant.withValues(alpha: 0.5),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    controller: scrollController,
+                    padding: EdgeInsets.fromLTRB(
+                      _s16,
+                      6,
+                      _s16,
+                      MediaQuery.paddingOf(context).bottom + 16,
+                    ),
+                    itemCount:
+                        items.length +
+                        (hiddenCount > 0 ? 1 : 0) +
+                        (anomaly ? 1 : 0),
+                    itemBuilder: (context, i) {
+                      if (anomaly && i == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            t('testAnomaly'),
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.25,
+                              color: cs.error,
+                            ),
+                          ),
+                        );
+                      }
+                      final idx = anomaly ? i - 1 : i;
+                      if (idx >= items.length) {
+                        return InkWell(
+                          key: const ValueKey('sheet-hidden'),
+                          onTap: () =>
+                              setState(() => _showHidden = !_showHidden),
+                          borderRadius: BorderRadius.circular(12),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 42),
+                            child: Row(
+                              children: [
+                                const SizedBox(width: 26),
+                                Expanded(
+                                  child: Text(
+                                    _showHidden
+                                        ? t('collapseTimeout')
+                                        : t(
+                                            'hiddenTimeout',
+                                          ).replaceAll('{n}', '$hiddenCount'),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      height: 1.3,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  _showHidden
+                                      ? Icons.expand_less
+                                      : Icons.expand_more,
+                                  size: 20,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+                      return Column(
+                        children: [
+                          if (idx > 0)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 32),
+                              child: Divider(
+                                height: 1,
+                                thickness: 0.6,
+                                color: cs.outlineVariant.withValues(alpha: 0.5),
+                              ),
+                            ),
+                          _memberRow(
+                            context,
+                            widget.groupTag,
+                            items[idx] as Map,
+                            selected,
+                            (group, tag) {
+                              setState(() => _optimistic = tag);
+                              widget.onSelect(group, tag);
+                            },
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+Widget _page(List<Widget> children, {Future<void> Function()? onRefresh}) =>
+    Builder(
+      builder: (context) {
+        final w = MediaQuery.sizeOf(context).width;
+        final hPad = w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16);
+        final floating = _snap.value.integer('navStyle') == 0;
+        final list = ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            hPad,
+            _s10,
+            hPad,
+            floating ? 104 : _s26 + 8,
+          ),
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) const SizedBox(height: _s16),
+              children[i],
+            ],
+          ],
+        );
+        if (onRefresh == null) return list;
+        // 隐藏式下拉刷新：平时不见指示器不占位，拉下才出现
+        // 跟随主题色的极简指示，松手真刷新、完成回弹。
+        final cs = Theme.of(context).colorScheme;
+        return RefreshIndicator(
+          onRefresh: onRefresh,
+          color: cs.primary,
+          backgroundColor: cs.surface,
+          displacement: 24,
+          edgeOffset: 0,
+          strokeWidth: 2.5,
+          child: list,
+        );
+      },
+    );
+
+/// 首页速度大卡：两列严格等宽（左下行右上行），标签圆点与
+/// 波形线色对应、大数字等宽数字同基线不跳动；选择组→出口
+/// 节点一行路径；波形独立一块裁剪不压字；本次流量与上方
+/// 同列对齐。间距统一 16/10/6。
+Widget _speedCard(BuildContext context, Snap snap) {
+  final cs = Theme.of(context).colorScheme;
+  const tabular = [FontFeature.tabularFigures()];
+  Widget rateCol(String label, int bps, Color color) => Expanded(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            _rate(bps),
+            maxLines: 1,
+            style: const TextStyle(
+              fontSize: 26,
+              height: 1.15,
+              fontWeight: FontWeight.w700,
+              fontFeatures: tabular,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  // 入口/出口简化为一行路径：选择组名 → 出口真实节点，
+  // 不写入口/出口标签、不重复入口组名；直选真节点只显节点名。
+  String pathLine() {
+    if (snap.state != 2) return t('disconnected');
+    final entry = snap.str('entryNode').trim();
+    final exit = snap.str('exitNode').trim();
+    if (exit.isEmpty) return entry;
+    if (entry.isEmpty || entry == exit) return exit;
+    var group = entry.split(' · ').last.trim();
+    group = group
+        .replaceFirst(
+          RegExp(r'^[\u{1F1E6}-\u{1F1FF}]{2}\s*', unicode: true),
+          '',
+        )
+        .replaceFirst(RegExp(r'^\u{1F310}\s*', unicode: true), '')
+        .trim();
+    if (group.isEmpty || group == exit) return exit;
+    return '$group → $exit';
+  }
+
+  Widget totalCol(String arrow, int bytes) => Expanded(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        '$arrow ${_bytes(bytes)}',
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 13,
+          color: cs.onSurfaceVariant,
+          fontFeatures: tabular,
+        ),
+      ),
+    ),
+  );
+  final on = snap.state == 2;
+  return Card(
+    child: Padding(
+      padding: const EdgeInsets.all(_s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              rateCol(
+                t('download'),
+                on ? snap.integer('downlink') : 0,
+                cs.primary,
+              ),
+              const SizedBox(width: _s16),
+              rateCol(
+                t('upload'),
+                on ? snap.integer('uplink') : 0,
+                cs.tertiary,
+              ),
+            ],
+          ),
+          const SizedBox(height: _s10),
+          Text(
+            pathLine(),
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.35,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: _s10),
+          SizedBox(
+            height: 72,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _WavePainter(
+                down: List.of(_downHist),
+                up: List.of(_upHist),
+                downColor: cs.primary,
+                upColor: cs.tertiary,
+                gridColor: cs.outlineVariant.withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+          const SizedBox(height: _s16),
+          Text(
+            t('sessionTraffic'),
+            maxLines: 1,
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              totalCol('↓', snap.integer('downlinkTotal')),
+              const SizedBox(width: _s16),
+              totalCol('↑', snap.integer('uplinkTotal')),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _WavePainter extends CustomPainter {
+  final List<double> down;
+  final List<double> up;
+  final Color downColor;
+  final Color upColor;
+  final Color gridColor;
+  const _WavePainter({
+    required this.down,
+    required this.up,
+    required this.downColor,
+    required this.upColor,
+    required this.gridColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 裁剪到绘图区：任何样本不许画出区外压文字/冲卡片
+    canvas.clipRect(Offset.zero & size);
+    final grid = Paint()
+      ..color = gridColor
+      ..strokeWidth = 1;
+    for (var i = 1; i <= 3; i++) {
+      final y = size.height * i / 4;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+    var maxV = 1024.0;
+    for (final v in [...down, ...up]) {
+      if (v > maxV) maxV = v;
+    }
+    void series(List<double> data, Color color) {
+      if (data.isEmpty) return;
+      final pts = <Offset>[];
+      for (var i = 0; i < data.length; i++) {
+        final x = data.length == 1 ? size.width : size.width * i / 59;
+        final v = data[i] < 0 ? 0.0 : data[i];
+        final y = (size.height - (v / maxV) * (size.height - 6) - 2).clamp(
+          2.0,
+          size.height - 2,
+        );
+        pts.add(Offset(x, y));
+      }
+      if (pts.length == 1) pts.insert(0, Offset(0, pts.first.dy));
+      final fill = Path()..moveTo(pts.first.dx, size.height);
+      for (final p in pts) {
+        fill.lineTo(p.dx, p.dy);
+      }
+      fill
+        ..lineTo(pts.last.dx, size.height)
+        ..close();
+      canvas.drawPath(fill, Paint()..color = color.withValues(alpha: 0.16));
+      final line = Path()..moveTo(pts.first.dx, pts.first.dy);
+      for (final p in pts.skip(1)) {
+        line.lineTo(p.dx, p.dy);
+      }
+      canvas.drawPath(
+        line,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawCircle(pts.last, 3, Paint()..color = color);
+    }
+
+    series(down, downColor);
+    series(up, upColor);
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter old) =>
+      old.down != down || old.up != up || old.downColor != downColor;
+}
+
+// ---- 首页 ----
+
+class HomePage extends StatefulWidget {
+  final VoidCallback onGoConfigs;
+  const HomePage({super.key, required this.onGoConfigs});
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  /// 点组打开底部窗口：窗口内实时跟随快照（延迟填充/选中/
+  /// 排序状态），点节点真切换并同步组行与首页当前节点。
+  void _openGroupSheet(String tag) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      builder: (ctx) => ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (ctx, snap, _) => GroupSheet(
+          snap: snap,
+          groupTag: tag,
+          onSelect: (group, node) async {
+            try {
+              await _call('selectNode', {'group': group, 'tag': node});
+              await _refresh();
+            } catch (e) {
+              if (ctx.mounted) _toast(ctx, '$e');
+            }
+          },
+          onToggleSort: () async {
+            try {
+              await _call('setSortByDelay', {
+                'value': !snap.boolOr('sortByDelay', true),
+              });
+              await _refresh();
+            } catch (e) {
+              if (ctx.mounted) _toast(ctx, '$e');
+            }
+          },
+          onTest: () async {
+            try {
+              await _call('testDelay');
+            } catch (e) {
+              if (ctx.mounted) _toast(ctx, '$e');
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggle() async {
+    try {
+      final r = await _call('toggleConnect');
+      if (r == 'noConfig') widget.onGoConfigs();
+      await _refresh();
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+      await _refresh();
+    }
+  }
+
+  Future<void> _importPaste() async {
+    try {
+      final r = await _call('importClipboard');
+      await _refresh();
+      if (mounted && r is String && r != 'cancelled') {
+        _toast(context, r);
+      }
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    }
+  }
+
+  Future<void> _importFileHome() async {
+    try {
+      final r = await _call('pickFile');
+      await _refresh();
+      if (mounted && r is String && r != 'cancelled') {
+        _toast(context, r);
+      }
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    }
+  }
+
+  Future<void> _importLinkHome() async {
+    final url = await _urlDialog(context);
+    if (url == null || url.isEmpty || !mounted) return;
+    _toast(context, t('importing'));
+    try {
+      final r = await _call('importUrl', {'url': url});
+      await _refresh();
+      if (mounted && r is String) _toast(context, r);
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    }
+  }
+
+  /// 新手空状态：一屏三步，主按钮粘贴导入，次入口文件/链接。
+  /// 剪贴板有链接只提示，不自动导入。
+  Widget _onboardCard(BuildContext context, Snap snap) {
+    final cs = Theme.of(context).colorScheme;
+    Widget step(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(text, style: const TextStyle(fontSize: 15)),
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(_s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              t('onboardTitle'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: _s10),
+            step(t('onboardStep1')),
+            step(t('onboardStep2')),
+            step(t('onboardStep3')),
+            if (snap.boolean('clipboardHasLink'))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  t('onboardDetected'),
+                  style: TextStyle(fontSize: 13, color: cs.primary),
+                ),
+              ),
+            FilledButton.icon(
+              onPressed: _importPaste,
+              icon: const Icon(Icons.content_paste),
+              label: Text(t('onboardPaste')),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _importFileHome,
+                    icon: const Icon(Icons.folder_open_outlined),
+                    label: Text(t('importFile')),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _importLinkHome,
+                    icon: const Icon(Icons.link),
+                    label: Text(t('importUrl')),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: _s10),
+            Text(
+              t('onboardNote'),
+              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 连接失败说人话：按分类给下一步 + 一键动作真执行。
+  Widget? _failCard(BuildContext context, Snap snap) {
+    final kind = snap.str('lastErrorKind').isNotEmpty
+        ? snap.str('lastErrorKind')
+        : failKindOf(snap.lastError);
+    if (snap.lastError.isEmpty || kind.isEmpty || kind == 'ruleset') {
+      return null;
+    }
+    if (snap.state == 2) return null;
+    final cs = Theme.of(context).colorScheme;
+    final (
+      String msg,
+      List<(String, Future<void> Function())> actions,
+    ) = switch (kind) {
+      'vpn' => (t('failVpn'), [(t('reauthorize'), _toggle)]),
+      'nodeTimeout' => (
+        t('failNodeTimeout'),
+        [
+          (
+            t('switchAuto'),
+            () async {
+              try {
+                await _call('selectNode', {'group': '节点选择', 'tag': '自动选择'});
+              } catch (e) {
+                if (context.mounted) _toast(context, '$e');
+              }
+              await _refresh();
+            },
+          ),
+          (t('updateSub'), () => _updateSelectedSub(snap)),
+        ],
+      ),
+      'subExpired' => (
+        t('failSubExpired'),
+        [
+          (t('updateSub'), () => _updateSelectedSub(snap)),
+          (t('goConfigs'), () async => widget.onGoConfigs()),
+        ],
+      ),
+      'config' => (
+        t('failConfig'),
+        [(t('goConfigs'), () async => widget.onGoConfigs())],
+      ),
+      'network' => (t('failNetwork'), [(t('retryConnect'), _toggle)]),
+      _ => (_errorSummary(snap), [(t('retryConnect'), _toggle)]),
+    };
+    return Card(
+      color: cs.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(_s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              onTap: snap.lastErrorDetail.isEmpty
+                  ? null
+                  : () => _toast(context, snap.lastErrorDetail),
+              child: Text(
+                msg,
+                style: TextStyle(fontSize: 14, color: cs.onErrorContainer),
+              ),
+            ),
+            const SizedBox(height: _s10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final a in actions)
+                  FilledButton(onPressed: () => a.$2(), child: Text(a.$1)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _updateSelectedSub(Snap snap) async {
+    final id = snap.str('selectedConfigId');
+    if (id.isEmpty) {
+      widget.onGoConfigs();
+      return;
+    }
+    try {
+      final r = await _call('updateSubscription', {'id': id});
+      await _refresh();
+      if (mounted && r is String) _toast(context, r);
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    }
+  }
+
+  /// 首次连接成功后一次性保活引导；已白名单/已关不再提示。
+  Widget? _keepAliveCard(BuildContext context, Snap snap) {
+    if (snap.state != 2 ||
+        snap.boolean('batteryIgnoring') ||
+        snap.boolean('keepAliveDismissed')) {
+      return null;
+    }
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(_s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              t('keepAliveTitle'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              t('keepAliveSub'),
+              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: _s10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton(
+                  onPressed: () async {
+                    try {
+                      await _call('openBatterySettings');
+                    } catch (e) {
+                      if (context.mounted) _toast(context, '$e');
+                    }
+                  },
+                  child: Text(t('batteryWhitelist')),
+                ),
+                OutlinedButton(
+                  onPressed: () async {
+                    try {
+                      await _call('openAutoStartSettings');
+                    } catch (e) {
+                      if (context.mounted) _toast(context, '$e');
+                    }
+                  },
+                  child: Text(t('autoStartSettings')),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    await _call('dismissKeepAlive');
+                    await _refresh();
+                  },
+                  child: Text(t('dontShowAgain')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Snap>(
+      valueListenable: _snap,
+      builder: (context, snap, _) {
+        final stateText = snap.state == 2
+            ? t('connected')
+            : snap.state == 1
+            ? t('connecting')
+            : snap.state == 3
+            ? t('stopping')
+            : t('disconnected');
+        final node = snap.str('selectedConfigId').isEmpty
+            ? t('noConfig')
+            : snap.str('currentNode');
+        final modes = [t('modeRule'), t('modeGlobal'), t('modeDirect')];
+        final curDelay = snap.m['currentDelay'] as num?;
+        final topRows = <Widget>[
+          _row(
+            context,
+            icon: Icons.power_settings_new,
+            title: stateText,
+            subtitle: node,
+            strong: true,
+            selected: snap.on,
+            trailing: _switch(
+              value: snap.on,
+              onChanged: snap.state == 3 ? null : (_) => _toggle(),
+            ),
+            onTap: snap.state == 3 ? null : _toggle,
+          ),
+          _row(
+            context,
+            icon: Icons.explore_outlined,
+            title: t('globalRoute'),
+            value: modes[snap.integer('mode').clamp(0, 2)],
+            onTap: () => Navigator.push(context, _route(const ModePage())),
+          ),
+          _row(
+            context,
+            icon: Icons.bolt_outlined,
+            title: t('connectivityTest'),
+            subtitle: snap.boolean('tcpTesting')
+                ? t('testing')
+                : (snap.str('delayKind') == 'proxy' || snap.state == 2
+                      ? t('proxyDelay')
+                      : t('tcpDelay')),
+            value: curDelay == null
+                ? null
+                : (curDelay == -3
+                      ? t('testFailed')
+                      : (curDelay < 0
+                            ? t('timeout')
+                            : '${curDelay.toInt()} ms')),
+            onTap: () async {
+              try {
+                await _call('testDelay');
+              } catch (e) {
+                if (context.mounted) _toast(context, '$e');
+              }
+            },
+          ),
+        ];
+        if (snap.str('selectedConfigId').isNotEmpty) {
+          topRows.add(
+            _row(
+              context,
+              icon: Icons.folder_outlined,
+              title: snap.str('selectedConfigName'),
+              subtitle: t('currentConfig'),
+              strong: true,
+              onTap: widget.onGoConfigs,
+            ),
+          );
+        }
+        if (snap.boolean('crashUnread')) {
+          topRows.add(
+            _row(
+              context,
+              icon: Icons.bug_report_outlined,
+              title: t('crashUnread'),
+              subtitle: t('crashLogSub'),
+              onTap: () =>
+                  Navigator.push(context, _route(const CrashLogPage())),
+            ),
+          );
+        }
+        if (snap.str('selectedConfigId').isEmpty) {
+          topRows.add(
+            _row(
+              context,
+              icon: Icons.folder_outlined,
+              title: t('configs'),
+              subtitle: t('noConfigFile'),
+              onTap: widget.onGoConfigs,
+            ),
+          );
+        }
+        final noConfig = snap.str('selectedConfigId').isEmpty;
+        final failCard = _failCard(context, snap);
+        final keepAliveCard = _keepAliveCard(context, snap);
+        final children = <Widget>[
+          _card(context, topRows),
+          if (noConfig) _onboardCard(context, snap),
+          if (!noConfig) _speedCard(context, snap),
+          ?failCard,
+          ?keepAliveCard,
+        ];
+        if (snap.lastError.isNotEmpty && failCard == null) {
+          children.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _s10),
+              child: InkWell(
+                onTap: snap.lastErrorDetail.isEmpty
+                    ? null
+                    : () => _toast(context, snap.lastErrorDetail),
+                child: Text(
+                  _errorSummary(snap),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+        if (snap.str('selectedConfigId').isNotEmpty &&
+            snap.list('groups').isEmpty) {
+          children.add(
+            Padding(
+              padding: const EdgeInsets.only(top: 60),
+              child: Text(t('noNodes'), textAlign: TextAlign.center),
+            ),
+          );
+        } else if (snap.list('groups').isNotEmpty) {
+          // 分组列表（v0.40）：只剩组行，点组打开底部窗口
+          // 看全部节点，首页不再被成员撑长。
+          final data = displayGroupsOf(snap, false);
+          if (data.delayAnomaly && snap.boolean('hideTimeout')) {
+            children.add(
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  t('testAnomaly'),
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.25,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ),
+            );
+          }
+          children.add(
+            RepaintBoundary(
+              child: GroupListCard(
+                groups: data.groups,
+                hiddenCounts: data.hiddenCounts,
+                onOpenGroup: _openGroupSheet,
+              ),
+            ),
+          );
+        }
+        return _page(
+          children,
+          onRefresh: () async {
+            // 首页下拉：真重测延迟 + 状态快照刷新，指示转到
+            // 测速真结束（无 -2 测速中且 TCP 轮结束）才回弹。
+            try {
+              await _call('testDelay');
+            } catch (_) {}
+            final deadline = DateTime.now().add(const Duration(seconds: 40));
+            while (DateTime.now().isBefore(deadline)) {
+              await _refresh();
+              var testing =
+                  _snap.value.boolean('tcpTesting') ||
+                  _snap.value.boolean('proxyTesting');
+              if (!testing) {
+                for (final g in _snap.value.list('groups')) {
+                  for (final item
+                      in ((g as Map)['items'] as List? ?? const [])) {
+                    if (((item as Map)['delay'] as num?) == -2) {
+                      testing = true;
+                    }
+                  }
+                }
+              }
+              if (!testing) break;
+              await Future<void>.delayed(const Duration(milliseconds: 300));
+            }
+            await _refresh();
+          },
+        );
+      },
+    );
+  }
+}
+
+/// 代理模式：只给用户能懂的三选一。智能模式内部固定
+/// 国内直连/广告屏蔽/服务分流，用户不管理规则。
+class ModePage extends StatelessWidget {
+  const ModePage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('globalRoute')), elevation: 0),
+      body: ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (context, snap, _) {
+          final modes = [t('modeRule'), t('modeGlobal'), t('modeDirect')];
+          final subs = [
+            t('modeSmartSub'),
+            t('modeGlobalSub'),
+            t('modeDirectSub'),
+          ];
+          final cur = snap.integer('mode').clamp(0, 2);
+          return _page([
+            _card(context, [
+              Padding(
+                padding: const EdgeInsets.all(_s10),
+                child: SegmentedButton<int>(
+                  segments: [
+                    for (var i = 0; i < 3; i++)
+                      ButtonSegment(value: i, label: Text(modes[i])),
+                  ],
+                  selected: {cur},
+                  onSelectionChanged: (sel) async {
+                    await _call('setMode', {'value': sel.first});
+                    await _refresh();
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s10),
+                child: Text(
+                  subs[cur],
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ]),
+            _card(context, [
+              _row(
+                context,
+                icon: Icons.folder_outlined,
+                title: t('currentConfig'),
+                subtitle: snap.str('selectedConfigId').isEmpty
+                    ? t('noConfigFile')
+                    : snap.str('selectedConfigName'),
+              ),
+            ]),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+// ---- 配置页 ----
+
+class ConfigsPage extends StatefulWidget {
+  const ConfigsPage({super.key});
+  @override
+  State<ConfigsPage> createState() => _ConfigsPageState();
+}
+
+class _ConfigsPageState extends State<ConfigsPage> {
+  bool _edit = false;
+  final _selected = <String>{};
+  String _barSig = '';
+
+  @override
+  void dispose() {
+    if (_bottomBarOverride.value != null) {
+      Future.microtask(() => _bottomBarOverride.value = null);
+    }
+    super.dispose();
+  }
+
+  void _exitEdit() {
+    setState(() {
+      _edit = false;
+      _selected.clear();
+    });
+  }
+
+  /// 多选栏发布给 Shell 占导航栏位置（同一位置同一形态替换，
+  /// 不再浮一层叠罗汉）；退出多选置空恢复导航栏。
+  void _schedulePublish(List configs, Snap snap) {
+    final cs = Theme.of(context).colorScheme;
+    final sig = _edit
+        ? '${_selected.length}/${configs.length}/'
+              '${snap.integer('navStyle')}/${cs.primary.toARGB32()}'
+        : '';
+    if (sig == _barSig) return;
+    _barSig = sig;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _bottomBarOverride.value = _edit ? _multiBar(configs, snap) : null;
+    });
+  }
+
+  Widget _multiBar(List configs, Snap snap) {
+    final cs = Theme.of(context).colorScheme;
+    final floating = snap.integer('navStyle') == 0;
+    final allSelected =
+        configs.isNotEmpty && _selected.length >= configs.length;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: floating
+            ? const EdgeInsets.fromLTRB(_s16, _s6, _s16, _s10)
+            : EdgeInsets.zero,
+        child: Container(
+          height: floating ? 64 : 68,
+          decoration: BoxDecoration(
+            color: floating ? cs.surfaceContainerLowest : cs.surface,
+            borderRadius: floating ? BorderRadius.circular(32) : null,
+            border: floating
+                ? Border.all(color: cs.outlineVariant)
+                : Border(top: BorderSide(color: cs.outlineVariant)),
+          ),
+          child: Row(
+            children: [
+              const SizedBox(width: _s10),
+              TextButton(
+                onPressed: () => setState(() {
+                  if (allSelected) {
+                    _selected.clear();
+                  } else {
+                    _selected
+                      ..clear()
+                      ..addAll(configs.map((c) => (c as Map)['id'] as String));
+                  }
+                }),
+                child: Text(allSelected ? t('deselectAll') : t('selectAll')),
+              ),
+              Expanded(
+                child: Text(
+                  t('selectedN').replaceAll('%d', '${_selected.length}'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              TextButton(
+                onPressed: _selected.isEmpty
+                    ? null
+                    : () async {
+                        await _call('deleteConfigs', {
+                          'ids': _selected.toList(),
+                        });
+                        if (!mounted) return;
+                        _exitEdit();
+                        await _refresh();
+                      },
+                child: Text(
+                  t('delete'),
+                  style: TextStyle(
+                    color: _selected.isEmpty
+                        ? cs.onSurfaceVariant.withValues(alpha: 0.5)
+                        : cs.error,
+                  ),
+                ),
+              ),
+              const SizedBox(width: _s10),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 返回键先退出多选，不退出 app
+    return PopScope(
+      canPop: !_edit,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _edit) _exitEdit();
+      },
+      child: ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (context, snap, _) {
+          final configs = snap.list('configs');
+          if (_edit) {
+            // snapshot 重建后剔除已不存在的 id，多选状态不幽灵
+            final ids = configs.map((c) => (c as Map)['id']).toSet();
+            _selected.retainWhere(ids.contains);
+          }
+          _schedulePublish(configs, snap);
+          final w = MediaQuery.sizeOf(context).width;
+          final hPad = w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16);
+          final floating = snap.integer('navStyle') == 0;
+          // 导入卡置顶固定可见，配置列表在下独立滚动——配置越加
+          // 越多也不把导入入口顶出屏幕。多选态隐藏导入卡，
+          // 顶部右上「完成」退出（统一多选模板）。
+          return Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(hPad, _s10, hPad, 0),
+                child: _edit
+                    ? Row(
+                        children: [
+                          const Spacer(),
+                          TextButton(
+                            onPressed: _exitEdit,
+                            child: Text(t('done')),
+                          ),
+                        ],
+                      )
+                    : _card(context, [
+                        _row(
+                          context,
+                          icon: Icons.folder_open_outlined,
+                          title: t('importFile'),
+                          onTap: () => _importKind(context, 'pickFile'),
+                        ),
+                        _row(
+                          context,
+                          icon: Icons.content_paste,
+                          title: t('importClipboard'),
+                          onTap: () => _importKind(context, 'importClipboard'),
+                        ),
+                        _row(
+                          context,
+                          icon: Icons.link,
+                          title: t('importUrl'),
+                          onTap: () => _importUrl(context),
+                        ),
+                      ]),
+              ),
+              Expanded(
+                // 隐藏式下拉刷新：真更新全部订阅+列表原地刷新；
+                // 多选态禁用，不与长按多选/底栏滑动打架。
+                child: _edit
+                    ? _configList(context, snap, configs, hPad, floating)
+                    : RefreshIndicator(
+                        onRefresh: () async {
+                          try {
+                            final r = await _call('updateAllSubscriptions');
+                            await _refresh();
+                            if (context.mounted && r is String) {
+                              _toast(context, r);
+                            }
+                          } catch (e) {
+                            await _refresh();
+                            if (context.mounted) _toast(context, '$e');
+                          }
+                        },
+                        color: Theme.of(context).colorScheme.primary,
+                        backgroundColor: Theme.of(context).colorScheme.surface,
+                        displacement: 24,
+                        edgeOffset: 0,
+                        strokeWidth: 2.5,
+                        child: _configList(
+                          context,
+                          snap,
+                          configs,
+                          hPad,
+                          floating,
+                        ),
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _configList(
+    BuildContext context,
+    Snap snap,
+    List configs,
+    double hPad,
+    bool floating,
+  ) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(hPad, _s16, hPad, floating ? 104 : _s26 + 8),
+      children: [
+        // 分类分组卡：订阅组在上、本地组在下，空组不显；
+        // 多选跨组（全选=全部配置，计数跨组累计）
+        for (final group in [
+          (
+            t('subscription'),
+            [
+              for (final c in configs)
+                if ((c as Map)['isSub'] == true) c,
+            ],
+          ),
+          (
+            t('localConfig'),
+            [
+              for (final c in configs)
+                if ((c as Map)['isSub'] != true) c,
+            ],
+          ),
+        ])
+          if (group.$2.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: _s6, bottom: 8),
+              child: Text(
+                '${group.$1} · ${group.$2.length}',
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            _card(context, [
+              for (final c in group.$2) _configRow(context, snap, c),
+            ]),
+            const SizedBox(height: _s16),
+          ],
+        if (configs.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _s10),
+            child: Text(
+              t('noConfigFile'),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _configRow(BuildContext context, Snap snap, Map c) {
+    final id = c['id'] as String? ?? '';
+    final name = c['name'] as String? ?? '';
+    final isCurrent = id == snap.str('selectedConfigId');
+    final isSub0 = c['isSub'] == true;
+    final nodeCount0 = (c['nodeCount'] as num?)?.toInt() ?? 0;
+    final updatedMs0 = isSub0
+        ? ((c['lastUpdate'] as num?)?.toInt() ?? 0)
+        : ((c['updated'] as num?)?.toInt() ?? 0);
+    // 类型已由组标题标明，副标题只留节点数·时间·使用中，一行排完
+    final subInfoText = isSub0
+        ? _subInfoText(c['subInfo'] as String? ?? '')
+        : '';
+    final subtitle0 =
+        '${t('nodesN').replaceAll('%d', '$nodeCount0')}'
+        '${updatedMs0 > 0 ? ' · ${_fmtTimeShort(updatedMs0)}' : ''}'
+        '${isCurrent ? ' · ${t('inUse')}' : ''}'
+        '${subInfoText.isNotEmpty ? '\n$subInfoText' : ''}';
+    if (_edit) {
+      final picked = _selected.contains(id);
+      final cs = Theme.of(context).colorScheme;
+      return _row(
+        context,
+        // 裸勾圆直接替换图标块，不套粉方块双层容器；勾只表示
+        // 待删除选中，使用中靠副标题「使用中」+名称加粗区分
+        leading: SizedBox(
+          width: 32,
+          child: Icon(
+            picked ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 24,
+            color: picked ? cs.primary : cs.onSurfaceVariant,
+          ),
+        ),
+        title: name,
+        subtitle: subtitle0,
+        strong: isCurrent,
+        chevron: false,
+        onTap: () =>
+            setState(() => picked ? _selected.remove(id) : _selected.add(id)),
+      );
+    }
+    final isSub = isSub0;
+    final ratio = isSub
+        ? _parseSubInfo(c['subInfo'] as String? ?? '')?.ratio
+        : null;
+    final row = _row(
+      context,
+      icon: isSub ? Icons.cloud_download_outlined : Icons.description_outlined,
+      title: name,
+      strong: isCurrent,
+      subtitle: subtitle0,
+      selected: isCurrent,
+      chevron: false,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isCurrent)
+            Icon(Icons.check, color: Theme.of(context).colorScheme.primary),
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: t('editConfig'),
+            onPressed: () => Navigator.push(
+              context,
+              _route(
+                isSub
+                    ? SubscriptionEditPage(config: c)
+                    : ConfigEditorPage(config: c),
+              ),
+            ),
+          ),
+        ],
+      ),
+      onTap: () async {
+        await _call('selectConfig', {'id': id});
+        await _refresh();
+      },
+      onLongPress: () => setState(() {
+        _edit = true;
+        _selected.add(id);
+      }),
+    );
+    if (ratio == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(_s16 + 42, 0, _s16, 10),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 5,
+              backgroundColor: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHigh,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _importKind(BuildContext context, String method) async {
+    try {
+      final r = await _call(method);
+      await _refresh();
+      if (context.mounted && r is String && r != 'cancelled') {
+        _toast(context, r);
+      }
+    } catch (e) {
+      if (context.mounted) _toast(context, '$e');
+    }
+  }
+
+  Future<void> _importUrl(BuildContext context) async {
+    final url = await _urlDialog(context);
+    if (url == null || url.isEmpty || !context.mounted) return;
+    _toast(context, t('importing'));
+    try {
+      final r = await _call('importUrl', {'url': url});
+      await _refresh();
+      if (context.mounted && r is String) _toast(context, r);
+    } catch (e) {
+      if (context.mounted) _toast(context, '$e');
+    }
+  }
+}
+
+/// 配置行副标题用短时间：今天只显时分，今年显月-日 时分，
+/// 保证「类型 · N个节点 · 时间 · 使用中」一行完整不孤行。
+String _fmtTimeShort(int ms) {
+  if (ms <= 0) return '';
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  final now = DateTime.now();
+  String two(int v) => v.toString().padLeft(2, '0');
+  final hm = '${two(d.hour)}:${two(d.minute)}';
+  if (d.year == now.year && d.month == now.month && d.day == now.day) {
+    return hm;
+  }
+  if (d.year == now.year) return '${two(d.month)}-${two(d.day)} $hm';
+  return '${d.year}-${two(d.month)}-${two(d.day)}';
+}
+
+String _fmtTime(int ms) {
+  if (ms <= 0) return t('subNever');
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
+}
+
+class _SubInfo {
+  final int used;
+  final int total;
+  final int remain;
+  final int expire;
+  final int resetDays;
+  const _SubInfo(
+    this.used,
+    this.total,
+    this.remain,
+    this.expire,
+    this.resetDays,
+  );
+  double? get ratio =>
+      total > 0 ? (used / total).clamp(0.0, 1.0).toDouble() : null;
+}
+
+_SubInfo? _parseSubInfo(String info) {
+  if (info.isEmpty) return null;
+  final map = <String, int>{};
+  for (final part in info.split(';')) {
+    final kv = part.trim().split('=');
+    if (kv.length == 2) {
+      map[kv[0].trim()] = int.tryParse(kv[1].trim()) ?? 0;
+    }
+  }
+  if (map.isEmpty) return null;
+  final used = (map['upload'] ?? 0) + (map['download'] ?? 0);
+  var total = map['total'] ?? 0;
+  var remain = map['remain'] ?? -1;
+  if (remain < 0 && total > 0) remain = (total - used).clamp(0, total);
+  if (total == 0 && remain > 0 && used > 0) total = remain + used;
+  final expire = map['expire'] ?? 0;
+  final resetDays = map['resetDays'] ?? -1;
+  if (used == 0 && total == 0 && remain < 0 && expire == 0 && resetDays < 0) {
+    return null;
+  }
+  return _SubInfo(used, total, remain, expire, resetDays);
+}
+
+String _gb(int bytes) =>
+    '${(bytes / 1024 / 1024 / 1024).toStringAsFixed(1)} GB';
+
+String _subInfoText(String info) {
+  final si = _parseSubInfo(info);
+  if (si == null) return '';
+  final parts = <String>[];
+  if (si.remain >= 0) parts.add('${t('subRemain')} ${_gb(si.remain)}');
+  if (si.total > 0) {
+    parts.add('${t('subUsed')} ${_gb(si.used)} / ${_gb(si.total)}');
+  } else if (si.used > 0 && si.remain < 0) {
+    parts.add('${t('subUsed')} ${_gb(si.used)} · ${t('subUnlimited')}');
+  }
+  if (si.expire > 0) {
+    final d = DateTime.fromMillisecondsSinceEpoch(si.expire * 1000);
+    String two(int v) => v.toString().padLeft(2, '0');
+    final date = '${d.year}-${two(d.month)}-${two(d.day)}';
+    final days = d.difference(DateTime.now()).inDays;
+    parts.add(
+      days < 0
+          ? '${t('subExpire')} $date · ${t('subExpired')}'
+          : '${t('subExpire')} $date · ${t('subDaysLeft').replaceAll('%d', '$days')}',
+    );
+  }
+  if (si.resetDays >= 0) {
+    parts.add(t('subResetDays').replaceAll('%d', '${si.resetDays}'));
+  }
+  return parts.join(' · ');
+}
+
+/// 订阅编辑：名称/URL/自动更新/间隔/信任，立即更新，编辑内容。
+class SubscriptionEditPage extends StatefulWidget {
+  final Map config;
+  const SubscriptionEditPage({super.key, required this.config});
+  @override
+  State<SubscriptionEditPage> createState() => _SubscriptionEditPageState();
+}
+
+class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
+  late final _name = TextEditingController(
+    text: widget.config['name'] as String? ?? '',
+  );
+  late final _url = TextEditingController(
+    text: widget.config['url'] as String? ?? '',
+  );
+  late final _interval = TextEditingController(
+    text: '${(widget.config['intervalMin'] as num?)?.toInt() ?? 1440}',
+  );
+  late bool _auto = widget.config['autoUpdate'] == true;
+  late final bool _trust = widget.config['trust'] == true;
+  late final bool _rawMode = widget.config['rawMode'] == true;
+  bool _busy = false;
+
+  Future<void> _save() async {
+    try {
+      await _call('saveSubscription', {
+        'id': widget.config['id'],
+        'name': _name.text.trim(),
+        'url': _url.text.trim(),
+        'autoUpdate': _auto,
+        'intervalMin': int.tryParse(_interval.text.trim()) ?? 1440,
+        'trust': _trust,
+        'rawMode': _rawMode,
+      });
+      await _refresh();
+      if (mounted) _toast(context, t('saved'));
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.config;
+    final info = _subInfoText(c['subInfo'] as String? ?? '');
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t('subscription')),
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.check),
+            tooltip: t('save'),
+            onPressed: _save,
+          ),
+        ],
+      ),
+      body: _page([
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(_s16),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _name,
+                  decoration: InputDecoration(labelText: t('subName')),
+                ),
+                const SizedBox(height: _s16),
+                TextField(
+                  controller: _url,
+                  keyboardType: TextInputType.url,
+                  decoration: InputDecoration(labelText: t('subUrl')),
+                ),
+                const SizedBox(height: _s16),
+                TextField(
+                  controller: _interval,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: t('subInterval')),
+                ),
+              ],
+            ),
+          ),
+        ),
+        _card(context, [
+          _switchRow(
+            context,
+            icon: Icons.autorenew,
+            title: t('subAuto'),
+            value: _auto,
+            onChanged: (v) => setState(() => _auto = v),
+          ),
+          _row(
+            context,
+            icon: Icons.schedule_outlined,
+            title: t('subLastUpdate'),
+            value: _fmtTime((c['lastUpdate'] as num?)?.toInt() ?? 0),
+          ),
+          _row(
+            context,
+            icon: Icons.data_usage_outlined,
+            title: t('subSize'),
+            value: _bytes((c['size'] as num?)?.toInt() ?? 0),
+          ),
+          if (info.isNotEmpty)
+            _row(
+              context,
+              icon: Icons.pie_chart_outline,
+              title: t('subscription'),
+              subtitle: info,
+            ),
+          if (_parseSubInfo(c['subInfo'] as String? ?? '')?.ratio != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(_s16 + 42, 2, _s16, 10),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: _parseSubInfo(c['subInfo'] as String? ?? '')!.ratio,
+                  minHeight: 5,
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHigh,
+                ),
+              ),
+            ),
+          _row(
+            context,
+            icon: Icons.refresh,
+            title: t('subUpdateNow'),
+            onTap: _busy
+                ? null
+                : () async {
+                    setState(() => _busy = true);
+                    try {
+                      await _save();
+                      final r = await _call('updateSubscription', {
+                        'id': c['id'],
+                      });
+                      await _refresh();
+                      if (context.mounted && r is String) _toast(context, r);
+                    } catch (e) {
+                      if (context.mounted) _toast(context, '$e');
+                    } finally {
+                      if (mounted) setState(() => _busy = false);
+                    }
+                  },
+          ),
+          _row(
+            context,
+            icon: Icons.edit_outlined,
+            title: t('editContent'),
+            chevron: true,
+            subtitle: t('subEditWarn'),
+            onTap: () =>
+                Navigator.push(context, _route(ConfigEditorPage(config: c))),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// JSON 配置编辑器：等宽、查找、格式化、保存前 libbox 校验。
+class ConfigEditorPage extends StatefulWidget {
+  final Map config;
+  const ConfigEditorPage({super.key, required this.config});
+  @override
+  State<ConfigEditorPage> createState() => _ConfigEditorPageState();
+}
+
+class _ConfigEditorPageState extends State<ConfigEditorPage> {
+  final _text = TextEditingController();
+  final _find = TextEditingController();
+  final _name = TextEditingController();
+  bool _loaded = false;
+  bool _busy = false;
+  String _error = '';
+  late bool _rawMode = widget.config['rawMode'] == true;
+
+  @override
+  void initState() {
+    super.initState();
+    _name.text = widget.config['name'] as String? ?? '';
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _call('getConfigContent', {'id': widget.config['id']});
+      if (mounted) {
+        setState(() {
+          _text.text = r as String? ?? '';
+          _loaded = true;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  void _format() {
+    try {
+      final decoded = jsonDecode(_text.text);
+      setState(() {
+        _text.text = const JsonEncoder.withIndent('  ').convert(decoded);
+        _error = '';
+      });
+    } catch (e) {
+      setState(() => _error = '$e');
+    }
+  }
+
+  void _findNext() {
+    final q = _find.text;
+    if (q.isEmpty) return;
+    final start = _text.selection.end.clamp(0, _text.text.length);
+    var idx = _text.text.indexOf(q, start);
+    if (idx < 0) idx = _text.text.indexOf(q);
+    if (idx >= 0) {
+      _text.selection = TextSelection(
+        baseOffset: idx,
+        extentOffset: idx + q.length,
+      );
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _busy = true;
+      _error = '';
+    });
+    try {
+      if (_name.text.trim().isNotEmpty &&
+          _name.text.trim() != widget.config['name']) {
+        await _call('renameConfig', {
+          'id': widget.config['id'],
+          'name': _name.text.trim(),
+        });
+      }
+      final r = await _call('saveConfigContent', {
+        'id': widget.config['id'],
+        'content': _text.text,
+      });
+      await _refresh();
+      if (mounted) {
+        _toast(context, r is String ? r : t('saved'));
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isSub = widget.config['isSub'] == true;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t('editConfig')),
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.format_align_left),
+            tooltip: t('formatJson'),
+            onPressed: _loaded ? _format : null,
+          ),
+          IconButton(
+            icon: const Icon(Icons.check),
+            tooltip: t('save'),
+            onPressed: _loaded && !_busy ? _save : null,
+          ),
+        ],
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(_s16),
+        child: Column(
+          children: [
+            TextField(
+              controller: _name,
+              decoration: InputDecoration(
+                labelText: t('subName'),
+                prefixIcon: const Icon(Icons.drive_file_rename_outline),
+              ),
+            ),
+            const SizedBox(height: _s10),
+            // 每一个配置默认托管生成，本地 JSON 也一样：
+            // 节点照取、规则我们生成；原样只作手动选项。
+            SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(value: false, label: Text(t('managedMode'))),
+                ButtonSegment(value: true, label: Text(t('rawMode'))),
+              ],
+              selected: {_rawMode},
+              onSelectionChanged: (v) async {
+                setState(() => _rawMode = v.first);
+                try {
+                  await _call('setConfigMode', {
+                    'id': widget.config['id'],
+                    'rawMode': v.first,
+                  });
+                  await _refresh();
+                } catch (e) {
+                  if (context.mounted) _toast(context, '$e');
+                }
+              },
+            ),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _rawMode ? t('rawModeSub') : t('managedModeSub'),
+                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+              ),
+            ),
+            const SizedBox(height: _s10),
+            TextField(
+              controller: _find,
+              decoration: InputDecoration(
+                hintText: t('find'),
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  onPressed: _findNext,
+                ),
+              ),
+              onSubmitted: (_) => _findNext(),
+            ),
+            if (isSub) ...[
+              const SizedBox(height: _s10),
+              Row(
+                children: [
+                  Icon(Icons.info_outline, size: 18, color: cs.primary),
+                  const SizedBox(width: _s6),
+                  Expanded(child: Text(t('subEditWarn'))),
+                ],
+              ),
+            ],
+            if (_error.isNotEmpty) ...[
+              const SizedBox(height: _s10),
+              Text(_error, style: TextStyle(color: cs.error)),
+            ],
+            const SizedBox(height: _s10),
+            Expanded(
+              child: _loaded
+                  ? TextField(
+                      controller: _text,
+                      maxLines: null,
+                      expands: true,
+                      keyboardType: TextInputType.multiline,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                      decoration: const InputDecoration(
+                        alignLabelWithHint: true,
+                      ),
+                    )
+                  : const Center(child: CircularProgressIndicator()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---- 设置页（数据并入设置） ----
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Snap>(
+      valueListenable: _snap,
+      builder: (context, snap, _) {
+        var tcp = 0, udp = 0;
+        for (final c in snap.list('connections')) {
+          final net = ((c as Map)['network'] as String? ?? '').toLowerCase();
+          if (net == 'udp') {
+            udp++;
+          } else if (net == 'tcp') {
+            tcp++;
+          }
+        }
+        final cs = Theme.of(context).colorScheme;
+        Widget rateCol(String label, int bps) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _rate(bps),
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+        return _page([
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(_s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      rateCol('↓ ${t('download')}', snap.integer('downlink')),
+                      const SizedBox(width: _s16),
+                      rateCol('↑ ${t('upload')}', snap.integer('uplink')),
+                    ],
+                  ),
+                  const SizedBox(height: _s16),
+                  Divider(color: cs.outlineVariant),
+                  const SizedBox(height: _s10),
+                  Row(
+                    children: [
+                      for (final txt in [
+                        '${t('sessionTraffic')} ↓ ${_bytes(snap.integer('downlinkTotal'))}',
+                        '↑ ${_bytes(snap.integer('uplinkTotal'))}',
+                      ])
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              txt,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${t('activeShort')} ${snap.integer('connectionsIn')} · TCP $tcp · UDP $udp',
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _card(context, [
+            _row(
+              context,
+              icon: Icons.swap_horiz,
+              title: t('activity'),
+              chevron: true,
+              value: '${snap.integer('connectionsIn')} ${t('connections')}',
+              onTap: () =>
+                  Navigator.push(context, _route(const ActivityPage())),
+            ),
+            _row(
+              context,
+              icon: Icons.explore_outlined,
+              title: t('globalRoute'),
+              chevron: true,
+              value: [
+                t('modeRule'),
+                t('modeGlobal'),
+                t('modeDirect'),
+              ][snap.integer('mode').clamp(0, 2)],
+              onTap: () => Navigator.push(context, _route(const ModePage())),
+            ),
+            _row(
+              context,
+              icon: Icons.article_outlined,
+              title: t('diagnosticLog'),
+              chevron: true,
+              onTap: () => Navigator.push(context, _route(const LogsPage())),
+            ),
+            _row(
+              context,
+              icon: Icons.bug_report_outlined,
+              title: t('crashLog'),
+              chevron: true,
+              subtitle: snap.boolean('crashUnread') ? t('crashUnread') : null,
+              onTap: () =>
+                  Navigator.push(context, _route(const CrashLogPage())),
+            ),
+            _row(
+              context,
+              icon: Icons.memory,
+              title: t('memoryInfo'),
+              value: snap.integer('memory') > 0
+                  ? '${_bytes(snap.integer('memory'))} · ${t('goroutines')} ${snap.integer('goroutines')}'
+                  : '—',
+            ),
+          ]),
+          _card(context, [
+            _row(
+              context,
+              icon: Icons.verified_user_outlined,
+              title: t('insecureTls'),
+              subtitle: t('insecureTlsSub'),
+              trailing: _switch(
+                value: snap.boolean('insecureTls'),
+                onChanged: (v) async {
+                  try {
+                    await _call('setInsecureTls', {'value': v});
+                    await _refresh();
+                  } catch (e) {
+                    if (context.mounted) _toast(context, '$e');
+                  }
+                },
+              ),
+            ),
+            _row(
+              context,
+              icon: Icons.apps_outlined,
+              title: t('perAppBypass'),
+              chevron: true,
+              value: '${snap.list('bypassApps').length}',
+              onTap: () => Navigator.push(context, _route(const PerAppPage())),
+            ),
+            _row(
+              context,
+              icon: Icons.cloud_sync_outlined,
+              title: t('nodeSub'),
+              chevron: true,
+              onTap: () => Navigator.push(context, _route(const NodeSubPage())),
+            ),
+          ]),
+          _card(context, [
+            _row(
+              context,
+              icon: Icons.hub_outlined,
+              title: t('tunSettings'),
+              subtitle: t('tunSub'),
+              chevron: true,
+              value: snap.str('tunStack').isEmpty
+                  ? 'gvisor'
+                  : snap.str('tunStack'),
+              onTap: () => Navigator.push(context, _route(const TunPage())),
+            ),
+          ]),
+          _card(context, [
+            _row(
+              context,
+              icon: Icons.palette_outlined,
+              title: t('appearance'),
+              chevron: true,
+              onTap: () =>
+                  Navigator.push(context, _route(const AppearancePage())),
+            ),
+            _row(
+              context,
+              icon: Icons.lock_outline,
+              title: t('permissions'),
+              chevron: true,
+              value:
+                  '${snap.list('permissions').where((e) => (e as Map)['granted'] == true).length}/${snap.list('permissions').length}',
+              onTap: () =>
+                  Navigator.push(context, _route(const PermissionsPage())),
+            ),
+            _row(
+              context,
+              leading: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: cs.outlineVariant),
+                ),
+                child: Center(
+                  child: _CatIcon(
+                    size: 26,
+                    color: cs.primary,
+                    pawFill: Colors.white,
+                  ),
+                ),
+              ),
+              title: t('about'),
+              chevron: true,
+              value: snap.str('versionName'),
+              onTap: () => Navigator.push(context, _route(const AboutPage())),
+            ),
+          ]),
+          _card(context, [
+            _row(
+              context,
+              icon: Icons.restart_alt,
+              title: t('resetDefaults'),
+              subtitle: t('resetDefaultsSub'),
+              onTap: () => _resetDefaults(context),
+            ),
+          ]),
+        ]);
+      },
+    );
+  }
+}
+
+Widget _appFallback(ColorScheme cs) => Container(
+  width: 40,
+  height: 40,
+  color: cs.primaryContainer.withValues(alpha: 0.55),
+  child: Icon(Icons.apps, size: 22, color: cs.primary),
+);
+
+class ActivityPage extends StatelessWidget {
+  const ActivityPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('activity')), elevation: 0),
+      body: ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (context, snap, _) {
+          final conns = snap.list('connections');
+          if (conns.isEmpty) {
+            return Center(child: Text(t('noActivity')));
+          }
+          return _page([
+            _card(context, [
+              for (final raw in conns)
+                Builder(
+                  builder: (context) {
+                    final c = raw as Map;
+                    final dest = c['destination'] as String? ?? '';
+                    final appName = c['appName'] as String? ?? '';
+                    final appIcon = c['appIcon'] as String? ?? '';
+                    final outbound = c['outbound'] as String? ?? '';
+                    final rule = c['rule'] as String? ?? '';
+                    final cs = Theme.of(context).colorScheme;
+                    return _row(
+                      context,
+                      singleLine: true,
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: appIcon.isNotEmpty
+                            ? Image.memory(
+                                base64Decode(appIcon),
+                                width: 40,
+                                height: 40,
+                                fit: BoxFit.cover,
+                                gaplessPlayback: true,
+                                errorBuilder: (_, _, _) => _appFallback(cs),
+                              )
+                            : _appFallback(cs),
+                      ),
+                      title: dest,
+                      subtitle: [
+                        appName,
+                        outbound,
+                        rule,
+                      ].where((s) => s.isNotEmpty).join(' · '),
+                      value:
+                          '↓${_bytes((c['downlinkTotal'] as num?) ?? 0)} ↑${_bytes((c['uplinkTotal'] as num?) ?? 0)}',
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: Text(
+                            appName.isNotEmpty ? appName : dest,
+                            maxLines: 2,
+                          ),
+                          content: SelectableText(
+                            [
+                              dest,
+                              if ((c['appPackage'] as String? ?? '').isNotEmpty)
+                                c['appPackage'] as String,
+                              if (outbound.isNotEmpty) outbound,
+                              if (rule.isNotEmpty) rule,
+                              '↓${_bytes((c['downlinkTotal'] as num?) ?? 0)} ↑${_bytes((c['uplinkTotal'] as num?) ?? 0)}',
+                            ].join('\n'),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: Text(t('close')),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ]),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+/// 一键恢复默认：确认弹窗列清范围与保留项，真执行热重载。
+Future<void> _resetDefaults(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(t('resetConfirmTitle')),
+      content: Text(t('resetConfirmBody')),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(t('cancel')),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(t('resetDefaults')),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  try {
+    await _call('resetDefaults');
+    await _refresh();
+    if (context.mounted) _toast(context, t('resetDone'));
+  } catch (e) {
+    if (context.mounted) _toast(context, '$e');
+  }
+}
+
+class LogsPage extends StatefulWidget {
+  const LogsPage({super.key});
+  @override
+  State<LogsPage> createState() => _LogsPageState();
+}
+
+class _LogsPageState extends State<LogsPage> {
+  String _logs = '';
+  Timer? _timer;
+
+  Future<void> _load() async {
+    try {
+      final r = await _call('getLogs');
+      if (mounted && r is String && r != _logs) setState(() => _logs = r);
+    } catch (_) {}
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('diagnosticLog')), elevation: 0),
+      body: _page([
+        _card(context, [
+          _row(
+            context,
+            icon: Icons.content_copy,
+            title: t('copy'),
+            onTap: () async {
+              await _call('copyLogs');
+              if (context.mounted) _toast(context, t('copied'));
+            },
+          ),
+          _row(
+            context,
+            icon: Icons.delete_outline,
+            title: t('clear'),
+            onTap: () async {
+              await _call('clearLogs');
+              if (mounted) setState(() => _logs = '');
+            },
+          ),
+        ]),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(_s16),
+            child: SelectableText(
+              _logs,
+              style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class CrashLogPage extends StatefulWidget {
+  const CrashLogPage({super.key});
+  @override
+  State<CrashLogPage> createState() => _CrashLogPageState();
+}
+
+class _CrashLogPageState extends State<CrashLogPage> {
+  String _logs = '';
+
+  Future<void> _load() async {
+    try {
+      final r = await _call('getCrashLog');
+      if (mounted && r is String) setState(() => _logs = r);
+    } catch (_) {}
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t('crashLog')),
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.content_copy),
+            tooltip: t('copy'),
+            onPressed: () async {
+              await _call('copyCrashLog');
+              if (context.mounted) _toast(context, t('copied'));
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: t('clear'),
+            onPressed: () async {
+              await _call('clearCrashLog');
+              if (mounted) setState(() => _logs = '');
+            },
+          ),
+        ],
+      ),
+      body: _page([
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            t('crashFullNote'),
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(_s16),
+            child: SelectableText(
+              _logs.trim().isEmpty ? t('noCrash') : _logs,
+              style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// 色盘保存：有符号 32 位传参（无符号 ARGB 会变 Long 导致原生
+/// ClassCast），异常界面提示+写日志，绝不闪退。
+Future<void> _saveColor(BuildContext context, Color c) async {
+  try {
+    await _call('setCustomColor', {'value': c.toARGB32().toSigned(32)});
+    await _refresh();
+  } catch (e) {
+    _reportError(e, null);
+    if (context.mounted) _toast(context, '$e');
+  }
+}
+
+Future<void> _prefBool(BuildContext context, String key, bool value) async {
+  try {
+    await _call('setPrefBool', {'key': key, 'value': value});
+    await _refresh();
+  } catch (e) {
+    _reportError(e, null);
+    if (context.mounted) _toast(context, '$e');
+  }
+}
+
+Widget _switchRow(
+  BuildContext context, {
+  required IconData icon,
+  required String title,
+  String? subtitle,
+  required bool value,
+  required ValueChanged<bool>? onChanged,
+}) => _row(
+  context,
+  icon: icon,
+  title: title,
+  subtitle: subtitle,
+  trailing: _switch(value: value, onChanged: onChanged),
+);
+
+/// 外观套件整套（照 Lumen/Keyo）：预览卡、动态色彩、四象限预设+
+/// 彩虹自定义、图标色档、主题三卡、字体/动画、菜单栏样式与显示。
+class AppearancePage extends StatelessWidget {
+  const AppearancePage({super.key});
+
+  Widget _section(BuildContext context, String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(_s6, _s6, _s6, _s10),
+    child: Text(
+      title,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+
+  Widget _presetTile(
+    BuildContext context,
+    Snap snap,
+    Color seed,
+    bool selected,
+    VoidCallback onTap,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: selected
+              ? Border.all(width: 3, color: cs.primary)
+              : Border.all(color: cs.outlineVariant),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(13),
+          child: CustomPaint(painter: _QuadrantPainter(seed)),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('appearance')), elevation: 0),
+      body: ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (context, snap, _) {
+          final cs = Theme.of(context).colorScheme;
+          final presets = snap.list('presets');
+          final iconColors = snap.list('iconColors');
+          final iconIndex = snap.integer('iconIndex');
+          final iconColor = iconColors.isNotEmpty
+              ? Color(
+                  (iconColors[iconIndex.clamp(0, iconColors.length - 1)] as num)
+                          .toInt() &
+                      0xFFFFFFFF,
+                )
+              : cs.primary;
+          final navStyle = snap.integer('navStyle');
+          return _page([
+            // 实时预览卡
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(_s16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t('preview'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: _s10),
+                    Container(
+                      padding: const EdgeInsets.all(_s10),
+                      decoration: BoxDecoration(
+                        color: cs.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: cs.outlineVariant),
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 14,
+                                backgroundColor: Colors.white,
+                                child: _CatIcon(
+                                  size: 24,
+                                  color: iconColor,
+                                  pawFill: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: _s10),
+                              Expanded(
+                                child: Container(
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: cs.surfaceContainerHigh,
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: _s10),
+                              _switch(value: true, onChanged: (_) {}),
+                            ],
+                          ),
+                          const SizedBox(height: _s10),
+                          Container(
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: cs.primaryContainer,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                Icon(Icons.home, color: cs.onPrimaryContainer),
+                                Icon(
+                                  Icons.folder_outlined,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                                Icon(
+                                  Icons.settings_outlined,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            _card(context, [
+              _switchRow(
+                context,
+                icon: Icons.public,
+                title: t('dynamicColor'),
+                subtitle: t('dynamicSub'),
+                value: snap.boolean('dynamicColor'),
+                onChanged: (v) async {
+                  try {
+                    await _call('setDynamicColor', {'value': v});
+                    await _refresh();
+                  } catch (e) {
+                    if (context.mounted) _toast(context, '$e');
+                  }
+                },
+              ),
+            ]),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _section(context, t('language')),
+                _card(context, [
+                  for (final opt in const [
+                    (-1, ''),
+                    (0, '简体中文'),
+                    (1, 'English'),
+                    (2, '日本語'),
+                    (3, '한국어'),
+                  ])
+                    _row(
+                      context,
+                      icon: Icons.language_outlined,
+                      title: opt.$1 == -1 ? t('themeSystem') : opt.$2,
+                      selected:
+                          (snap.m['language'] is num
+                              ? (snap.m['language'] as num).toInt()
+                              : -1) ==
+                          opt.$1,
+                      trailing:
+                          (snap.m['language'] is num
+                                  ? (snap.m['language'] as num).toInt()
+                                  : -1) ==
+                              opt.$1
+                          ? Icon(Icons.check, color: cs.primary)
+                          : null,
+                      onTap: () async {
+                        try {
+                          await _call('setLanguage', {'value': opt.$1});
+                          await _refresh();
+                        } catch (e) {
+                          if (context.mounted) _toast(context, '$e');
+                        }
+                      },
+                    ),
+                ]),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _section(context, t('palette')),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(_s16),
+                    child: GridView.count(
+                      crossAxisCount: 6,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      children: [
+                        for (final p in presets)
+                          _presetTile(
+                            context,
+                            snap,
+                            Color((p as num).toInt() & 0xFFFFFFFF),
+                            !snap.boolean('dynamicColor') &&
+                                snap.integer('customColor') == p.toInt(),
+                            () => _saveColor(
+                              context,
+                              Color(p.toInt() & 0xFFFFFFFF),
+                            ),
+                          ),
+                        GestureDetector(
+                          onTap: () => Navigator.push(
+                            context,
+                            _route(const PalettePage()),
+                          ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: cs.outlineVariant),
+                              gradient: const SweepGradient(
+                                colors: [
+                                  Colors.red,
+                                  Colors.orange,
+                                  Colors.yellow,
+                                  Colors.green,
+                                  Colors.blue,
+                                  Colors.purple,
+                                  Colors.red,
+                                ],
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.colorize,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _section(context, t('appIcon')),
+                _card(context, [
+                  _row(
+                    context,
+                    leading: CircleAvatar(
+                      radius: 20,
+                      backgroundColor: Colors.white,
+                      child: _CatIcon(
+                        size: 32,
+                        color: iconColor,
+                        pawFill: Colors.white,
+                      ),
+                    ),
+                    title: t('appIcon'),
+                    subtitle: snap.str('iconMode') == 'dynamic'
+                        ? t('iconFollowDynamic')
+                        : snap.str('iconMode') == 'manual'
+                        ? t('iconManual')
+                        : t('iconFollowCustom'),
+                  ),
+                  for (final mode in ['dynamic', 'custom', 'manual'])
+                    _row(
+                      context,
+                      icon: mode == 'dynamic'
+                          ? Icons.wallpaper_outlined
+                          : mode == 'custom'
+                          ? Icons.palette_outlined
+                          : Icons.touch_app_outlined,
+                      title: mode == 'dynamic'
+                          ? t('iconFollowDynamic')
+                          : mode == 'custom'
+                          ? t('iconFollowCustom')
+                          : t('iconManual'),
+                      selected: snap.str('iconMode') == mode,
+                      trailing: snap.str('iconMode') == mode
+                          ? Icon(Icons.check, color: cs.primary)
+                          : null,
+                      onTap: () async {
+                        try {
+                          await _call('setIconMode', {'value': mode});
+                          await _refresh();
+                        } catch (e) {
+                          if (context.mounted) _toast(context, '$e');
+                        }
+                      },
+                    ),
+                ]),
+                const SizedBox(height: _s10),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(_s16),
+                    child: GridView.count(
+                      crossAxisCount: 6,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      children: [
+                        for (var i = 0; i < iconColors.length; i++)
+                          Center(
+                            child: GestureDetector(
+                              onTap: () async {
+                                try {
+                                  await _call('setIconIndex', {'value': i});
+                                  await _refresh();
+                                } catch (e) {
+                                  if (context.mounted) _toast(context, '$e');
+                                }
+                              },
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Color(
+                                    (iconColors[i] as num).toInt() & 0xFFFFFFFF,
+                                  ),
+                                  border: i == iconIndex
+                                      ? Border.all(
+                                          width: 3,
+                                          color: cs.onSurface,
+                                        )
+                                      : null,
+                                ),
+                                child: i == iconIndex
+                                    ? const Icon(
+                                        Icons.check,
+                                        size: 20,
+                                        color: Colors.white,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _section(context, t('theme')),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < 3; i++) ...[
+                        if (i > 0) const SizedBox(width: _s10),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () async {
+                              await _call('setTheme', {'value': i});
+                              await _refresh();
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: _s16,
+                              ),
+                              decoration: BoxDecoration(
+                                color: snap.integer('theme') == i
+                                    ? cs.primaryContainer
+                                    : cs.surfaceContainerLowest,
+                                borderRadius: BorderRadius.circular(_radius),
+                                border: Border.all(
+                                  color: snap.integer('theme') == i
+                                      ? cs.primary
+                                      : cs.outlineVariant,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    [
+                                      Icons.brightness_auto_outlined,
+                                      Icons.light_mode_outlined,
+                                      Icons.dark_mode_outlined,
+                                    ][i],
+                                    color: snap.integer('theme') == i
+                                        ? cs.onPrimaryContainer
+                                        : cs.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(height: _s6),
+                                  Text(
+                                    [
+                                      t('themeSystem'),
+                                      t('themeLight'),
+                                      t('themeDark'),
+                                    ][i],
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: snap.integer('theme') == i
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    height: 20,
+                                    child: snap.integer('theme') == i
+                                        ? Icon(
+                                            Icons.check,
+                                            size: 18,
+                                            color: cs.onPrimaryContainer,
+                                          )
+                                        : null,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            _card(context, [
+              _switchRow(
+                context,
+                icon: Icons.text_fields,
+                title: t('followSystemFont'),
+                value: snap.boolOr('followSystemFont', true),
+                onChanged: (v) => _prefBool(context, 'follow_system_font', v),
+              ),
+              _switchRow(
+                context,
+                icon: Icons.animation_outlined,
+                title: t('animations'),
+                value: snap.boolOr('animations', true),
+                onChanged: (v) => _prefBool(context, 'animations', v),
+              ),
+            ]),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _section(context, t('navStyle')),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < 2; i++) ...[
+                        if (i > 0) const SizedBox(width: _s10),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () async {
+                              await _call('setNavStyle', {'value': i});
+                              await _refresh();
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(_s10),
+                              decoration: BoxDecoration(
+                                color: navStyle == i
+                                    ? cs.primaryContainer
+                                    : cs.surfaceContainerLowest,
+                                borderRadius: BorderRadius.circular(_radius),
+                                border: Border.all(
+                                  color: navStyle == i
+                                      ? cs.primary
+                                      : cs.outlineVariant,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Container(
+                                    height: 36,
+                                    margin: i == 0
+                                        ? const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                          )
+                                        : EdgeInsets.zero,
+                                    decoration: BoxDecoration(
+                                      color: cs.surface,
+                                      borderRadius: BorderRadius.circular(
+                                        i == 0 ? 18 : 8,
+                                      ),
+                                      border: Border.all(
+                                        color: cs.outlineVariant,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceAround,
+                                      children: [
+                                        Icon(
+                                          Icons.home,
+                                          size: 18,
+                                          color: cs.primary,
+                                        ),
+                                        Icon(
+                                          Icons.folder_outlined,
+                                          size: 18,
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                        Icon(
+                                          Icons.settings_outlined,
+                                          size: 18,
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: _s6),
+                                  Text(
+                                    i == 0 ? t('navFloating') : t('navBottom'),
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: navStyle == i
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            _card(context, [
+              _switchRow(
+                context,
+                icon: Icons.label_outline,
+                title: t('navShowText'),
+                value: snap.boolOr('navShowText', true),
+                onChanged: (v) => _prefBool(context, 'nav_show_text', v),
+              ),
+              _switchRow(
+                context,
+                icon: Icons.open_in_full,
+                title: t('navExpand'),
+                value: snap.boolOr('navExpand', true),
+                onChanged: (v) => _prefBool(context, 'nav_expand', v),
+              ),
+            ]),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _section(context, t('navShowItems')),
+                _card(context, [
+                  _switchRow(
+                    context,
+                    icon: Icons.home_outlined,
+                    title: t('home'),
+                    value: snap.boolOr('navShowHome', true),
+                    onChanged: (v) => _prefBool(context, 'nav_show_home', v),
+                  ),
+                  _switchRow(
+                    context,
+                    icon: Icons.folder_outlined,
+                    title: t('configs'),
+                    value: snap.boolOr('navShowConfigs', true),
+                    onChanged: (v) => _prefBool(context, 'nav_show_configs', v),
+                  ),
+                  _switchRow(
+                    context,
+                    icon: Icons.settings_outlined,
+                    title: t('settings'),
+                    value: true,
+                    onChanged: null,
+                  ),
+                ]),
+              ],
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+/// Prowl 信号猫图标：按 Jamie 定稿主图标比例描摹（主体占画布约
+/// 85% 宽、四周留白，三道信号弧）。线条色跟随图标色/强调色，
+/// 信号弧保留绿，与桌面图标同几何。
+class _CatIcon extends StatelessWidget {
+  final double size;
+  final Color color;
+  final Color pawFill;
+  const _CatIcon({
+    required this.size,
+    required this.color,
+    this.pawFill = Colors.transparent,
+  });
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size(size, size), painter: _CatPainter(color, pawFill));
+}
+
+class _CatPainter extends CustomPainter {
+  final Color color;
+  final Color pawFill;
+  const _CatPainter(this.color, this.pawFill);
+  static const _signal = Color(0xFF0DBD8B);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 100;
+    Paint stroke(Color c, double w) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      // 小尺寸保线宽可辨，大尺寸严格按定稿比例
+      ..strokeWidth = math.max(w * k, w * 0.42)
+      ..color = c;
+    canvas.drawPath(
+      Path()
+        ..moveTo(22.1 * k, 49.6 * k)
+        ..cubicTo(22.7 * k, 44.5 * k, 24 * k, 41.8 * k, 23.2 * k, 37 * k)
+        ..cubicTo(22.2 * k, 30 * k, 23 * k, 21.6 * k, 26.2 * k, 18.9 * k)
+        ..cubicTo(28 * k, 17.4 * k, 31 * k, 19 * k, 34 * k, 21.6 * k)
+        ..cubicTo(37 * k, 24 * k, 39.5 * k, 26.5 * k, 41 * k, 28.3 * k)
+        ..cubicTo(46 * k, 26.7 * k, 54 * k, 26.7 * k, 59 * k, 28.3 * k)
+        ..cubicTo(60.5 * k, 26.5 * k, 63 * k, 24 * k, 66 * k, 21.6 * k)
+        ..cubicTo(69 * k, 19 * k, 72 * k, 17.4 * k, 73.8 * k, 18.9 * k)
+        ..cubicTo(77 * k, 21.6 * k, 77.8 * k, 30 * k, 76.8 * k, 37 * k)
+        ..cubicTo(76 * k, 41.8 * k, 77.3 * k, 44.5 * k, 77.9 * k, 49.6 * k),
+      stroke(color, 1.42),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(23.8 * k, 59 * k)
+        ..cubicTo(25 * k, 65 * k, 29 * k, 70 * k, 34.5 * k, 72.2 * k)
+        ..cubicTo(41 * k, 75.3 * k, 59 * k, 75.3 * k, 65.5 * k, 72.2 * k)
+        ..cubicTo(71 * k, 69.6 * k, 75 * k, 65 * k, 76.2 * k, 59 * k),
+      stroke(color, 1.42),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(29 * k, 24 * k)
+        ..quadraticBezierTo(33.5 * k, 27.5 * k, 35.5 * k, 31.8 * k)
+        ..quadraticBezierTo(32 * k, 35 * k, 28.8 * k, 38.5 * k),
+      stroke(color, 1.28),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(71 * k, 24 * k)
+        ..quadraticBezierTo(66.5 * k, 27.5 * k, 64.5 * k, 31.8 * k)
+        ..quadraticBezierTo(68 * k, 35 * k, 71.2 * k, 38.5 * k),
+      stroke(color, 1.28),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(17.8 * k, 51 * k)
+        ..quadraticBezierTo(14.6 * k, 57.2 * k, 17.8 * k, 63.5 * k),
+      stroke(_signal, 1.42),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(82.2 * k, 51 * k)
+        ..quadraticBezierTo(85.4 * k, 57.2 * k, 82.2 * k, 63.5 * k),
+      stroke(_signal, 1.55),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(14.7 * k, 48.5 * k)
+        ..quadraticBezierTo(9.7 * k, 57.2 * k, 14.7 * k, 65.8 * k),
+      stroke(_signal, 1.42),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(85.3 * k, 48.5 * k)
+        ..quadraticBezierTo(90.3 * k, 57.2 * k, 85.3 * k, 65.8 * k),
+      stroke(_signal, 1.55),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(11 * k, 46.2 * k)
+        ..quadraticBezierTo(5.4 * k, 57.2 * k, 11.5 * k, 68.1 * k),
+      stroke(_signal, 1.42),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(89 * k, 46.2 * k)
+        ..quadraticBezierTo(94.6 * k, 57.2 * k, 88.5 * k, 68.1 * k),
+      stroke(_signal, 1.55),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(32.3 * k, 53.8 * k)
+        ..lineTo(19.5 * k, 51.8 * k),
+      stroke(_signal, 1.36),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(67.7 * k, 53.8 * k)
+        ..lineTo(80.5 * k, 51.8 * k),
+      stroke(_signal, 1.45),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(32.5 * k, 57.2 * k)
+        ..lineTo(19.6 * k, 57.2 * k),
+      stroke(_signal, 1.36),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(67.5 * k, 57.2 * k)
+        ..lineTo(80.4 * k, 57.2 * k),
+      stroke(_signal, 1.45),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(32.3 * k, 60.8 * k)
+        ..lineTo(20 * k, 63.8 * k),
+      stroke(_signal, 1.36),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(67.7 * k, 60.8 * k)
+        ..lineTo(80 * k, 63.8 * k),
+      stroke(_signal, 1.45),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(33.2 * k, 49.8 * k)
+        ..quadraticBezierTo(38 * k, 44.7 * k, 42.9 * k, 49.8 * k),
+      stroke(color, 1.42),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(66.8 * k, 49.8 * k)
+        ..quadraticBezierTo(62 * k, 44.7 * k, 57.1 * k, 49.8 * k),
+      stroke(color, 1.55),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(46.9 * k, 54.2 * k)
+        ..quadraticBezierTo(50 * k, 53.1 * k, 53.1 * k, 54.2 * k)
+        ..quadraticBezierTo(52.4 * k, 57.6 * k, 50 * k, 57.9 * k)
+        ..quadraticBezierTo(47.6 * k, 57.6 * k, 46.9 * k, 54.2 * k)
+        ..close(),
+      Paint()..color = color,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(50 * k, 57.9 * k)
+        ..cubicTo(50 * k, 60.6 * k, 48.4 * k, 61.9 * k, 45.7 * k, 61.7 * k)
+        ..cubicTo(43.9 * k, 61.6 * k, 42.7 * k, 60.7 * k, 42.3 * k, 59.2 * k),
+      stroke(color, 1.36),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(50 * k, 57.9 * k)
+        ..cubicTo(50 * k, 60.6 * k, 51.6 * k, 61.9 * k, 54.3 * k, 61.7 * k)
+        ..cubicTo(56.1 * k, 61.6 * k, 57.3 * k, 60.7 * k, 57.7 * k, 59.2 * k),
+      stroke(color, 1.45),
+    );
+    final pawPath = Path()
+      ..moveTo(28.8 * k, 79.5 * k)
+      ..cubicTo(27.9 * k, 75 * k, 30 * k, 71 * k, 34.5 * k, 70.6 * k)
+      ..cubicTo(40 * k, 70.2 * k, 44 * k, 73.5 * k, 44.3 * k, 77.5 * k)
+      ..cubicTo(44.4 * k, 79.5 * k, 44 * k, 81.5 * k, 42.4 * k, 82.2 * k)
+      ..quadraticBezierTo(40.4 * k, 82.3 * k, 39.2 * k, 80.7 * k)
+      ..quadraticBezierTo(38 * k, 82.3 * k, 36.4 * k, 82.2 * k)
+      ..quadraticBezierTo(35.4 * k, 82.1 * k, 34.8 * k, 80.7 * k)
+      ..quadraticBezierTo(34 * k, 82.2 * k, 32.2 * k, 82.2 * k)
+      ..cubicTo(30.2 * k, 82.2 * k, 29 * k, 81.2 * k, 28.8 * k, 79.5 * k)
+      ..close();
+    if (pawFill != Colors.transparent) {
+      canvas.drawPath(pawPath, Paint()..color = pawFill);
+    }
+    canvas.drawPath(pawPath, stroke(color, 1.42));
+    final pawPath2 = Path()
+      ..moveTo(71.2 * k, 79.5 * k)
+      ..cubicTo(72.1 * k, 75 * k, 70 * k, 71 * k, 65.5 * k, 70.6 * k)
+      ..cubicTo(60 * k, 70.2 * k, 56 * k, 73.5 * k, 55.7 * k, 77.5 * k)
+      ..cubicTo(55.6 * k, 79.5 * k, 56 * k, 81.5 * k, 57.6 * k, 82.2 * k)
+      ..quadraticBezierTo(59.6 * k, 82.3 * k, 60.8 * k, 80.7 * k)
+      ..quadraticBezierTo(62 * k, 82.3 * k, 63.6 * k, 82.2 * k)
+      ..quadraticBezierTo(64.6 * k, 82.1 * k, 65.2 * k, 80.7 * k)
+      ..quadraticBezierTo(66 * k, 82.2 * k, 67.8 * k, 82.2 * k)
+      ..cubicTo(69.8 * k, 82.2 * k, 71 * k, 81.2 * k, 71.2 * k, 79.5 * k)
+      ..close();
+    if (pawFill != Colors.transparent) {
+      canvas.drawPath(pawPath2, Paint()..color = pawFill);
+    }
+    canvas.drawPath(pawPath2, stroke(color, 1.55));
+    canvas.drawPath(
+      Path()
+        ..moveTo(34.8 * k, 78.4 * k)
+        ..lineTo(34.8 * k, 80.7 * k),
+      stroke(color, 1.22),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(65.2 * k, 78.4 * k)
+        ..lineTo(65.2 * k, 80.7 * k),
+      stroke(color, 1.3),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(39.2 * k, 78.4 * k)
+        ..lineTo(39.2 * k, 80.7 * k),
+      stroke(color, 1.22),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(60.8 * k, 78.4 * k)
+        ..lineTo(60.8 * k, 80.7 * k),
+      stroke(color, 1.3),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CatPainter old) =>
+      old.color != color || old.pawFill != pawFill;
+}
+
+class _QuadrantPainter extends CustomPainter {
+  final Color seed;
+  const _QuadrantPainter(this.seed);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width / 2;
+    final h = size.height / 2;
+    final colors = [
+      _tonal(seed, 0.55, 0.88),
+      seed,
+      _tonal(seed, 0.38, 0.90),
+      _tonal(seed, 0.55, 0.30),
+    ];
+    final rects = [
+      Rect.fromLTWH(0, 0, w, h),
+      Rect.fromLTWH(w, 0, w, h),
+      Rect.fromLTWH(0, h, w, h),
+      Rect.fromLTWH(w, h, w, h),
+    ];
+    for (var i = 0; i < 4; i++) {
+      canvas.drawRect(rects[i], Paint()..color = colors[i]);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_QuadrantPainter old) => old.seed != seed;
+}
+
+class PalettePage extends StatelessWidget {
+  const PalettePage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('palette')), elevation: 0),
+      body: ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (context, snap, _) {
+          final presets = snap.list('presets');
+          return _page([
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(_s26),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        for (final p in presets)
+                          Expanded(
+                            child: Center(
+                              child: GestureDetector(
+                                onTap: () => _saveColor(
+                                  context,
+                                  Color(p.toInt() & 0xFFFFFFFF),
+                                ),
+                                child: Container(
+                                  width: 46,
+                                  height: 46,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Color(p.toInt()),
+                                    border:
+                                        !snap.boolean('dynamicColor') &&
+                                            snap.integer('customColor') ==
+                                                p.toInt()
+                                        ? Border.all(
+                                            width: 3,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: _s26),
+                    _ColorWheel(
+                      color: Color(
+                        snap.integer('customColor') == 0
+                            ? 0xFF1B6EF3
+                            : snap.integer('customColor') & 0xFFFFFFFF,
+                      ),
+                      onChanged: (c) => _saveColor(context, c),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            _card(context, [
+              _row(
+                context,
+                icon: Icons.public,
+                title: t('dynamicColor'),
+                subtitle: t('dynamicSub'),
+                trailing: _switch(
+                  value: snap.boolean('dynamicColor'),
+                  onChanged: (v) async {
+                    try {
+                      await _call('setDynamicColor', {'value': v});
+                      await _refresh();
+                    } catch (e) {
+                      _reportError(e, null);
+                      if (context.mounted) _toast(context, '$e');
+                    }
+                  },
+                ),
+              ),
+            ]),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+/// 全色轮：色相环 + 饱和度半径，点拖选（无滑杆）。
+/// 拖动只本地预览，松手才保存一次——不逐帧刷桥接/重建主题。
+class _ColorWheel extends StatefulWidget {
+  final Color color;
+  final ValueChanged<Color> onChanged;
+  const _ColorWheel({required this.color, required this.onChanged});
+  @override
+  State<_ColorWheel> createState() => _ColorWheelState();
+}
+
+class _ColorWheelState extends State<_ColorWheel> {
+  Color? _preview;
+
+  Color _pickColor(Offset pos, double size) {
+    final center = Offset(size / 2, size / 2);
+    final d = pos - center;
+    final r = math.min(d.distance / (size / 2), 1.0);
+    var hue = math.atan2(d.dy, d.dx) * 180 / math.pi;
+    if (hue < 0) hue += 360;
+    return HSVColor.fromAHSV(1, hue, r, 0.9).toColor();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 300.0;
+    final color = _preview ?? widget.color;
+    final hsv = HSVColor.fromColor(color);
+    final angle = hsv.hue * math.pi / 180;
+    final knob = Offset(
+      size / 2 + math.cos(angle) * hsv.saturation * size / 2,
+      size / 2 + math.sin(angle) * hsv.saturation * size / 2,
+    );
+    void preview(Offset pos) {
+      try {
+        setState(() => _preview = _pickColor(pos, size));
+      } catch (e) {
+        _reportError(e, null);
+      }
+    }
+
+    void commit() {
+      final c = _preview;
+      if (c == null) return;
+      setState(() => _preview = null);
+      widget.onChanged(c);
+    }
+
+    return GestureDetector(
+      onTapDown: (e) => preview(e.localPosition),
+      onTapUp: (_) => commit(),
+      onTapCancel: () => setState(() => _preview = null),
+      onPanStart: (e) => preview(e.localPosition),
+      onPanUpdate: (e) => preview(e.localPosition),
+      onPanEnd: (_) => commit(),
+      onPanCancel: () => setState(() => _preview = null),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(
+          painter: _WheelPainter(knob: knob, knobColor: color),
+        ),
+      ),
+    );
+  }
+}
+
+class _WheelPainter extends CustomPainter {
+  final Offset knob;
+  final Color knobColor;
+  _WheelPainter({required this.knob, required this.knobColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+    const steps = 72;
+    for (var i = 0; i < steps; i++) {
+      final a0 = i / steps * 2 * math.pi;
+      final a1 = (i + 1) / steps * 2 * math.pi;
+      final hue = i / steps * 360;
+      final paint = Paint()
+        ..shader = RadialGradient(
+          colors: [
+            HSVColor.fromAHSV(1, hue, 0, 0.9).toColor(),
+            HSVColor.fromAHSV(1, hue, 1, 0.9).toColor(),
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: radius));
+      final path = Path()
+        ..moveTo(center.dx, center.dy)
+        ..arcTo(
+          Rect.fromCircle(center: center, radius: radius),
+          a0,
+          a1 - a0,
+          false,
+        )
+        ..close();
+      canvas.drawPath(path, paint);
+    }
+    canvas.drawCircle(
+      knob,
+      16,
+      Paint()
+        ..color = knobColor
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      knob,
+      16,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WheelPainter old) =>
+      old.knob != knob || old.knobColor != knobColor;
+}
+
+class PermissionsPage extends StatelessWidget {
+  const PermissionsPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('permissions')), elevation: 0),
+      body: ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (context, snap, _) => _page([
+          _card(context, [
+            for (final p in snap.list('permissions'))
+              _row(
+                context,
+                icon: Icons.lock_outline,
+                title: t((p as Map)['labelKey'] as String? ?? ''),
+                chevron: true,
+                value: p['granted'] == true ? t('allowed') : t('notAllowed'),
+                onTap: () async {
+                  try {
+                    final r = await _call('permClick', {
+                      'key': p['key'] as String,
+                    });
+                    if (r == 'allowed' && context.mounted) {
+                      _toast(context, t('allowed'));
+                    }
+                  } catch (e) {
+                    if (context.mounted) _toast(context, '$e');
+                  }
+                  await _refresh();
+                },
+              ),
+            _row(
+              context,
+              icon: Icons.restart_alt_outlined,
+              title: t('autoStartSettings'),
+              subtitle: t('keepAliveSub'),
+              chevron: true,
+              onTap: () async {
+                try {
+                  await _call('openAutoStartSettings');
+                } catch (e) {
+                  if (context.mounted) _toast(context, '$e');
+                }
+              },
+            ),
+            _row(
+              context,
+              icon: Icons.settings_outlined,
+              title: t('appPermSettings'),
+              chevron: true,
+              onTap: () async {
+                try {
+                  await _call('openAppSettings');
+                } catch (e) {
+                  if (context.mounted) _toast(context, '$e');
+                }
+              },
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// 分应用绕过：统一多选模板，保存后 VpnService 真绕过。
+
+class NodeSubPage extends StatelessWidget {
+  const NodeSubPage({super.key});
+
+  String _intervalLabel(int hours) => switch (hours) {
+    0 => t('off'),
+    6 => '每 6 小时',
+    12 => '每 12 小时',
+    24 => '每 1 天',
+    72 => '每 3 天',
+    _ => '$hours h',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Snap>(
+      valueListenable: _snap,
+      builder: (context, snap, _) => Scaffold(
+        appBar: AppBar(title: Text(t('nodeSub')), elevation: 0),
+        body: _page([
+          _card(context, [
+            _row(
+              context,
+              icon: Icons.cloud_sync_outlined,
+              title: t('autoUpdateSub'),
+              chevron: true,
+              value: _intervalLabel(snap.integer('subAutoHours')),
+              onTap: () async {
+                final v = await showModalBottomSheet<int>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (ctx) => SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s16),
+                      child: _card(ctx, [
+                        for (final h in const [0, 6, 12, 24, 72])
+                          _row(
+                            ctx,
+                            icon: Icons.schedule_outlined,
+                            title: _intervalLabel(h),
+                            selected: snap.integer('subAutoHours') == h,
+                            trailing: snap.integer('subAutoHours') == h
+                                ? Icon(
+                                    Icons.check,
+                                    color: Theme.of(ctx).colorScheme.primary,
+                                  )
+                                : null,
+                            onTap: () => Navigator.pop(ctx, h),
+                          ),
+                      ]),
+                    ),
+                  ),
+                );
+                if (v != null) {
+                  await _call('setSubAutoHours', {'value': v});
+                  await _refresh();
+                }
+              },
+            ),
+            _row(
+              context,
+              icon: Icons.sort_outlined,
+              title: t('sortByDelay'),
+              subtitle: t('sortByDelaySub'),
+              trailing: _switch(
+                value: snap.boolOr('sortByDelay', true),
+                onChanged: (v) async {
+                  await _call('setSortByDelay', {'value': v});
+                  await _refresh();
+                },
+              ),
+            ),
+            _row(
+              context,
+              icon: Icons.visibility_off_outlined,
+              title: t('hideTimeout'),
+              trailing: _switch(
+                value: snap.boolean('hideTimeout'),
+                onChanged: (v) async {
+                  await _call('setHideTimeout', {'value': v});
+                  await _refresh();
+                },
+              ),
+            ),
+            _row(
+              context,
+              icon: Icons.speed_outlined,
+              title: t('autoTest'),
+              trailing: _switch(
+                value: snap.boolOr('autoTest', true),
+                onChanged: (v) async {
+                  await _call('setAutoTest', {'value': v});
+                  await _refresh();
+                },
+              ),
+            ),
+            _row(
+              context,
+              icon: Icons.filter_alt_outlined,
+              title: t('dedupeUpdate'),
+              trailing: _switch(
+                value: snap.boolean('dedupeOnUpdate'),
+                onChanged: (v) async {
+                  await _call('setDedupeOnUpdate', {'value': v});
+                  await _refresh();
+                },
+              ),
+            ),
+          ]),
+          _card(context, [
+            _row(
+              context,
+              icon: Icons.power_settings_new,
+              title: t('bootAutoConnect'),
+              subtitle: t('bootAutoConnectSub'),
+              trailing: _switch(
+                value: snap.boolean('bootAutoConnect'),
+                onChanged: (v) async {
+                  await _call('setBootAutoConnect', {'value': v});
+                  await _refresh();
+                },
+              ),
+            ),
+            _row(
+              context,
+              icon: Icons.play_circle_outline,
+              title: t('launchAutoConnect'),
+              trailing: _switch(
+                value: snap.boolean('launchAutoConnect'),
+                onChanged: (v) async {
+                  await _call('setLaunchAutoConnect', {'value': v});
+                  await _refresh();
+                },
+              ),
+            ),
+          ]),
+          _card(context, [
+            _row(
+              context,
+              icon: Icons.link_outlined,
+              title: t('testUrl'),
+              subtitle: snap.str('testUrl'),
+              chevron: true,
+              onTap: () async {
+                final controller = TextEditingController(
+                  text: snap.str('testUrl'),
+                );
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(t('testUrl')),
+                    content: TextField(
+                      controller: controller,
+                      keyboardType: TextInputType.url,
+                      decoration: const InputDecoration(
+                        hintText: 'https://cp.cloudflare.com/generate_204',
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: Text(t('cancel')),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: Text(t('save')),
+                      ),
+                    ],
+                  ),
+                );
+                if (ok == true) {
+                  try {
+                    await _call('setTestUrl', {
+                      'value': controller.text.trim(),
+                    });
+                    await _refresh();
+                  } catch (e) {
+                    if (context.mounted) _toast(context, '$e');
+                  }
+                }
+              },
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+class PerAppPage extends StatefulWidget {
+  const PerAppPage({super.key});
+  @override
+  State<PerAppPage> createState() => _PerAppPageState();
+}
+
+class _PerAppPageState extends State<PerAppPage> {
+  List<dynamic> _apps = const [];
+  final _selected = <String>{};
+  String _query = '';
+  bool _loading = true;
+  int _mode = 2;
+  bool _showSystem = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected.addAll(_snap.value.list('bypassApps').map((e) => '$e'));
+    _mode = _snap.value.integer('proxyScopeMode');
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await _call('getInstalledApps');
+      if (mounted) {
+        setState(() {
+          _apps = r is List ? r : const [];
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        _toast(context, '$e');
+      }
+    }
+  }
+
+  /// 右上菜单：统一现代 sheet（图标+文字严格左对齐、开关状态
+  /// 右侧可见），不用默认 PopupMenu 复古大字菜单。
+  Future<void> _perAppMenu(List<dynamic> filtered) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s16),
+          child: StatefulBuilder(
+            builder: (ctx, setSheetState) => _card(ctx, [
+              _row(
+                ctx,
+                icon: Icons.apps_outlined,
+                title: t('showSystemApps'),
+                trailing: _switch(
+                  value: _showSystem,
+                  onChanged: (v) {
+                    setState(() => _showSystem = v);
+                    setSheetState(() {});
+                  },
+                ),
+                onTap: () {
+                  setState(() => _showSystem = !_showSystem);
+                  setSheetState(() {});
+                },
+              ),
+              _row(
+                ctx,
+                icon: Icons.swap_horiz,
+                title: t('invert'),
+                onTap: () {
+                  setState(() {
+                    for (final a in filtered) {
+                      final pkg = '${(a as Map)['package']}';
+                      _selected.contains(pkg)
+                          ? _selected.remove(pkg)
+                          : _selected.add(pkg);
+                    }
+                  });
+                  Navigator.pop(ctx);
+                },
+              ),
+              _row(
+                ctx,
+                icon: Icons.clear_all,
+                title: t('clear'),
+                onTap: () {
+                  setState(() => _selected.clear());
+                  Navigator.pop(ctx);
+                },
+              ),
+              _row(
+                ctx,
+                icon: Icons.content_copy_outlined,
+                title: t('copyList'),
+                onTap: () async {
+                  await Clipboard.setData(
+                    ClipboardData(
+                      text: (_selected.toList()..sort()).join('\n'),
+                    ),
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (mounted) _toast(context, t('copied'));
+                },
+              ),
+              _row(
+                ctx,
+                icon: Icons.content_paste_outlined,
+                title: t('pasteList'),
+                onTap: () async {
+                  final data = await Clipboard.getData(Clipboard.kTextPlain);
+                  final installed = {
+                    for (final a in _apps) '${(a as Map)['package']}',
+                  };
+                  final pkgs = (data?.text ?? '')
+                      .split(RegExp(r'[\s,;]+'))
+                      .map((e) => e.trim())
+                      .where(installed.contains)
+                      .toSet();
+                  setState(() => _selected.addAll(pkgs));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (mounted) {
+                    _toast(
+                      context,
+                      t('selectedN').replaceAll('%d', '${pkgs.length}'),
+                    );
+                  }
+                },
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final q = _query.trim().toLowerCase();
+    final filtered = [
+      for (final a in _apps)
+        if ((_showSystem || (a as Map)['system'] != true) &&
+            (q.isEmpty ||
+                ('${a['name']}'.toLowerCase().contains(q) ||
+                    '${a['package']}'.toLowerCase().contains(q))))
+          a,
+    ];
+    final allFilteredSelected =
+        filtered.isNotEmpty &&
+        filtered.every((a) => _selected.contains('${(a as Map)['package']}'));
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t('perAppBypass')),
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.more_vert),
+            onPressed: () => _perAppMenu(filtered),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_s16, _s10, _s16, 0),
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(value: 0, label: Text(t('scopeAll'))),
+                ButtonSegment(value: 1, label: Text(t('scopeOnly'))),
+                ButtonSegment(value: 2, label: Text(t('scopeExclude'))),
+              ],
+              selected: {_mode},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) => setState(() => _mode = v.first),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_s16, _s10, _s16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _mode == 0
+                    ? t('scopeAllHint')
+                    : _mode == 1
+                    ? t('scopeOnlyHint')
+                    : t('scopeExcludeHint'),
+                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_s16, _s10, _s16, _s10),
+            child: TextField(
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                hintText: t('searchApps'),
+                prefixIcon: const Icon(Icons.search),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: _s16),
+                    child: Card(
+                      child: ListView.separated(
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) => Divider(
+                          height: 1,
+                          indent: 76,
+                          color: cs.outlineVariant,
+                        ),
+                        itemBuilder: (context, i) {
+                          final a = filtered[i] as Map;
+                          final pkg = '${a['package']}';
+                          final sel = _selected.contains(pkg);
+                          final icon = '${a['icon'] ?? ''}';
+                          return InkWell(
+                            onTap: () => setState(
+                              () => sel
+                                  ? _selected.remove(pkg)
+                                  : _selected.add(pkg),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: _s16,
+                                vertical: 8,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    sel
+                                        ? Icons.check_circle
+                                        : Icons.radio_button_unchecked,
+                                    color: sel
+                                        ? cs.primary
+                                        : cs.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: icon.isNotEmpty
+                                        ? Image.memory(
+                                            base64Decode(icon),
+                                            width: 36,
+                                            height: 36,
+                                          )
+                                        : _appFallback(cs),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${a['name']}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 15),
+                                        ),
+                                        Text(
+                                          pkg,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: cs.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(_s16, _s10, _s16, _s10),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _s16,
+                    vertical: _s6,
+                  ),
+                  child: Row(
+                    children: [
+                      TextButton(
+                        onPressed: () => setState(() {
+                          if (allFilteredSelected) {
+                            for (final a in filtered) {
+                              _selected.remove('${(a as Map)['package']}');
+                            }
+                          } else {
+                            for (final a in filtered) {
+                              _selected.add('${(a as Map)['package']}');
+                            }
+                          }
+                        }),
+                        child: Text(
+                          allFilteredSelected
+                              ? t('deselectAll')
+                              : t('selectAll'),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          t('selectedN')
+                              .replaceAll('%d', '${_selected.length}'),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          try {
+                            final r = await _call('setProxyScope', {
+                              'mode': _mode,
+                              'packages': _selected.toList(),
+                            });
+                            await _refresh();
+                            if (context.mounted) {
+                              _toast(
+                                context,
+                                r == 'reconnect'
+                                    ? t('reconnectHint')
+                                    : t('saved'),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) _toast(context, '$e');
+                          }
+                        },
+                        child: Text(t('save')),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// TUN 设置：协议栈/MTU/严格路由/自动路由，真写入运行副本。
+class TunPage extends StatefulWidget {
+  const TunPage({super.key});
+  @override
+  State<TunPage> createState() => _TunPageState();
+}
+
+class _TunPageState extends State<TunPage> {
+  late String _stack;
+  late final TextEditingController _mtu;
+  late bool _strict;
+  late bool _autoRoute;
+
+  @override
+  void initState() {
+    super.initState();
+    final snap = _snap.value;
+    _stack = snap.str('tunStack').isEmpty ? 'gvisor' : snap.str('tunStack');
+    _mtu = TextEditingController(
+      text: '${snap.integer('tunMtu') == 0 ? 9000 : snap.integer('tunMtu')}',
+    );
+    _strict = snap.boolOr('tunStrict', true);
+    _autoRoute = snap.boolOr('tunAutoRoute', true);
+  }
+
+  Future<void> _save() async {
+    final mtu = int.tryParse(_mtu.text.trim()) ?? 0;
+    if (mtu < 576 || mtu > 65535) {
+      _toast(context, 'MTU 576-65535');
+      return;
+    }
+    try {
+      final r = await _call('setTunSettings', {
+        'stack': _stack,
+        'mtu': mtu,
+        'strict': _strict,
+        'autoRoute': _autoRoute,
+      });
+      await _refresh();
+      if (mounted) {
+        _toast(context, r == 'reconnect' ? t('reconnectHint') : t('saved'));
+      }
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t('tunSettings')),
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.check),
+            tooltip: t('save'),
+            onPressed: _save,
+          ),
+        ],
+      ),
+      body: _page([
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _s10),
+          child: Text(
+            t('tunSub'),
+            style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+          ),
+        ),
+        _card(context, [
+          for (final stack in const ['gvisor', 'system', 'mixed'])
+            _row(
+              context,
+              icon: Icons.layers_outlined,
+              title: '${t('tunStack')} · $stack',
+              selected: _stack == stack,
+              trailing: _stack == stack
+                  ? Icon(Icons.check, color: cs.primary)
+                  : null,
+              onTap: () => setState(() => _stack = stack),
+            ),
+        ]),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(_s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final preset in const [9000, 1500, 1400])
+                      ChoiceChip(
+                        label: Text('$preset'),
+                        selected: _mtu.text.trim() == '$preset',
+                        onSelected: (_) =>
+                            setState(() => _mtu.text = '$preset'),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: _s10),
+                TextField(
+                  controller: _mtu,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'MTU',
+                    helperText: '576-65535',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        _card(context, [
+          _row(
+            context,
+            icon: Icons.route_outlined,
+            title: t('tunStrict'),
+            trailing: _switch(
+              value: _strict,
+              onChanged: (v) => setState(() => _strict = v),
+            ),
+          ),
+          _row(
+            context,
+            icon: Icons.alt_route_outlined,
+            title: t('tunAutoRoute'),
+            trailing: _switch(
+              value: _autoRoute,
+              onChanged: (v) => setState(() => _autoRoute = v),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+class AboutPage extends StatelessWidget {
+  const AboutPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    Widget infoRow(String title, String value) => _row(
+      context,
+      title: title,
+      trailing: Text(
+        value,
+        maxLines: 1,
+        textAlign: TextAlign.right,
+        style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+      ),
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text(t('about')), elevation: 0),
+      body: ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (context, snap, _) => _page([
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: _s16),
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 36,
+                  backgroundColor: Colors.white,
+                  child: _CatIcon(
+                    size: 58,
+                    color: cs.primary,
+                    pawFill: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: _s10),
+                Text(
+                  t('appName'),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'v${snap.str('versionName')}',
+                  style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          _card(context, [
+            infoRow(t('version'), snap.str('versionName')),
+            infoRow(t('author'), 'Su Wanqing'),
+            infoRow(
+              t('coreVersion'),
+              'sing-box ${snap.str('coreVersion')} (libbox)',
+            ),
+          ], dividerIndent: _s16),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(_s16),
+              child: Text(
+                t('aboutText'),
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.6,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}

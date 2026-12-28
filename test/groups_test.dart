@@ -1,0 +1,146 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:proxy/main.dart';
+
+Map<String, dynamic> _group(
+  String tag,
+  String kind,
+  String selected,
+  List<Map<String, Object>> items,
+) => {
+  'tag': tag,
+  'kind': kind,
+  'selected': selected,
+  'delay': 116,
+  'total': items.length,
+  'items': items,
+};
+
+void main() {
+  final groups = [
+    _group('节点选择', 'selector', '自动选择', [
+      {'tag': '自动选择', 'type': 'urltest', 'delay': 116, 'current': 'JP01'},
+      {'tag': 'direct', 'type': 'direct', 'delay': 180},
+      {'tag': 'JP01', 'type': 'vless', 'delay': 116},
+      {'tag': 'Very Long Node Name For Wrapping 01', 'type': 'vless', 'delay': 200},
+      {'tag': 'DEAD01', 'type': 'vless', 'delay': -1},
+    ]),
+    _group('AI服务', 'selector', 'US01', [
+      {'tag': 'US01', 'type': 'vless', 'delay': 244},
+    ]),
+    _group('故障转移', 'fallback', 'JP01', [
+      {'tag': 'JP01', 'type': 'vless', 'delay': 116},
+      {'tag': 'US01', 'type': 'vless', 'delay': 244},
+    ]),
+  ];
+
+  testWidgets('group list: rows only, tap opens sheet callback', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    String? opened;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(360, 1600),
+              textScaler: TextScaler.linear(1.6),
+            ),
+            child: SingleChildScrollView(
+              child: GroupListCard(
+                groups: groups,
+                hiddenCounts: const {'节点选择': 1},
+                onOpenGroup: (t) => opened = t,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('group-row-节点选择')), findsOneWidget);
+    expect(find.byKey(const ValueKey('group-row-AI服务')), findsOneWidget);
+    expect(find.byKey(const ValueKey('group-row-故障转移')), findsOneWidget);
+    expect(find.text('Selector'), findsNWidgets(2));
+    expect(find.text('Fallback'), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_right), findsNWidgets(3));
+    // 首页不再内嵌成员
+    expect(find.byKey(const ValueKey('member-row-节点选择-JP01')), findsNothing);
+    final titleSize = tester.getSize(
+      find.byKey(const ValueKey('group-title-节点选择')),
+    );
+    expect(titleSize.width, greaterThan(titleSize.height));
+    await tester.tap(find.byKey(const ValueKey('group-row-AI服务')));
+    expect(opened, 'AI服务');
+  });
+
+  testWidgets('group sheet: members, sort/test/select/hidden all fire', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final snap = Snap()
+      ..m = {
+        'groups': groups,
+        'hideTimeout': true,
+        'sortByDelay': true,
+      };
+    String? selectedGroup;
+    String? selectedTag;
+    var sortToggled = false;
+    var tested = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GroupSheet(
+            snap: snap,
+            groupTag: '节点选择',
+            onSelect: (g, t) {
+              selectedGroup = g;
+              selectedTag = t;
+            },
+            onToggleSort: () => sortToggled = true,
+            onTest: () => tested = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('sheet-title')), findsOneWidget);
+    expect(find.text('Selector'), findsOneWidget);
+    // 成员在窗口内，超时节点被隐藏并有计数行
+    expect(
+      find.byKey(const ValueKey('member-row-节点选择-JP01')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('member-row-节点选择-DEAD01')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('sheet-hidden')), findsOneWidget);
+    // 排序/测速图标真触发
+    await tester.tap(find.byKey(const ValueKey('sheet-sort')));
+    expect(sortToggled, isTrue);
+    await tester.tap(find.byKey(const ValueKey('sheet-test')));
+    expect(tested, isTrue);
+    // 点节点真切换，勾立即更新
+    await tester.tap(find.byKey(const ValueKey('member-row-节点选择-JP01')));
+    await tester.pump();
+    expect(selectedGroup, '节点选择');
+    expect(selectedTag, 'JP01');
+    // 展开隐藏超时
+    await tester.tap(find.byKey(const ValueKey('sheet-hidden')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('member-row-节点选择-DEAD01')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+}
