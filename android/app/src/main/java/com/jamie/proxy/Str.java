@@ -39,6 +39,14 @@ public final class Str {
         put("connecting", "连接中", "Connecting", "接続中", "연결 중");
         put("disconnect", "断开", "Disconnect", "切断", "연결 해제");
         put("newVersion", "发现新版本", "New version", "新バージョン", "새 버전");
+        put("updateCheckFailed", "网络不通，稍后再试",
+                "Network error, try again later",
+                "通信できません。後で再試行",
+                "네트워크 오류, 나중에 다시 시도");
+        put("updateDownloadFailed", "下载失败，稍后再试",
+                "Download failed, try again later",
+                "ダウンロード失敗。後で再試行",
+                "다운로드 실패, 나중에 다시 시도");
         put("download", "下载", "Download", "ダウンロード", "다운로드");
         put("upload", "上传", "Upload", "アップロード", "업로드");
         put("sessionTraffic", "本次流量", "Session", "今回の通信量", "이번 사용량");

@@ -41,6 +41,10 @@ import java.util.Locale;
 final class Update {
     static final String LATEST_API =
             "https://api.github.com/repos/guguli685-creator/Prowl/releases/latest";
+    static final String LATEST_PAGE =
+            "https://github.com/guguli685-creator/Prowl/releases/latest";
+    static final String DOWNLOAD_BASE =
+            "https://github.com/guguli685-creator/Prowl/releases/download/";
     static final String RELEASES_PAGE =
             "https://github.com/guguli685-creator/Prowl/releases";
 
@@ -131,46 +135,24 @@ final class Update {
         error = "";
         changed();
         new Thread(() -> {
-            HttpURLConnection conn = null;
             try {
-                conn = open(LATEST_API);
-                conn.setRequestProperty("Accept",
-                        "application/vnd.github+json");
-                int code = conn.getResponseCode();
-                if (code != 200) throw new Exception("HTTP " + code);
-                String body;
-                try (InputStream in = conn.getInputStream()) {
-                    ByteArrayOutputStream out = new ByteArrayOutputStream();
-                    byte[] buf = new byte[8192];
-                    int n;
-                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    body = out.toString(StandardCharsets.UTF_8.name());
-                }
-                JSONObject root = new JSONObject(body);
-                tag = root.optString("tag_name", "");
+                // 主通道不用 API：releases/latest 302 到 tag 页，
+                // Location 里就是最新 tag。未认证 API 限流
+                // 60 次/小时/IP，代理出口 IP 多人共用必撞 403，
+                // 只配当锦上添花（补说明/digest），不能当主路。
+                String found = fetchLatestTag();
+                if (found.isEmpty())
+                    throw new Exception("no tag in redirect");
+                tag = found;
                 version = tag.replaceFirst("^v", "");
-                notes = root.optString("body", "");
-                apkUrl = "";
+                notes = "";
                 digest = "";
-                JSONArray assets = root.optJSONArray("assets");
-                if (assets != null) {
-                    for (int i = 0; i < assets.length(); i++) {
-                        JSONObject a = assets.optJSONObject(i);
-                        if (a == null) continue;
-                        String name = a.optString("name", "");
-                        if (name.toLowerCase().endsWith(".apk")) {
-                            apkUrl = a.optString(
-                                    "browser_download_url", "");
-                            digest = a.optString("digest", "")
-                                    .replaceFirst("^sha256:", "");
-                            if (name.startsWith("Prowl")) break;
-                        }
-                    }
-                }
+                apkUrl = DOWNLOAD_BASE + tag + "/Prowl-" + tag + ".apk";
                 Prefs.sp(c).edit().putLong("update_last_check",
                         System.currentTimeMillis()).commit();
                 if (!version.isEmpty()
                         && compare(version, currentVersion(c)) > 0) {
+                    enrichFromApi();
                     state = "available";
                     boolean snoozed = tag.equals(Prefs.sp(c).getString(
                             "update_snooze_version", ""))
@@ -186,16 +168,93 @@ final class Update {
                 }
             } catch (Exception e) {
                 state = "error";
-                String msg = e.getMessage();
-                error = msg == null || msg.trim().isEmpty()
-                        ? e.getClass().getSimpleName() : msg;
-                Box.appendLog("update check failed: " + error);
+                error = Prefs.t(c, "updateCheckFailed");
+                Box.appendLog("update check failed: " + e);
             } finally {
-                if (conn != null) conn.disconnect();
                 changed();
                 if (done != null) done.run();
             }
         }, "update-check").start();
+    }
+
+    /** 不跟随重定向请求 releases/latest，从 Location 解析 tag。 */
+    private static String fetchLatestTag() throws Exception {
+        HttpURLConnection conn = open(LATEST_PAGE);
+        try {
+            conn.setInstanceFollowRedirects(false);
+            int code = conn.getResponseCode();
+            if (code < 300 || code >= 400)
+                throw new Exception("HTTP " + code);
+            return parseTag(conn.getHeaderField("Location"));
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    /** .../releases/tag/v0.46 -> v0.46；异常一律返回空不崩。 */
+    static String parseTag(String location) {
+        if (location == null) return "";
+        int i = location.indexOf("/releases/tag/");
+        if (i < 0) return "";
+        String rest = location.substring(i + "/releases/tag/".length());
+        int cut = rest.length();
+        for (char sep : new char[] {'/', '?', '#'}) {
+            int j = rest.indexOf(sep);
+            if (j >= 0 && j < cut) cut = j;
+        }
+        String t = rest.substring(0, cut).trim();
+        // tag 至少含一个数字且只含安全字符，否则视为异常
+        if (t.isEmpty() || !t.matches("[A-Za-z0-9._-]*[0-9][A-Za-z0-9._-]*"))
+            return "";
+        return t;
+    }
+
+    /**
+     * 锦上添花：有新版时尝试 API 补更新说明与 asset digest。
+     * 拿不到（403 限流/超时）不算失败，说明留空、跳过 digest
+     * 校验，包名/版本/签名校验照旧。
+     */
+    private static void enrichFromApi() {
+        HttpURLConnection conn = null;
+        try {
+            conn = open(LATEST_API);
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("Accept",
+                    "application/vnd.github+json");
+            if (conn.getResponseCode() != 200) return;
+            String body;
+            try (InputStream in = conn.getInputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                body = out.toString(StandardCharsets.UTF_8.name());
+            }
+            JSONObject root = new JSONObject(body);
+            if (!tag.equals(root.optString("tag_name", ""))) return;
+            notes = root.optString("body", "");
+            JSONArray assets = root.optJSONArray("assets");
+            if (assets != null) {
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.optJSONObject(i);
+                    if (a == null) continue;
+                    String name = a.optString("name", "");
+                    if (name.equals("Prowl-" + tag + ".apk")) {
+                        String url = a.optString(
+                                "browser_download_url", "");
+                        if (!url.isEmpty()) apkUrl = url;
+                        digest = a.optString("digest", "")
+                                .replaceFirst("^sha256:", "");
+                        break;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Box.appendLog("update enrich skipped: " + e);
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
     }
 
     private static void notifyNewVersion(Context c) {
@@ -314,10 +373,8 @@ final class Update {
                     downloaded = 0;
                 } else {
                     state = "error";
-                    String msg = e.getMessage();
-                    error = msg == null || msg.trim().isEmpty()
-                            ? e.getClass().getSimpleName() : msg;
-                    Box.appendLog("update download failed: " + error);
+                    error = Prefs.t(c, "updateDownloadFailed");
+                    Box.appendLog("update download failed: " + e);
                 }
             } finally {
                 activeConn = null;
