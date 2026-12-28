@@ -11,7 +11,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v0.50-E91E63)
+![Version](https://img.shields.io/badge/version-v0.51-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.11-16283C)
@@ -22,7 +22,7 @@
 
 <table width="100%">
 <tr><th align="left">平台</th><th align="left">直链</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.50/Prowl-v0.50.apk">Prowl-v0.50.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.51/Prowl-v0.51.apk">Prowl-v0.51.apk</a></td></tr>
 </table>
 
 覆盖安装保留数据 · 包名 `com.jamie.proxy` · minSdk 29 · 作者 Su Wanqing
@@ -40,7 +40,7 @@ Telegram 备份频道：[t.me/ProwlSuWanqing](https://t.me/ProwlSuWanqing)，Git
 
 | | |
 |---|---|
-| **导入** | 文件 / 剪贴板 / 链接；sing-box JSON、Base64 节点串、Clash YAML（vless / vmess / trojan / ss / hysteria2 等） |
+| **导入** | 文件 / 剪贴板 / 链接 / 一键导入深链（clash://、prowl://、sing-box://，弹确认窗不静默导入）；sing-box JSON、Base64 节点串、Clash YAML（含 proxy-providers 节点源与 rule-providers 规则集，壳缓存按 interval 更新）；不支持的节点（如 XHTTP）计数提示跳过，不静默丢弃 |
 | **订阅** | 自动更新、更新时去重、剩余流量 / 已用总量 / 到期日期显示（信息头优先，假节点文案兜底，不编造） |
 | **分组自动识别** | 每份配置的分组都不一样，靠结构认组（selector / urltest / select / url-test / fallback / load-balance / relay），组名、顺序、成员、默认选中都从配置本身读，不按订阅一家家适配；纯节点配置才生成模板「节点选择」。首页是组列表，点组打开底部窗口看成员 |
 | **模式** | 只有智能 / 全局 / 直连。智能走内置模板：绕过大陆、广告屏蔽、AI / YouTube / Google / Telegram / GitHub / TikTok 等服务分流，规则集内置兜底、后台更新 |

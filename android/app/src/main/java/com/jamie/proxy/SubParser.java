@@ -1,5 +1,6 @@
 package com.jamie.proxy;
 
+import android.content.Context;
 import android.util.Base64;
 
 import org.json.JSONArray;
@@ -14,13 +15,25 @@ import java.util.Map;
 
 /**
  * 订阅内容转换：sing-box JSON 直用；Base64 节点串与 Clash YAML 解析
- * 常见 vless/vmess/trojan/ss/hysteria2 节点生成配置。
- * 不支持的协议如实报错，不假装解析成功。
+ * 常见 vless/vmess/trojan/ss/hysteria2 节点生成配置，Clash
+ * proxy-providers/rule-providers 一并拉取转换（ClashProviders）。
+ * 不支持的协议/传输（如 XHTTP）计数提示跳过，不静默丢弃，
+ * 更不假装解析成功。
  */
 final class SubParser {
     private SubParser() {}
 
     static String convert(String raw) throws Exception {
+        return convert(null, raw, new ArrayList<>());
+    }
+
+    /**
+     * ctx 非空时 Clash providers 真拉取（壳缓存）；warnings
+     * 收集如实提示（不支持节点计数、provider 拉取失败等），
+     * 调用方拼进导入结果给用户看，不静默。
+     */
+    static String convert(Context ctx, String raw,
+                          List<String> warnings) throws Exception {
         String content = raw == null ? "" : raw.trim();
         // BOM/前导杂质不能让 sing-box JSON 被误当节点串重解析
         // （已存订阅显示 N 节点、重导入报未解析到节点根因之一）。
@@ -31,6 +44,52 @@ final class SubParser {
             try {
                 JSONObject root = new JSONObject(content.substring(brace));
                 if (root.has("outbounds")) {
+                    // XHTTP 传输 sing-box 不支持：剥掉计数提示，
+                    // 不让整份配置被内核校验一票否决，也不静默装成功
+                    JSONArray outs0 = root.optJSONArray("outbounds");
+                    if (outs0 != null) {
+                        JSONArray keepOuts = new JSONArray();
+                        java.util.Set<String> removedTags =
+                                new java.util.HashSet<>();
+                        int xhttp = 0;
+                        for (int i = 0; i < outs0.length(); i++) {
+                            JSONObject o = outs0.optJSONObject(i);
+                            JSONObject tr = o == null ? null
+                                    : o.optJSONObject("transport");
+                            String tt = tr == null ? ""
+                                    : tr.optString("type")
+                                            .toLowerCase();
+                            if ("xhttp".equals(tt)
+                                    || "splithttp".equals(tt)) {
+                                xhttp++;
+                                removedTags.add(o.optString("tag"));
+                                continue;
+                            }
+                            keepOuts.put(outs0.opt(i));
+                        }
+                        if (xhttp > 0) {
+                            for (int i = 0; i < keepOuts.length(); i++) {
+                                JSONObject o =
+                                        keepOuts.optJSONObject(i);
+                                JSONArray members = o == null ? null
+                                        : o.optJSONArray("outbounds");
+                                if (members == null) continue;
+                                JSONArray keepMembers = new JSONArray();
+                                for (int j = 0; j < members.length(); j++) {
+                                    String m = members.optString(j);
+                                    if (!removedTags.contains(m)) {
+                                        keepMembers.put(m);
+                                    }
+                                }
+                                o.put("outbounds", keepMembers);
+                            }
+                            root.put("outbounds", keepOuts);
+                            warnings.add(xhttp
+                                    + " 个 XHTTP 节点不支持已跳过");
+                            content = root.toString();
+                            brace = 0;
+                        }
+                    }
                     int leaves = 0;
                     JSONArray outs = root.optJSONArray("outbounds");
                     if (outs != null) {
@@ -73,16 +132,24 @@ final class SubParser {
         List<JSONObject> nodes = new ArrayList<>();
         List<JSONObject> clashGroups = new ArrayList<>();
         List<String> unsupported = new ArrayList<>();
-        if (content.contains("proxies:")) {
+        Map<String, List<String>> providerTags = new LinkedHashMap<>();
+        JSONObject clashMeta = null;
+        boolean isClash = content.contains("proxies:")
+                || content.contains("proxy-providers:")
+                || content.contains("proxy-groups:");
+        if (isClash) {
             parseClash(content, nodes, unsupported, clashGroups);
+            clashMeta = applyProviders(ctx, content, nodes,
+                    unsupported, providerTags, warnings);
         } else {
             String text = content;
             // Base64 变体：整体编码的链接列表/JSON/YAML 都解一层
             String decoded = tryBase64(text.replaceAll("\\s", ""));
             if (decoded != null && !decoded.equals(text)) {
                 String d = decoded.trim();
-                if (d.startsWith("{") || d.contains("proxies:")) {
-                    return convert(d);
+                if (d.startsWith("{") || d.contains("proxies:")
+                        || d.contains("proxy-providers:")) {
+                    return convert(ctx, d, warnings);
                 }
                 if (d.contains("://")) text = d;
             }
@@ -125,9 +192,16 @@ final class SubParser {
                 msg.append("（内容不是节点链接、Clash 或 sing-box JSON，"
                         + "请确认订阅链接）");
             }
+            if (!warnings.isEmpty()) {
+                msg.append("（").append(join(warnings)).append("）");
+            }
             throw new Exception(msg.toString());
         }
-        return buildConfig(nodes, clashGroups);
+        if (!unsupported.isEmpty()) {
+            warnings.add(unsupportedSummary(unsupported));
+        }
+        return buildConfig(nodes, clashGroups, providerTags,
+                clashMeta, warnings);
     }
 
     /** 内容类型嗅探（诊断日志用，不含内容本身）。 */
@@ -142,12 +216,16 @@ final class SubParser {
         if (c.startsWith("{") && c.contains("\"outbounds\"")) {
             return "sing-box-json";
         }
-        if (c.contains("proxies:")) return "clash-yaml";
+        if (c.contains("proxies:") || c.contains("proxy-providers:")
+                || c.contains("proxy-groups:")) return "clash-yaml";
         if (c.contains("://")) return "node-links";
         String decoded = tryBase64(c.replaceAll("\\s", ""));
         if (decoded != null && (decoded.contains("://")
                 || decoded.trim().startsWith("{")
-                || decoded.contains("proxies:"))) return "base64";
+                || decoded.contains("proxies:")
+                || decoded.contains("proxy-providers:"))) {
+            return "base64";
+        }
         return "unknown";
     }
 
@@ -188,9 +266,39 @@ final class SubParser {
 
     private static String join(List<String> list) {
         StringBuilder sb = new StringBuilder();
+        java.util.Set<String> seen = new java.util.HashSet<>();
         for (String s : list) {
+            if (!seen.add(s)) continue;
             if (sb.length() > 0) sb.append("、");
             sb.append(s);
+        }
+        return sb.toString();
+    }
+
+    /** 不支持节点计数提示：XHTTP 单独点名（sing-box 上游
+     *  不支持该传输），其余按协议计数。 */
+    private static String unsupportedSummary(List<String> unsupported) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (String u : unsupported) {
+            counts.merge(u, 1, Integer::sum);
+        }
+        StringBuilder sb = new StringBuilder();
+        int xhttp = counts.getOrDefault("xhttp", 0);
+        if (xhttp > 0) {
+            sb.append(xhttp).append(" 个 XHTTP 节点不支持已跳过");
+            counts.remove("xhttp");
+        }
+        if (!counts.isEmpty()) {
+            if (sb.length() > 0) sb.append("；");
+            int total = 0;
+            StringBuilder kinds = new StringBuilder();
+            for (Map.Entry<String, Integer> e : counts.entrySet()) {
+                total += e.getValue();
+                if (kinds.length() > 0) kinds.append("、");
+                kinds.append(e.getKey()).append("×").append(e.getValue());
+            }
+            sb.append(total).append(" 个不支持的节点已跳过（")
+                    .append(kinds).append("）");
         }
         return sb.toString();
     }
@@ -300,7 +408,11 @@ final class SubParser {
 
     private static void transport(JSONObject o, Map<String, String> q)
             throws Exception {
-        String type = q.getOrDefault("type", "");
+        String type = q.getOrDefault("type", "").toLowerCase();
+        if ("xhttp".equals(type) || "splithttp".equals(type)) {
+            throw new IllegalArgumentException(
+                    "unsupported-transport:xhttp");
+        }
         if ("ws".equals(type)) {
             JSONObject tr = new JSONObject();
             tr.put("type", "ws");
@@ -340,10 +452,16 @@ final class SubParser {
                 case "hysteria2":
                 case "hy2": return parseHy2(link);
                 default:
-                    if (!unsupported.contains(scheme)) unsupported.add(scheme);
+                    unsupported.add(scheme);
                     return null;
             }
         } catch (Exception e) {
+            String msg = e.getMessage();
+            if (msg != null && msg.startsWith(
+                    "unsupported-transport:")) {
+                unsupported.add(msg.substring(
+                        "unsupported-transport:".length()));
+            }
             return null;
         }
     }
@@ -467,7 +585,9 @@ final class SubParser {
         boolean inGroups = false;
         JSONObject curGroup = null;
         JSONArray curMembers = null;
+        JSONArray curUse = null;
         boolean inMembers = false;
+        boolean inUse = false;
         String section = "";
         for (String rawLine : content.split("\\r?\\n")) {
             String line = rawLine.replace("\t", "  ");
@@ -480,6 +600,7 @@ final class SubParser {
                 cur = null;
                 curGroup = null;
                 inMembers = false;
+                inUse = false;
                 section = "";
                 continue;
             }
@@ -489,12 +610,15 @@ final class SubParser {
                 if (trimmed.startsWith("- ")
                         && (trimmed.startsWith("- name:")
                                 || trimmed.startsWith("- {")
-                                || (indent <= 4 && !inMembers))) {
+                                || (indent <= 4 && !inMembers && !inUse))) {
                     inMembers = false;
+                    inUse = false;
                     curGroup = new JSONObject();
                     curMembers = new JSONArray();
+                    curUse = new JSONArray();
                     try {
                         curGroup.put("members", curMembers);
+                        curGroup.put("use", curUse);
                     } catch (Exception ignored) { }
                     clashGroups.add(curGroup);
                     trimmed = trimmed.substring(2).trim();
@@ -511,11 +635,16 @@ final class SubParser {
                             trimmed.substring(2).trim()));
                     continue;
                 }
+                if (inUse && trimmed.startsWith("- ")) {
+                    curUse.put(unquote(trimmed.substring(2).trim()));
+                    continue;
+                }
                 int gcolon = trimmed.indexOf(':');
                 if (gcolon <= 0) continue;
                 String gkey = trimmed.substring(0, gcolon).trim();
                 String gvalue = trimmed.substring(gcolon + 1).trim();
                 inMembers = false;
+                inUse = false;
                 try {
                     if ("name".equals(gkey)) {
                         curGroup.put("name", unquote(gvalue));
@@ -526,6 +655,17 @@ final class SubParser {
                             || "include-all-proxies".equals(gkey)) {
                         curGroup.put("includeAll",
                                 String.valueOf(truthy(unquote(gvalue))));
+                    } else if ("include-all-providers".equals(gkey)) {
+                        curGroup.put("includeAllProviders",
+                                String.valueOf(truthy(unquote(gvalue))));
+                    } else if ("use".equals(gkey)) {
+                        if (gvalue.startsWith("[")) {
+                            for (String m : flowList(gvalue)) {
+                                curUse.put(m);
+                            }
+                        } else {
+                            inUse = true;
+                        }
                     } else if ("filter".equals(gkey)) {
                         curGroup.put("filter", unquote(gvalue));
                     } else if ("exclude-filter".equals(gkey)) {
@@ -582,7 +722,7 @@ final class SubParser {
     }
 
     /** flow 列表 [a, b, 'c'] -> 成员名（逗号在引号内不拆）。 */
-    private static List<String> flowList(String s) {
+    static List<String> flowList(String s) {
         List<String> out = new ArrayList<>();
         String body = s.trim();
         if (body.startsWith("[")) body = body.substring(1);
@@ -650,6 +790,17 @@ final class SubParser {
                         || "include-all-proxies".equals(key)) {
                     group.put("includeAll",
                             String.valueOf(truthy(unquote(value))));
+                } else if ("include-all-providers".equals(key)) {
+                    group.put("includeAllProviders",
+                            String.valueOf(truthy(unquote(value))));
+                } else if ("use".equals(key)
+                        && value.startsWith("[")) {
+                    JSONArray use = group.optJSONArray("use");
+                    if (use == null) {
+                        use = new JSONArray();
+                        group.put("use", use);
+                    }
+                    for (String m : flowList(value)) use.put(m);
                 } else if ("filter".equals(key)) {
                     group.put("filter", unquote(value));
                 } else if ("exclude-filter".equals(key)) {
@@ -665,7 +816,7 @@ final class SubParser {
     }
 
     /** Clash 单行 flow 写法：- {name: x, type: vless, reality-opts: {public-key: y}} */
-    private static void parseFlowMap(String s, Map<String, String> out,
+    static void parseFlowMap(String s, Map<String, String> out,
                                      String prefix) {
         String body = s.trim();
         if (body.startsWith("{")) body = body.substring(1);
@@ -705,7 +856,7 @@ final class SubParser {
         }
     }
 
-    private static String unquote(String v) {
+    static String unquote(String v) {
         if (v.length() >= 2
                 && ((v.startsWith("\"") && v.endsWith("\""))
                 || (v.startsWith("'") && v.endsWith("'")))) {
@@ -731,6 +882,16 @@ final class SubParser {
         q.put("host", m.getOrDefault("ws-opts.headers.Host",
                 m.getOrDefault("ws-headers.Host", "")));
         q.put("serviceName", m.getOrDefault("grpc-opts.grpc-service-name", ""));
+        String network = m.getOrDefault("network", "").toLowerCase();
+        boolean xhttpOpts = false;
+        for (String k : m.keySet()) {
+            if (k.startsWith("xhttp-opts")) xhttpOpts = true;
+        }
+        if ("xhttp".equals(network) || "splithttp".equals(network)
+                || xhttpOpts) {
+            unsupported.add("xhttp");
+            return null;
+        }
         boolean insecure = truthy(m.getOrDefault("skip-cert-verify", ""));
         String sni = m.getOrDefault("servername",
                 m.getOrDefault("sni", server));
@@ -795,15 +956,236 @@ final class SubParser {
                 return o;
             }
             default:
-                if (!type.isEmpty() && !unsupported.contains(type)) {
-                    unsupported.add(type);
-                }
+                if (!type.isEmpty()) unsupported.add(type);
                 return null;
         }
     }
 
+
+    /**
+     * Clash providers 真拉取合并（v0.51）：proxy-provider 节点
+     * 并入 nodes 并记录每源最终 tag 供组 use 展开；rule-provider
+     * 转 source 规则集落盘，引用与定义记进 _prowl 元数据，
+     * 运行期 Store 注入。失败逐项 warning，不整单失败。
+     */
+    private static JSONObject applyProviders(
+            Context ctx, String content, List<JSONObject> nodes,
+            List<String> unsupported,
+            Map<String, List<String>> providerTags,
+            List<String> warnings) throws Exception {
+        ClashProviders.Parsed parsed = ClashProviders.parse(content);
+        if (!parsed.hasAny() && parsed.ruleSetRefs.isEmpty()) {
+            return null;
+        }
+        if (ctx == null) {
+            warnings.add("Clash providers 需在应用内导入才能拉取，已跳过");
+            return null;
+        }
+        JSONObject meta = new JSONObject();
+        java.util.Set<String> existingTags =
+                new java.util.HashSet<>();
+        for (JSONObject n : nodes) {
+            existingTags.add(n.optString("tag"));
+        }
+        // ---- proxy-providers ----
+        JSONArray proxyMeta = new JSONArray();
+        for (ClashProviders.ProxyDef def : parsed.proxy.values()) {
+            String body = ClashProviders.fetchCached(
+                    ctx.getFilesDir(), "proxy",
+                    "节点源 " + def.name, def.type, def.url,
+                    def.path, def.intervalSec, false, warnings);
+            if ("http".equals(def.type) && !def.url.isEmpty()) {
+                JSONObject pm = new JSONObject();
+                pm.put("name", def.name);
+                pm.put("url", def.url);
+                pm.put("interval", def.intervalSec);
+                proxyMeta.put(pm);
+            }
+            if (body == null) continue;
+            List<JSONObject> tmp = new ArrayList<>();
+            parseProviderBody(body, tmp, unsupported);
+            java.util.regex.Pattern filter = null;
+            java.util.regex.Pattern exclude = null;
+            try {
+                if (!def.filter.isEmpty()) {
+                    filter = java.util.regex.Pattern.compile(
+                            def.filter);
+                }
+                if (!def.excludeFilter.isEmpty()) {
+                    exclude = java.util.regex.Pattern.compile(
+                            def.excludeFilter);
+                }
+            } catch (Exception e) {
+                warnings.add("节点源 " + def.name
+                        + " 的 filter 正则无效，已忽略过滤");
+            }
+            String prefix = def.override.getOrDefault(
+                    "additional-prefix", "");
+            String suffix = def.override.getOrDefault(
+                    "additional-suffix", "");
+            List<String> unknownOverride = new ArrayList<>();
+            for (String k : def.override.keySet()) {
+                if (!"additional-prefix".equals(k)
+                        && !"additional-suffix".equals(k)
+                        && !"skip-cert-verify".equals(k)
+                        && !"udp".equals(k)) {
+                    unknownOverride.add(k);
+                }
+            }
+            if (!unknownOverride.isEmpty()) {
+                warnings.add("节点源 " + def.name + " 的 override 字段 "
+                        + join(unknownOverride) + " 未支持，已忽略");
+            }
+            List<String> tags = new ArrayList<>();
+            int invalid = 0;
+            for (JSONObject n : tmp) {
+                if (!validNode(n)) { invalid++; continue; }
+                String tag = prefix + n.optString("tag") + suffix;
+                if (filter != null
+                        && !filter.matcher(tag).find()) continue;
+                if (exclude != null
+                        && exclude.matcher(tag).find()) continue;
+                if (truthy(def.override.getOrDefault(
+                        "skip-cert-verify", ""))) {
+                    JSONObject tls = n.optJSONObject("tls");
+                    if (tls != null) tls.put("insecure", true);
+                }
+                // 重名不静默覆盖：加源名后缀区分，组展开用最终 tag
+                if (existingTags.contains(tag)) {
+                    tag = tag + " (" + def.name + ")";
+                }
+                int dup = 2;
+                String baseTag = tag;
+                while (existingTags.contains(tag)) {
+                    tag = baseTag + " " + dup++;
+                }
+                existingTags.add(tag);
+                n.put("tag", tag);
+                nodes.add(n);
+                tags.add(tag);
+            }
+            providerTags.put(def.name, tags);
+            if (tags.isEmpty()) {
+                warnings.add("节点源 " + def.name
+                        + " 没有可用节点");
+            }
+        }
+        if (proxyMeta.length() > 0) {
+            meta.put("clashProxyProviders", proxyMeta);
+        }
+        // ---- rule-providers ----
+        java.util.Set<String> referenced =
+                new java.util.HashSet<>();
+        for (String[] ref : parsed.ruleSetRefs) {
+            referenced.add(ref[0]);
+        }
+        JSONArray ruleMeta = new JSONArray();
+        Map<String, String> setByProvider = new LinkedHashMap<>();
+        for (ClashProviders.RuleDef def : parsed.rule.values()) {
+            if (!referenced.contains(def.name)) {
+                warnings.add("规则集 " + def.name
+                        + " 未被 RULE-SET 引用，未生效");
+                continue;
+            }
+            String body = ClashProviders.fetchCached(
+                    ctx.getFilesDir(), "rule",
+                    "规则集 " + def.name, def.type, def.url,
+                    def.path, def.intervalSec, false, warnings);
+            if (body == null) continue;
+            JSONObject source = ClashProviders.convertRuleProvider(
+                    body, def, warnings);
+            if (source == null) continue;
+            String file = ClashProviders.saveConverted(
+                    ctx.getFilesDir(), def, source);
+            String setTag = "clash-" + def.name;
+            setByProvider.put(def.name, setTag);
+            JSONObject rm = new JSONObject();
+            rm.put("name", def.name);
+            rm.put("type", def.type);
+            rm.put("url", def.url);
+            rm.put("path", def.path);
+            rm.put("interval", def.intervalSec);
+            rm.put("behavior", def.behavior);
+            rm.put("format", def.format);
+            rm.put("file", file);
+            rm.put("set", setTag);
+            ruleMeta.put(rm);
+        }
+        JSONArray clashRules = new JSONArray();
+        java.util.Set<String> warnedMissing =
+                new java.util.HashSet<>();
+        for (String[] ref : parsed.ruleSetRefs) {
+            String setTag = setByProvider.get(ref[0]);
+            if (setTag == null) {
+                if (!parsed.rule.containsKey(ref[0])
+                        && warnedMissing.add(ref[0])) {
+                    warnings.add("RULE-SET 引用了不存在的规则集 "
+                            + ref[0] + "，已跳过");
+                }
+                continue;
+            }
+            String target = ref[1];
+            if ("DIRECT".equalsIgnoreCase(target)) {
+                target = "direct";
+            } else if ("REJECT".equalsIgnoreCase(target)
+                    || "REJECT-DROP".equalsIgnoreCase(target)) {
+                target = "reject";
+            }
+            JSONObject r = new JSONObject();
+            r.put("set", setTag);
+            r.put("target", target);
+            clashRules.put(r);
+        }
+        if (ruleMeta.length() > 0) {
+            meta.put("clashRuleProviders", ruleMeta);
+        }
+        if (clashRules.length() > 0) {
+            meta.put("clashRules", clashRules);
+        }
+        return meta.length() > 0 ? meta : null;
+    }
+
+    /** provider 节点正文：Clash proxies / 裸列表 / 链接串 / Base64。 */
+    private static void parseProviderBody(
+            String body, List<JSONObject> out,
+            List<String> unsupported) {
+        String content = body.trim();
+        if (content.startsWith("\uFEFF")) {
+            content = content.substring(1).trim();
+        }
+        if (content.contains("proxies:")) {
+            parseClash(content, out, unsupported, new ArrayList<>());
+            return;
+        }
+        if (content.startsWith("- ")) {
+            parseClash("proxies:\n" + content, out, unsupported,
+                    new ArrayList<>());
+            return;
+        }
+        String text = content;
+        String decoded = tryBase64(text.replaceAll("\\s", ""));
+        if (decoded != null && decoded.contains("://")) {
+            text = decoded;
+        } else if (decoded != null
+                && decoded.contains("proxies:")) {
+            parseClash(decoded, out, unsupported,
+                    new ArrayList<>());
+            return;
+        }
+        for (String line : text.split("\\r?\\n")) {
+            String link = line.trim();
+            if (link.isEmpty() || !link.contains("://")) continue;
+            JSONObject node = parseLink(link, unsupported);
+            if (node != null) out.add(node);
+        }
+    }
+
     private static String buildConfig(List<JSONObject> nodes,
-                                      List<JSONObject> clashGroups)
+                                      List<JSONObject> clashGroups,
+                                      Map<String, List<String>>
+                                              providerTags,
+                                      JSONObject clashMeta,
+                                      List<String> warnings)
             throws Exception {
         // tag 去重
         Map<String, Integer> seen = new LinkedHashMap<>();
@@ -894,9 +1276,16 @@ final class SubParser {
                 }
             }
             // include-all/include-all-proxies：按 mihomo 语义展开
-            // 全部节点，filter/exclude-filter 正则、exclude-type
-            // 协议类型过滤；use 的 provider 节点本地没有，不假装。
-            if ("true".equals(cg.optString("includeAll"))) {
+            // 全部节点；use/include-all-providers 展开 provider
+            // 节点（v0.51 真拉取合并）。filter/exclude-filter
+            // 正则、exclude-type 协议类型过滤共用。
+            boolean includeAll = "true".equals(
+                    cg.optString("includeAll"));
+            JSONArray useArr = cg.optJSONArray("use");
+            boolean includeAllProviders = "true".equals(
+                    cg.optString("includeAllProviders"));
+            if (includeAll || includeAllProviders
+                    || (useArr != null && useArr.length() > 0)) {
                 java.util.regex.Pattern filter = null;
                 java.util.regex.Pattern exclude = null;
                 try {
@@ -919,8 +1308,29 @@ final class SubParser {
                                 .toLowerCase());
                     }
                 }
+                java.util.Set<String> wantTags =
+                        new java.util.HashSet<>();
+                if (includeAll) {
+                    for (JSONObject n : nodes) {
+                        wantTags.add(n.optString("tag"));
+                    }
+                }
+                if (includeAllProviders) {
+                    for (List<String> pTags
+                            : providerTags.values()) {
+                        wantTags.addAll(pTags);
+                    }
+                }
+                if (useArr != null) {
+                    for (int j = 0; j < useArr.length(); j++) {
+                        List<String> pTags = providerTags.get(
+                                useArr.optString(j));
+                        if (pTags != null) wantTags.addAll(pTags);
+                    }
+                }
                 for (JSONObject n : nodes) {
                     String tag = n.optString("tag");
+                    if (!wantTags.contains(tag)) continue;
                     if (filter != null
                             && !filter.matcher(tag).find()) continue;
                     if (exclude != null
@@ -988,6 +1398,44 @@ final class SubParser {
             meta.put("fallback", fallbackMeta);
             meta.put("relay", relayMeta);
             root.put("_prowl", meta);
+        }
+        if (clashMeta != null) {
+            JSONObject meta = root.optJSONObject("_prowl");
+            if (meta == null) {
+                meta = new JSONObject();
+                root.put("_prowl", meta);
+            }
+            // RULE-SET 目标校验：组/节点不存在的规则如实丢弃计数，
+            // 不生成指向空气的运行规则
+            JSONArray clashRules =
+                    clashMeta.optJSONArray("clashRules");
+            if (clashRules != null) {
+                JSONArray keepRules = new JSONArray();
+                int dropped = 0;
+                for (int i = 0; i < clashRules.length(); i++) {
+                    JSONObject r = clashRules.optJSONObject(i);
+                    if (r == null) continue;
+                    String target = r.optString("target");
+                    if ("direct".equals(target)
+                            || "reject".equals(target)
+                            || nodeTagSet.contains(target)
+                            || groupNames.contains(target)) {
+                        keepRules.put(r);
+                    } else {
+                        dropped++;
+                    }
+                }
+                if (dropped > 0) {
+                    warnings.add(dropped
+                            + " 条 RULE-SET 规则目标组不存在，已跳过");
+                }
+                clashMeta.put("clashRules", keepRules);
+            }
+            java.util.Iterator<String> keys = clashMeta.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                meta.put(k, clashMeta.opt(k));
+            }
         }
         for (JSONObject n : nodes) outbounds.put(n);
         JSONObject direct = new JSONObject();

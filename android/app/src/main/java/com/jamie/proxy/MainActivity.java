@@ -69,10 +69,17 @@ public class MainActivity extends FlutterActivity {
     private MethodChannel.Result pendingAwaResult;
 
     private final Box.Listener boxListener = () -> pushSnapshot(false);
+    // 一键导入深链待确认：订阅地址只存原生内存，不进快照/日志，
+    // Dart 只拿到名称与来源域名弹确认窗，用户点导入才拉取。
+    private String deepLinkUrl = "";
+    private String deepLinkName = "";
+    private String deepLinkHost = "";
+    private int deepLinkSeq = 0;
     private static boolean launchAutoTried = false;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        handleDeepLink(getIntent());
         SubUpdateReceiver.scheduleAll(this);
         // 延迟旧真值先显，新测回填替换，不开页大片测速中
         if (Box.delays.isEmpty()) {
@@ -150,6 +157,65 @@ public class MainActivity extends FlutterActivity {
                     @Override public void onCancel(Object args) { sink = null; }
                 });
         Box.addListener(boxListener);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleDeepLink(intent);
+        pushSnapshot(true);
+    }
+
+    /**
+     * 一键导入深链（v0.51 补 Clash 生态短板）：机场面板
+     * clash://install-config?url=...&name=...、自有
+     * prowl://install-config 同格式、sing-box
+     * sing-box://import-remote-profile?url=...#名称。
+     * 只登记待确认，不静默导入；地址不写日志。
+     */
+    private void handleDeepLink(Intent intent) {
+        try {
+            if (intent == null
+                    || !Intent.ACTION_VIEW.equals(intent.getAction())) {
+                return;
+            }
+            Uri data = intent.getData();
+            if (data == null) return;
+            String scheme = data.getScheme() == null ? ""
+                    : data.getScheme().toLowerCase();
+            String host = data.getHost() == null ? ""
+                    : data.getHost().toLowerCase();
+            boolean ok = ("clash".equals(scheme)
+                    || "prowl".equals(scheme))
+                    && "install-config".equals(host)
+                    || "sing-box".equals(scheme)
+                    && "import-remote-profile".equals(host);
+            if (!ok) return;
+            String url = data.getQueryParameter("url");
+            if (url == null || url.trim().isEmpty()) return;
+            url = url.trim();
+            String lower = url.toLowerCase();
+            if (!lower.startsWith("http://")
+                    && !lower.startsWith("https://")) {
+                return;
+            }
+            String name = data.getQueryParameter("name");
+            if ((name == null || name.trim().isEmpty())
+                    && data.getFragment() != null) {
+                name = data.getFragment();
+            }
+            String subHost = "";
+            try { subHost = new URL(url).getHost(); }
+            catch (Exception ignored) { }
+            deepLinkUrl = url;
+            deepLinkName = name == null ? "" : name.trim();
+            deepLinkHost = subHost == null ? "" : subHost;
+            deepLinkSeq++;
+            Box.appendLog("deep link import request received");
+        } catch (Throwable e) {
+            Box.appendLog("deep link parse failed: "
+                    + e.getClass().getSimpleName());
+        }
     }
 
     @Override protected void onDestroy() {
@@ -452,6 +518,9 @@ public class MainActivity extends FlutterActivity {
         m.put("bootAutoConnect", Prefs.bootAutoConnect(this));
         m.put("launchAutoConnect", Prefs.launchAutoConnect(this));
         m.put("clipboardHasLink", clipboardHasLink());
+        m.put("deepLinkSeq", deepLinkSeq);
+        m.put("deepLinkName", deepLinkName);
+        m.put("deepLinkHost", deepLinkHost);
         return m;
     }
 
@@ -1002,7 +1071,28 @@ public class MainActivity extends FlutterActivity {
                 importFromClipboard(result);
                 break;
             case "importUrl":
-                fetchUrl(call.<String>argument("url"), result);
+                fetchUrl(call.<String>argument("url"), "", result);
+                break;
+            case "confirmDeepLinkImport": {
+                String url = deepLinkUrl;
+                String name = deepLinkName;
+                deepLinkUrl = "";
+                deepLinkName = "";
+                deepLinkHost = "";
+                if (url.isEmpty()) {
+                    result.error("deeplink", t("importFailed"), null);
+                } else {
+                    fetchUrl(url, name, result);
+                }
+                pushSnapshot(true);
+                break;
+            }
+            case "dismissDeepLink":
+                deepLinkUrl = "";
+                deepLinkName = "";
+                deepLinkHost = "";
+                pushSnapshot(true);
+                result.success(true);
                 break;
             case "pickFile": {
                 pendingImportResult = result;
@@ -1602,7 +1692,7 @@ public class MainActivity extends FlutterActivity {
         }
         String content = text.toString().trim();
         if (content.startsWith("http://") || content.startsWith("https://")) {
-            fetchUrl(content, result);
+            fetchUrl(content, "", result);
         } else {
             importContent(t("clipboardName"), content, result);
         }
@@ -1667,7 +1757,8 @@ public class MainActivity extends FlutterActivity {
         }, "save-config").start();
     }
 
-    private void fetchUrl(String url, MethodChannel.Result result) {
+    private void fetchUrl(String url, String nameOverride,
+                          MethodChannel.Result result) {
         if (url == null || url.trim().isEmpty()) {
             result.error("url", t("importFailed"), null);
             return;
@@ -1676,7 +1767,9 @@ public class MainActivity extends FlutterActivity {
         new Thread(() -> {
             try {
                 String[] fetched = SubUpdateReceiver.fetch(finalUrl);
-                String name = fetched[1];
+                String name = nameOverride == null
+                        || nameOverride.trim().isEmpty()
+                        ? fetched[1] : nameOverride.trim();
                 if (name == null || name.isEmpty()) {
                     try { name = new URL(finalUrl).getHost(); }
                     catch (Exception ignored) { name = "subscription"; }
@@ -1711,8 +1804,9 @@ public class MainActivity extends FlutterActivity {
         new Thread(() -> {
             String error = null;
             String content = null;
+            List<String> warnings = new ArrayList<>();
             try {
-                content = SubParser.convert(raw);
+                content = SubParser.convert(this, raw, warnings);
                 if (!App.ensureLibbox(this)) {
                     error = "libbox: " + App.libboxError();
                 } else {
@@ -1764,7 +1858,10 @@ public class MainActivity extends FlutterActivity {
                 }
                 applyRuntimeChange();
                 pushSnapshot(true);
-                result.success(t("imported"));
+                result.success(warnings.isEmpty()
+                        ? t("imported")
+                        : t("imported") + "\n"
+                                + String.join("\n", warnings));
             });
         }, "import-sub").start();
     }
@@ -1775,9 +1872,11 @@ public class MainActivity extends FlutterActivity {
         new Thread(() -> {
             String error = null;
             String converted = content;
+            List<String> warnings = new ArrayList<>();
             try {
                 // JSON 直用；Base64 节点串/Clash YAML 同样可导入
-                converted = SubParser.convert(content);
+                converted = SubParser.convert(this, content,
+                        warnings);
                 if (!App.ensureLibbox(this)) {
                     error = "libbox: " + App.libboxError();
                 } else {
@@ -1804,7 +1903,10 @@ public class MainActivity extends FlutterActivity {
                 Prefs.setSelectedConfig(this, meta.id);
                 applyRuntimeChange();
                 pushSnapshot(true);
-                result.success(t("imported"));
+                result.success(warnings.isEmpty()
+                        ? t("imported")
+                        : t("imported") + "\n"
+                                + String.join("\n", warnings));
             });
         }, "import-check").start();
     }

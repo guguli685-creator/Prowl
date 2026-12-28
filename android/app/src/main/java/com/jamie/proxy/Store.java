@@ -2656,6 +2656,88 @@ final class Store {
         } catch (Exception ignored) {}
     }
 
+    /**
+     * Clash rule-provider 注入（v0.51）：转换落盘的 source
+     * 规则集以 local 引用进运行配置，RULE-SET 规则追加在
+     * 现有规则之后（自定义/预置优先，provider 兜底分流）。
+     * 本地文件不存在的集跳过，不生成指向空气的引用。
+     */
+    private static void injectClashRuleSets(Context c,
+                                            JSONObject root,
+                                            JSONObject route,
+                                            JSONObject meta) {
+        try {
+            if (meta == null) return;
+            JSONArray providers =
+                    meta.optJSONArray("clashRuleProviders");
+            JSONArray clashRules = meta.optJSONArray("clashRules");
+            if (providers == null || clashRules == null) return;
+            JSONArray sets = route.optJSONArray("rule_set");
+            if (sets == null) {
+                sets = new JSONArray();
+                route.put("rule_set", sets);
+            }
+            java.util.Set<String> haveSets =
+                    new java.util.HashSet<>();
+            for (int i = 0; i < sets.length(); i++) {
+                JSONObject d = sets.optJSONObject(i);
+                if (d != null) haveSets.add(d.optString("tag"));
+            }
+            java.util.Set<String> addedSets =
+                    new java.util.HashSet<>();
+            for (int i = 0; i < providers.length(); i++) {
+                JSONObject p = providers.optJSONObject(i);
+                if (p == null) continue;
+                String tag = p.optString("set");
+                java.io.File f = ClashProviders.convertedFile(
+                        c.getFilesDir(), p.optString("file"));
+                if (tag.isEmpty() || !f.isFile()) continue;
+                addedSets.add(tag);
+                if (haveSets.contains(tag)) continue;
+                JSONObject rs = new JSONObject();
+                rs.put("type", "local");
+                rs.put("tag", tag);
+                rs.put("format", "source");
+                rs.put("path", f.getAbsolutePath());
+                sets.put(rs);
+            }
+            if (addedSets.isEmpty()) return;
+            java.util.Set<String> outboundTags =
+                    new java.util.HashSet<>();
+            JSONArray outs = root.optJSONArray("outbounds");
+            if (outs != null) {
+                for (int i = 0; i < outs.length(); i++) {
+                    JSONObject o = outs.optJSONObject(i);
+                    if (o != null) {
+                        outboundTags.add(o.optString("tag"));
+                    }
+                }
+            }
+            JSONArray rules = route.optJSONArray("rules");
+            if (rules == null) {
+                rules = new JSONArray();
+                route.put("rules", rules);
+            }
+            for (int i = 0; i < clashRules.length(); i++) {
+                JSONObject r = clashRules.optJSONObject(i);
+                if (r == null) continue;
+                String set = r.optString("set");
+                String target = r.optString("target");
+                if (!addedSets.contains(set)) continue;
+                JSONObject rule = new JSONObject();
+                rule.put("rule_set", set);
+                if ("reject".equals(target)) {
+                    rule.put("action", "reject");
+                } else if (outboundTags.contains(target)) {
+                    rule.put("outbound", target);
+                } else {
+                    continue;
+                }
+                rules.put(rule);
+            }
+        } catch (Exception ignored) { }
+    }
+
     /** 托管覆写服务 -> 官方 sing-geosite rule-set 名（FCM 用域名后缀）。 */
     private static final String[][] OVERRIDE_SERVICES = {
             {"ai", "category-ai-!cn"},
@@ -3402,6 +3484,18 @@ final class Store {
             prowlMeta.put("fallback", fallbackMeta);
             prowlMeta.put("relay", relayMeta);
             prowlMeta.put("internal", internalMeta);
+            // Clash providers 元数据随托管生成携带，运行期注入
+            // 规则集/按 interval 刷新靠它（v0.51）
+            JSONObject srcMeta = src.optJSONObject("_prowl");
+            if (srcMeta != null) {
+                for (String k : new String[]{
+                        "clashProxyProviders",
+                        "clashRuleProviders", "clashRules"}) {
+                    if (srcMeta.has(k)) {
+                        prowlMeta.put(k, srcMeta.opt(k));
+                    }
+                }
+            }
             root.put("_prowl", prowlMeta);
 
             // DNS：FakeIP + 远程 DoH 经代理 + 本地解析节点域名
@@ -3510,6 +3604,13 @@ final class Store {
     static String buildRuntimeConfig(Context c, String content,
                                      boolean skipInjectedRuleSets) {
         try {
+            // Clash providers 元数据在原始存储配置里，先捕获
+            // （托管生成也会携带，双保险）
+            JSONObject clashMeta = null;
+            try {
+                clashMeta = new JSONObject(content)
+                        .optJSONObject("_prowl");
+            } catch (Exception ignored) { }
             // 托管订阅：基础内容换成我们生成的，同一条链继续
             content = effectiveContent(c, content);
             JSONObject root = new JSONObject(content);
@@ -3763,6 +3864,14 @@ final class Store {
             }
             if (!skipInjectedRuleSets) {
                 injectManagedOverride(c, root, route, content);
+                // Clash rule-provider 规则集注入（本地文件，
+                // 降级模式跳过先保启动）
+                JSONObject meta = clashMeta;
+                if (meta == null
+                        || !meta.has("clashRuleProviders")) {
+                    meta = root.optJSONObject("_prowl");
+                }
+                injectClashRuleSets(c, root, route, meta);
             }
             applyCustomOverride(c, root);
             // v0.33 不生成地区组：入口只自动+DIRECT+节点

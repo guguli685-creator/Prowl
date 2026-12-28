@@ -163,6 +163,14 @@ const _str = <String, List<String>>{
   'importClipboard': ['从剪贴板导入', 'From clipboard', 'クリップボードから', '클립보드에서'],
   'importUrl': ['从链接导入', 'From URL', 'URLから', 'URL에서'],
   'importing': ['导入中', 'Importing', '読み込み中', '가져오는 중'],
+  'deepImportTitle': [
+    '导入这个订阅？',
+    'Import this subscription?',
+    'この購読をインポート？',
+    '이 구독을 가져올까요?',
+  ],
+  'deepImportSource': ['来源', 'Source', 'ソース', '출처'],
+  'deepImportAction': ['导入', 'Import', 'インポート', '가져오기'],
   'confirm': ['确定', 'OK', 'OK', '확인'],
   'cancel': ['取消', 'Cancel', 'キャンセル', '취소'],
   'done': ['完成', 'Done', '完了', '완료'],
@@ -837,6 +845,66 @@ final _snap = ValueNotifier<Snap>(Snap());
 final _navKey = GlobalKey<NavigatorState>();
 bool _updateDialogShowing = false;
 
+/// 深链导入成功后跳配置页的请求（Shell 监听）。
+final _pageRequest = ValueNotifier<int>(-1);
+int _deepHandledSeq = 0;
+bool _deepDialogShowing = false;
+
+/// 一键导入深链确认窗：显示名称与来源域名，用户点导入才拉取，
+/// 取消什么都不发生。订阅地址不进 Dart 层。
+void _maybeShowDeepLink(Snap snap) {
+  final seq = snap.integer('deepLinkSeq');
+  if (seq == 0 || seq == _deepHandledSeq || _deepDialogShowing) {
+    return;
+  }
+  if (_updateDialogShowing) return;
+  final ctx = _navKey.currentContext;
+  if (ctx == null || !ctx.mounted) return;
+  _deepHandledSeq = seq;
+  _deepDialogShowing = true;
+  final name = snap.str('deepLinkName');
+  final host = snap.str('deepLinkHost');
+  showDialog<void>(
+    context: ctx,
+    builder: (dlgCtx) => AlertDialog(
+      title: Text(t('deepImportTitle')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (name.isNotEmpty) Text(name),
+          if (host.isNotEmpty)
+            Text('${t('deepImportSource')}：$host'),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () async {
+            await _call('dismissDeepLink').catchError((_) => null);
+            if (dlgCtx.mounted) Navigator.pop(dlgCtx);
+          },
+          child: Text(t('cancel')),
+        ),
+        FilledButton(
+          onPressed: () async {
+            Navigator.pop(dlgCtx);
+            _toast(ctx, t('importing'));
+            try {
+              final r = await _call('confirmDeepLinkImport');
+              await _refresh();
+              _pageRequest.value = 1;
+              if (ctx.mounted && r is String) _toast(ctx, r);
+            } catch (e) {
+              if (ctx.mounted) _toast(ctx, '$e');
+            }
+          },
+          child: Text(t('deepImportAction')),
+        ),
+      ],
+    ),
+  ).whenComplete(() => _deepDialogShowing = false);
+}
+
 /// 更新窗口（照参考体验）：新版本号+更新说明+立即更新/稍后。
 Future<void> _showUpdateDialog(BuildContext context) async {
   if (_updateDialogShowing) return;
@@ -1278,6 +1346,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _refresh().then((_) {
+      _maybeShowDeepLink(_snap.value);
       _autoTest();
       // 打开软件自动检查更新（原生节流每天一次、稍后当天不弹）
       _call('checkUpdate', {'auto': true}).catchError((_) => null);
@@ -1292,6 +1361,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
         final snap = Snap()..m = e;
         _sampleRates(snap);
         _snap.value = snap;
+        _maybeShowDeepLink(snap);
         if (snap.boolean('updPrompt') && !_updateDialogShowing) {
           final ctx = _navKey.currentContext;
           if (ctx != null && ctx.mounted) {
@@ -1701,6 +1771,23 @@ class _ShellState extends State<Shell> {
   int _page = 0;
   double? _dragX;
   int? _dragPos;
+
+  void _onPageRequest() {
+    final v = _pageRequest.value;
+    if (v >= 0 && mounted) setState(() => _page = v);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _pageRequest.addListener(_onPageRequest);
+  }
+
+  @override
+  void dispose() {
+    _pageRequest.removeListener(_onPageRequest);
+    super.dispose();
+  }
 
   List<int> _visiblePages(Snap snap) => [
     if (snap.boolOr('navShowHome', true)) 0,

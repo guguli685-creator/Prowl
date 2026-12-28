@@ -13,7 +13,7 @@ plain-language rules page.
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v0.50-E91E63)
+![Version](https://img.shields.io/badge/version-v0.51-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.11-16283C)
@@ -24,7 +24,7 @@ plain-language rules page.
 
 <table width="100%">
 <tr><th align="left">Platform</th><th align="left">Direct link</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.50/Prowl-v0.50.apk">Prowl-v0.50.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.51/Prowl-v0.51.apk">Prowl-v0.51.apk</a></td></tr>
 </table>
 
 Upgrade installs keep your data · package `com.jamie.proxy` · minSdk 29 · by Su Wanqing
@@ -43,7 +43,7 @@ nodes, open the Rules tab to tune routing. No sing-box config knowledge needed.
 
 | | |
 |---|---|
-| **Import** | File / clipboard / link; sing-box JSON, Base64 node strings, Clash YAML (vless / vmess / trojan / ss / hysteria2 and more) |
+| **Import** | File / clipboard / link / one-tap deep links (clash://, prowl://, sing-box://, with a confirmation dialog — never silent); sing-box JSON, Base64 node strings, Clash YAML (including proxy-providers and rule-providers, shell-cached and refreshed by interval); unsupported nodes (e.g. XHTTP) are counted and reported, never silently dropped |
 | **Subscriptions** | Auto-update, dedupe on update, remaining / used / total traffic and expiry date (userinfo header first, info-node text as fallback, never fabricated) |
 | **Group auto-recognition** | Every config groups nodes differently, so groups are recognized by structure (selector / urltest / select / url-test / fallback / load-balance / relay). Names, order, members and defaults come from the config itself — no per-provider adaptation. Pure-node configs get a template group. Home is a group list; tap a group to open a bottom sheet with its members |
 | **Modes** | Smart / Global / Direct only. Smart uses a built-in template: bypass mainland China, ad blocking, AI / YouTube / Google / Telegram / GitHub / TikTok service routing, bundled rule-sets with background updates |

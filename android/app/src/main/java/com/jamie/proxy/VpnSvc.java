@@ -635,6 +635,27 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                 if (cur == null || !configId.equals(cur.id)) return;
                 String content = Store.read(this, cur.id);
                 if (content == null) return;
+                // Clash providers 按 interval 刷新（v0.51）：
+                // 规则集重拉重转，变了热重载；节点源过期触发
+                // 整份订阅更新（节点随订阅链刷新，失败保留旧）
+                try {
+                    if (ClashProviders.proxyProviderStale(
+                            this, content) && cur.isSub) {
+                        String err = SubUpdateReceiver.updateOne(
+                                this, configId);
+                        if (err == null) return;
+                        Box.appendLog("clash proxy-provider "
+                                + "refresh via sub update failed: "
+                                + err);
+                    } else if (ClashProviders.refreshRuleProviders(
+                            this, content)) {
+                        reloadBox();
+                        return;
+                    }
+                } catch (Throwable e) {
+                    Box.appendLog("clash provider refresh failed: "
+                            + e.getClass().getSimpleName());
+                }
                 String full = Store.buildRuntimeConfig(this, content);
                 java.util.List<RuleSets.RemoteSet> stale =
                         new ArrayList<>();
@@ -647,7 +668,16 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                         stale.add(s);
                     }
                 }
-                if (stale.isEmpty()) return;
+                if (stale.isEmpty()) {
+                    // 有 Clash providers 时保持分钟级巡检等
+                    // interval 到期；没有则同旧行为退出
+                    if (!ClashProviders.hasProviders(content)) {
+                        return;
+                    }
+                    try { Thread.sleep(60L * 1000); }
+                    catch (InterruptedException e) { return; }
+                    continue;
+                }
                 int changed = RuleSets.downloadAllAuto(this,
                         RuleSets.dir(this), stale, 10000, 30000);
                 if (gen != ruleSetUpdateGen

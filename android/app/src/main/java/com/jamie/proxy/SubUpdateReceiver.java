@@ -78,7 +78,12 @@ public class SubUpdateReceiver extends BroadcastReceiver {
         try {
             String[] fetched = fetch(meta.url);
             String raw = fetched[0];
-            String content = SubParser.convert(raw);
+            java.util.List<String> warnings =
+                    new java.util.ArrayList<>();
+            String content = SubParser.convert(c, raw, warnings);
+            for (String w : warnings) {
+                Box.appendLog("订阅更新提示：" + w);
+            }
             String mergedInfo = Store.mergeSubInfo(fetched[2],
                     Store.extractSubInfo(content));
             if (!mergedInfo.isEmpty()) meta.subInfo = mergedInfo;
