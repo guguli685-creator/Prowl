@@ -13,7 +13,7 @@ plain-language rules page.
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v0.49-E91E63)
+![Version](https://img.shields.io/badge/version-v0.50-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.11-16283C)
@@ -24,12 +24,12 @@ plain-language rules page.
 
 <table width="100%">
 <tr><th align="left">Platform</th><th align="left">Direct link</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.49/Prowl-v0.49.apk">Prowl-v0.49.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.50/Prowl-v0.50.apk">Prowl-v0.50.apk</a></td></tr>
 </table>
 
 Upgrade installs keep your data · package `com.jamie.proxy` · minSdk 29 · by Su Wanqing
 
-Telegram backup channel: [t.me/Prowl999](https://t.me/Prowl999) — grab releases there when GitHub is unreachable.
+Telegram backup channel: [t.me/ProwlSuWanqing](https://t.me/ProwlSuWanqing) — grab releases there when GitHub is unreachable.
 
 ## Quick start
 

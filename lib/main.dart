@@ -3273,8 +3273,8 @@ Widget _page(List<Widget> children, {Future<void> Function()? onRefresh}) =>
     );
 
 /// 首页速度大卡：两列严格等宽（左下行右上行），标签圆点与
-/// 波形线色对应、大数字等宽数字同基线不跳动；选择组→出口
-/// 节点一行路径；波形独立一块裁剪不压字；本次流量与上方
+/// 波形线色对应、大数字等宽数字同基线不跳动；当前节点名
+/// 一行省略号截断；波形独立一块裁剪不压字；本次流量与上方
 /// 同列对齐。间距统一 16/10/6。
 Widget _speedCard(BuildContext context, Snap snap) {
   final cs = Theme.of(context).colorScheme;
@@ -3316,24 +3316,14 @@ Widget _speedCard(BuildContext context, Snap snap) {
       ],
     ),
   );
-  // 入口/出口简化为一行路径：选择组名 → 出口真实节点，
-  // 不写入口/出口标签、不重复入口组名；直选真节点只显节点名。
+  // 化繁为简：只显示当前节点名（出口真实节点，自动选择等
+  // 状态同理），不要组名前缀和箭头；节点名不改写不解析，
+  // 一行省略号截断不折行（见下方 Text maxLines/ellipsis）。
   String pathLine() {
     if (snap.state != 2) return t('disconnected');
-    final entry = snap.str('entryNode').trim();
     final exit = snap.str('exitNode').trim();
-    if (exit.isEmpty) return entry;
-    if (entry.isEmpty || entry == exit) return exit;
-    var group = entry.split(' · ').last.trim();
-    group = group
-        .replaceFirst(
-          RegExp(r'^[\u{1F1E6}-\u{1F1FF}]{2}\s*', unicode: true),
-          '',
-        )
-        .replaceFirst(RegExp(r'^\u{1F310}\s*', unicode: true), '')
-        .trim();
-    if (group.isEmpty || group == exit) return exit;
-    return '$group → $exit';
+    if (exit.isNotEmpty) return exit;
+    return snap.str('entryNode').trim();
   }
 
   Widget totalCol(String arrow, int bytes) => Expanded(
@@ -3377,6 +3367,8 @@ Widget _speedCard(BuildContext context, Snap snap) {
           const SizedBox(height: _s10),
           Text(
             pathLine(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13,
               height: 1.35,
@@ -9116,8 +9108,8 @@ class AboutPage extends StatelessWidget {
             ),
             linkRow(
               'Telegram',
-              't.me/Prowl999',
-              'https://t.me/Prowl999',
+              't.me/ProwlSuWanqing',
+              'https://t.me/ProwlSuWanqing',
               icon: Icons.send_outlined,
             ),
           ], dividerIndent: _s16),
