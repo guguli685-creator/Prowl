@@ -58,6 +58,7 @@ public class MainActivity extends FlutterActivity {
     private static final int REQ_NOTIF = 1003;
     private static final int REQ_ROUTE_FILE = 1004;
     private static final int REQ_ROUTE_EXPORT = 1005;
+    private static final int REQ_AWA_FILE = 1006;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private EventChannel.EventSink sink;
@@ -65,6 +66,7 @@ public class MainActivity extends FlutterActivity {
     private MethodChannel.Result pendingVpnResult;
     private MethodChannel.Result pendingImportResult;
     private MethodChannel.Result pendingRouteResult;
+    private MethodChannel.Result pendingAwaResult;
 
     private final Box.Listener boxListener = () -> pushSnapshot(false);
     private static boolean launchAutoTried = false;
@@ -381,6 +383,7 @@ public class MainActivity extends FlutterActivity {
                 RuleSets.downloading.contains(Store.AWA_URL));
         String awaFail = RuleSets.lastFailure.get(Store.AWA_URL);
         m.put("awaFailure", awaFail == null ? "" : awaFail);
+        m.put("awaImported", Prefs.awaImported(this));
         m.put("bypassCn", Prefs.bypassCn(this));
         m.put("presetAdBlock", Prefs.adBlock(this));
         m.put("presetQuic", Prefs.blockQuic(this));
@@ -787,6 +790,21 @@ public class MainActivity extends FlutterActivity {
                                 fail == null ? "下载失败" : fail, null);
                     });
                 }, "update-awa").start();
+                break;
+            }
+            case "importAwaFile": {
+                // 后路导入：与自定义路由导入同一文件选择逻辑
+                pendingAwaResult = result;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                try {
+                    startActivityForResult(intent, REQ_AWA_FILE);
+                } catch (Exception e) {
+                    pendingAwaResult = null;
+                    result.error("pick", String.valueOf(e.getMessage()),
+                            null);
+                }
                 break;
             }
             case "saveCustomRoute": {
@@ -1930,6 +1948,48 @@ public class MainActivity extends FlutterActivity {
                             e.getMessage(), null));
                 }
             }, "custom-route-file").start();
+        } else if (requestCode == REQ_AWA_FILE) {
+            MethodChannel.Result r = pendingAwaResult;
+            pendingAwaResult = null;
+            if (r == null) return;
+            if (resultCode != RESULT_OK || data == null
+                    || data.getData() == null) {
+                r.success("cancelled");
+                return;
+            }
+            Uri uri = data.getData();
+            new Thread(() -> {
+                try {
+                    byte[] bytes;
+                    try (InputStream in = getContentResolver()
+                            .openInputStream(uri)) {
+                        ByteArrayOutputStream bos =
+                                new ByteArrayOutputStream();
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            bos.write(buf, 0, n);
+                            if (bos.size() > 32 * 1024 * 1024) {
+                                throw new Exception("file too large");
+                            }
+                        }
+                        bytes = bos.toByteArray();
+                    }
+                    RuleSets.importAwa(this, bytes);
+                    handler.post(() -> {
+                        applyRuntimeChange();
+                        pushSnapshot(true);
+                        r.success(true);
+                    });
+                } catch (IllegalArgumentException e) {
+                    // 不是合法规则集：旧缓存未动，界面给本地化原因
+                    handler.post(() -> r.error("awa_invalid",
+                            "invalid", null));
+                } catch (Exception e) {
+                    handler.post(() -> r.error("awa_import",
+                            String.valueOf(e.getMessage()), null));
+                }
+            }, "import-awa-file").start();
         }
     }
 

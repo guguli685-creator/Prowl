@@ -234,7 +234,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                 // 自动更新关：只用内置/缓存，不后台下载。
                 Box.appendLog("rule-set direct attempt: "
                         + prepared.missing.size() + " missing");
-                RuleSets.downloadAll(RuleSets.dir(this),
+                RuleSets.downloadAllAuto(this, RuleSets.dir(this),
                         prepared.missing, 5000, 8000);
                 prepared = prepareRuntime(content, meta.id, 1000);
             }
@@ -587,11 +587,14 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                     for (RuleSets.RemoteSet m : want) {
                         if (m.url.equals(rs.url)) dup = true;
                     }
-                    if (!dup && RuleSets.stale(
-                            RuleSets.dir(this), rs)) want.add(rs);
+                    if (!dup && !RuleSets.awaAutoPaused(this, rs)
+                            && RuleSets.stale(
+                                    RuleSets.dir(this), rs)) {
+                        want.add(rs);
+                    }
                 }
-                RuleSets.downloadAll(RuleSets.dir(this), want,
-                        10000, 30000);
+                RuleSets.downloadAllAuto(this, RuleSets.dir(this),
+                        want, 10000, 30000);
                 if (gen != ruleSetGen || Box.state != Box.STARTED) {
                     return;
                 }
@@ -639,12 +642,13 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                     if (RuleSets.isDisabled(this, configId, s)) {
                         continue;
                     }
+                    if (RuleSets.awaAutoPaused(this, s)) continue;
                     if (RuleSets.stale(RuleSets.dir(this), s)) {
                         stale.add(s);
                     }
                 }
                 if (stale.isEmpty()) return;
-                int changed = RuleSets.downloadAll(
+                int changed = RuleSets.downloadAllAuto(this,
                         RuleSets.dir(this), stale, 10000, 30000);
                 if (gen != ruleSetUpdateGen
                         || Box.state != Box.STARTED) return;

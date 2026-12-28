@@ -716,6 +716,30 @@ const _str = <String, List<String>>{
     '秋風ルールを更新しました',
     'AWAvenue 규칙 업데이트 완료',
   ],
+  'awaImport': [
+    '导入规则文件',
+    'Import rule file',
+    'ファイルをインポート',
+    '파일 가져오기',
+  ],
+  'awaImported': [
+    '已导入 · 自动更新已暂停',
+    'Imported · auto-update paused',
+    'インポート済み · 自動更新停止中',
+    '가져옴 · 자동 업데이트 일시중지',
+  ],
+  'awaImportDone': [
+    '秋风规则已导入',
+    'AWAvenue rules imported',
+    '秋風ルールをインポートしました',
+    'AWAvenue 규칙 가져오기 완료',
+  ],
+  'awaImportInvalid': [
+    '不是有效的秋风规则文件',
+    'Not a valid AWAvenue rule file',
+    '有効な秋風ルールファイルではありません',
+    '유효한 AWAvenue 규칙 파일이 아닙니다',
+  ],
   'customImport': ['自定义导入', 'Custom & imported', 'カスタム・インポート', '사용자·가져오기'],
   'customRoutes': ['自定义路由', 'Custom routes', 'カスタムルート', '사용자 라우팅'],
   'customRoutesSub': [
@@ -4607,7 +4631,9 @@ class AwaRulesPage extends StatelessWidget {
                   context,
                   icon: Icons.schedule_outlined,
                   title: _awaStatus(snap),
-                  subtitle: t('awaAbout'),
+                  subtitle: snap.boolean('awaImported')
+                      ? t('awaImported')
+                      : t('awaAbout'),
                 ),
                 _row(
                   context,
@@ -4621,6 +4647,34 @@ class AwaRulesPage extends StatelessWidget {
                             await _call('updateAwa');
                             if (context.mounted) {
                               _toast(context, t('awaUpdateDone'));
+                            }
+                          } catch (e) {
+                            if (context.mounted) _toast(context, '$e');
+                          }
+                          await _refresh();
+                        },
+                ),
+                _row(
+                  context,
+                  icon: Icons.folder_open_outlined,
+                  title: t('awaImport'),
+                  chevron: true,
+                  onTap: downloading
+                      ? null
+                      : () async {
+                          try {
+                            final r = await _call('importAwaFile');
+                            if (r != 'cancelled' && context.mounted) {
+                              _toast(context, t('awaImportDone'));
+                            }
+                          } on PlatformException catch (e) {
+                            if (context.mounted) {
+                              _toast(
+                                context,
+                                e.code == 'awa_invalid'
+                                    ? t('awaImportInvalid')
+                                    : '$e',
+                              );
                             }
                           } catch (e) {
                             if (context.mounted) _toast(context, '$e');
@@ -4762,7 +4816,9 @@ class RulesPage extends StatelessWidget {
             icon: Icons.block_outlined,
             title: t('awaRules'),
             subtitle: snap.boolean('awaOn')
-                ? _awaStatus(snap)
+                ? (snap.boolean('awaImported')
+                      ? t('awaImported')
+                      : _awaStatus(snap))
                 : t('awaRulesSub'),
             catOn: snap.boolean('awaOn'),
             master: master,

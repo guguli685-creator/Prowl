@@ -76,11 +76,49 @@ final class RuleSets {
         return valid(f, "source") ? f.lastModified() : 0;
     }
 
-    /** 手动更新秋风：强制重下校验落盘，成功=有可用缓存。 */
+    static boolean isAwa(RemoteSet s) {
+        return s != null && Store.AWA_URL.equals(s.url);
+    }
+
+    /** 秋风自动更新是否暂停（手动导入后路期间）。 */
+    static boolean awaAutoPaused(Context c, RemoteSet s) {
+        return isAwa(s) && Prefs.awaImported(c);
+    }
+
+    /**
+     * 手动更新秋风：强制重下校验落盘。成功=真下到并校验过
+     * （内容没变也算成功）；失败保留旧缓存并返回 false，
+     * 不拿旧缓存冒充更新成功。成功同时恢复每日自动更新
+     * （清掉手动导入的暂停标记），失败暂停状态原样保留。
+     */
     static boolean updateAwa(Context c) {
+        int state = downloadOneState(dir(c), awaSet(), 8000, 20000);
+        if (state >= 0) Prefs.setAwaImported(c, false);
+        return state >= 0;
+    }
+
+    /**
+     * 手动导入秋风规则文件（后路）：上游新版出 bug 或下不到
+     * 时导入本地备份顶上。校验与下载同一标准（合法 sing-box
+     * source 规则集 JSON），不合法抛错且旧缓存原样保留；
+     * 成功写同一缓存位置立即生效，并暂停每日自动更新，
+     * 直到手动「立即更新」成功才恢复。
+     */
+    static void importAwa(Context c, byte[] data) throws Exception {
+        if (data == null || data.length == 0
+                || data.length > MAX_BYTES
+                || !validBytes(data, data.length, "source",
+                        data.length)) {
+            throw new IllegalArgumentException("invalid");
+        }
         RemoteSet s = awaSet();
-        downloadOne(dir(c), s, 8000, 20000);
-        return valid(fileFor(dir(c), s), s.format);
+        if (saveDownloadedState(dir(c), s, data) < 0) {
+            throw new java.io.IOException("save failed");
+        }
+        Prefs.setAwaImported(c, true);
+        lastFailure.remove(Store.AWA_URL);
+        Box.appendLog("awa rules imported: " + data.length
+                + "B, auto-update paused");
     }
 
     /** 从运行副本 JSON 收集全部远程 rule_set（URL 去重）。 */
@@ -278,6 +316,28 @@ final class RuleSets {
      * 并发下载一批规则集（上限 4）。返回内容发生变化的个数
      * （新下载或更新到不同内容）；失败保留旧缓存，只记日志类。
      */
+    /**
+     * 自动下载入口（每日更新/降级补齐/预取/启动快试）：手动
+     * 导入秋风后暂停期间，秋风集一律过滤不自动下，免得 bug
+     * 新版被自动拉回来冲掉导入的备份。手动更新不走这里。
+     */
+    static int downloadAllAuto(Context c, File dir,
+                               List<RemoteSet> sets,
+                               int connectTimeoutMs,
+                               int readTimeoutMs) {
+        List<RemoteSet> want = new ArrayList<>();
+        for (RemoteSet s : sets) {
+            if (awaAutoPaused(c, s)) {
+                Box.appendLog("awa auto-update paused (imported),"
+                        + " skip");
+                continue;
+            }
+            want.add(s);
+        }
+        return downloadAll(dir, want, connectTimeoutMs,
+                readTimeoutMs);
+    }
+
     static int downloadAll(File dir, List<RemoteSet> sets,
                            int connectTimeoutMs, int readTimeoutMs) {
         if (sets == null || sets.isEmpty()) return 0;
@@ -303,16 +363,24 @@ final class RuleSets {
     /** 下一个规则集：校验后原子落盘 fsync。内容变了返回 true。 */
     static boolean downloadOne(File dir, RemoteSet s,
                                int connectTimeoutMs, int readTimeoutMs) {
+        return downloadOneState(dir, s, connectTimeoutMs,
+                readTimeoutMs) > 0;
+    }
+
+    /** 同 downloadOne，三态：1=内容变了，0=下到且校验过但
+     *  内容未变，-1=失败（旧缓存保留）。手动更新靠它区分
+     *  「真更新成功」与「失败但旧缓存还在」。 */
+    static int downloadOneState(File dir, RemoteSet s,
+                                int connectTimeoutMs,
+                                int readTimeoutMs) {
         String tag = s.tag == null || s.tag.isEmpty() ? "?" : s.tag;
         downloading.add(s.url);
         try {
             byte[] data = fetchWithMirrors(s.url, connectTimeoutMs,
                     readTimeoutMs);
-            boolean ok = saveDownloaded(dir, s, data);
-            if (ok || valid(fileFor(dir, s), s.format)) {
-                lastFailure.remove(s.url);
-            }
-            return ok;
+            int state = saveDownloadedState(dir, s, data);
+            if (state >= 0) lastFailure.remove(s.url);
+            return state;
         } catch (Exception e) {
             String reason = failureReason(e);
             lastFailure.put(s.url, reason);
@@ -321,7 +389,7 @@ final class RuleSets {
                     + e.getClass().getSimpleName()
                     + (e.getMessage() == null ? ""
                             : " " + firstLine(e.getMessage())));
-            return false;
+            return -1;
         } finally {
             downloading.remove(s.url);
         }
@@ -383,16 +451,18 @@ final class RuleSets {
         throw last == null ? new java.io.IOException("no url") : last;
     }
 
-    /** 下载内容校验 + 原子落盘 fsync；内容变了返回 true，
-     *  失败/无效保留旧缓存。 */
-    static boolean saveDownloaded(File dir, RemoteSet s, byte[] data) {
+    /** 下载/导入内容校验 + 原子落盘 fsync；三态：1=内容变了，
+     *  0=校验过但与旧缓存相同（mtime 刷新），-1=失败/无效，
+     *  旧缓存保留不被冲掉。 */
+    static int saveDownloadedState(File dir, RemoteSet s,
+                                   byte[] data) {
         String tag = s.tag == null || s.tag.isEmpty() ? "?" : s.tag;
         try {
             if (!validBytes(data, data.length, s.format, data.length)) {
                 lastFailure.put(s.url, "格式不对");
                 Box.appendLog("rule-set download invalid content: "
                         + tag + " " + data.length + "B");
-                return false;
+                return -1;
             }
             File target = fileFor(dir, s);
             boolean changed = true;
@@ -425,12 +495,12 @@ final class RuleSets {
             }
             Box.appendLog("rule-set downloaded: " + tag + " "
                     + data.length + "B" + (changed ? "" : " (unchanged)"));
-            return changed;
+            return changed ? 1 : 0;
         } catch (Exception e) {
             lastFailure.put(s.url, failureReason(e));
             Box.appendLog("rule-set save failed: " + tag + " "
                     + e.getClass().getSimpleName());
-            return false;
+            return -1;
         }
     }
 
@@ -886,7 +956,7 @@ final class RuleSets {
                 if (!missing.isEmpty()) {
                     Box.appendLog("rule-set prefetch direct: "
                             + missing.size() + " missing");
-                    downloadAll(dir(c), missing, 8000, 20000);
+                    downloadAllAuto(c, dir(c), missing, 8000, 20000);
                 }
             } catch (Throwable ignored) { }
         }, "rule-set-prefetch").start();

@@ -505,6 +505,15 @@ public final class Prefs {
     public static void setAwaOn(Context c, boolean on) {
         setAdSource(c, on ? "awa" : "builtin");
     }
+    /** 秋风手动导入后路（v0.48）：导入本地规则文件后为 true，
+     *  每日自动更新暂停（免得 bug 新版又被拉回来）；只有手动
+     *  「立即更新」成功才清掉。开关关/开不清除，重启不丢。 */
+    public static boolean awaImported(Context c) {
+        return sp(c).getBoolean("awa_imported", false);
+    }
+    public static void setAwaImported(Context c, boolean v) {
+        sp(c).edit().putBoolean("awa_imported", v).commit();
+    }
     public static boolean serviceOn(Context c, String svc) {
         return sp(c).getBoolean("preset_svc_" + svc, true);
     }

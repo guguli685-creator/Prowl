@@ -13,7 +13,7 @@ plain-language rules page.
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v0.47-E91E63)
+![Version](https://img.shields.io/badge/version-v0.48-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.11-16283C)
@@ -24,7 +24,7 @@ plain-language rules page.
 
 <table width="100%">
 <tr><th align="left">Platform</th><th align="left">Direct link</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.47/Prowl-v0.47.apk">Prowl-v0.47.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.48/Prowl-v0.48.apk">Prowl-v0.48.apk</a></td></tr>
 </table>
 
 Upgrade installs keep your data · package `com.jamie.proxy` · minSdk 29 · by Su Wanqing
@@ -54,7 +54,7 @@ nodes, open the Rules tab to tune routing. No sing-box config knowledge needed.
 | | |
 |---|---|
 | **Rules page** | A dedicated Rules tab: one master switch, then Built-in / AWAvenue ads / Custom import categories, each with a whole-category switch outside and per-rule switches inside (bypass mainland China, ad blocking, block QUIC, AI / streaming / Google / Telegram / GitHub / TikTok / push routing). Rules apply globally across nodes and hot-reload on toggle |
-| **AWAvenue ads rule** | Its own card with update status and manual update; on = AWAvenue replaces built-in ad blocking, off = back to built-in; the shell downloads and validates it daily, falling back to built-in on failure without dropping the connection |
+| **AWAvenue ads rule** | Its own card with update status and manual update; on = AWAvenue replaces built-in ad blocking, off = back to built-in; the shell downloads and validates it daily, falling back to built-in on failure without dropping the connection; a local rule file can also be imported manually as a fallback, pausing auto-update until manual update resumes it |
 | **Custom routing** | Card rules matching domain / IP / app / port / network, with a Proxy / Direct / Block action capsule; long-press multi-select; import rule files and rule-set links, export your rules. Runs before built-in rules, Smart mode only |
 
 ### Status & updates

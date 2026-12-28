@@ -11,7 +11,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v0.47-E91E63)
+![Version](https://img.shields.io/badge/version-v0.48-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.11-16283C)
@@ -22,7 +22,7 @@
 
 <table width="100%">
 <tr><th align="left">平台</th><th align="left">直链</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.47/Prowl-v0.47.apk">Prowl-v0.47.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.48/Prowl-v0.48.apk">Prowl-v0.48.apk</a></td></tr>
 </table>
 
 覆盖安装保留数据 · 包名 `com.jamie.proxy` · minSdk 29 · 作者 Su Wanqing
@@ -51,7 +51,7 @@
 | | |
 |---|---|
 | **规则页** | 独立「规则」页：总开关一键全关/全开，下面内置规则 / 秋风广告规则 / 自定义导入三类，卡外整类开关、点进详情逐项开关（绕过大陆、屏蔽广告、屏蔽 QUIC、AI / 影音 / Google / Telegram / GitHub / TikTok / 推送分流）。规则全局生效，切换节点不用重设，开关改完立即热更新 |
-| **秋风广告规则** | 独立卡带更新状态与手动更新；开 = 秋风替代内置广告，关 = 回内置；壳下载校验、每日自动更新、失败回退内置不断连 |
+| **秋风广告规则** | 独立卡带更新状态与手动更新；开 = 秋风替代内置广告，关 = 回内置；壳下载校验、每日自动更新、失败回退内置不断连；也可手动导入本地规则文件作后路，导入后暂停自动更新、点立即更新恢复 |
 | **自定义路由** | 卡片式规则：域名 / IP / 应用 / 端口 / 网络匹配，动作胶囊 代理 / 直连 / 屏蔽点按切换，长按多选删除；可导入规则文件与规则集链接、可导出，排在内置规则之前，智能模式生效 |
 
 ### 状态与更新
