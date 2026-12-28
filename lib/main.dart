@@ -8985,13 +8985,19 @@ class AboutPage extends StatelessWidget {
         ),
       ),
     );
-    Widget linkRow(String title, String sub, String url) => _row(
-      context,
-      title: title,
-      subtitle: sub,
-      trailing: Icon(Icons.open_in_new, size: 18, color: cs.onSurfaceVariant),
-      onTap: () => open(url),
-    );
+    Widget linkRow(String title, String sub, String url, {IconData? icon}) =>
+        _row(
+          context,
+          icon: icon,
+          title: title,
+          subtitle: sub,
+          trailing: Icon(
+            Icons.open_in_new,
+            size: 18,
+            color: cs.onSurfaceVariant,
+          ),
+          onTap: () => open(url),
+        );
     return Scaffold(
       appBar: AppBar(title: Text(t('about')), elevation: 0),
       body: ValueListenableBuilder<Snap>(
@@ -9107,6 +9113,12 @@ class AboutPage extends StatelessWidget {
               '${t('coreRepo')} sing-box ${snap.str('coreVersion')}',
               'github.com/SagerNet/sing-box',
               'https://github.com/SagerNet/sing-box',
+            ),
+            linkRow(
+              'Telegram',
+              't.me/Prowl999',
+              'https://t.me/Prowl999',
+              icon: Icons.send_outlined,
             ),
           ], dividerIndent: _s16),
           section(t('contributors')),
