@@ -43,9 +43,9 @@ void main() {
   });
 
   test('拉起 MainActivity 的入口统一 NEW_TASK|CLEAR_TOP|SINGLE_TOP', () {
+    // Update.java 不再发通知拉起主界面（打开软件弹窗替代），不在此列。
     const files = [
       'VpnSvc.java',
-      'Update.java',
       'ProxyTileService.java',
       'ProxyWidgetProvider.java',
     ];

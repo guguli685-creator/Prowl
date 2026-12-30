@@ -612,7 +612,8 @@ public class MainActivity extends FlutterActivity {
         m.put("updProgress", Update.progress);
         m.put("updDownloaded", Update.downloaded);
         m.put("updTotal", Update.total);
-        m.put("updPrompt", Update.prompt);
+        m.put("updSnoozed", Update.snoozedToday(this));
+        m.put("updCanInstall", Update.canInstall(this));
         m.put("theme", Prefs.themePref(this));
         m.put("language", Prefs.languagePref(this));
         m.put("insecureTls", Prefs.insecureTls(this));
@@ -1189,11 +1190,6 @@ public class MainActivity extends FlutterActivity {
                 break;
             case "snoozeUpdate":
                 Update.snooze(this);
-                pushSnapshot(true);
-                result.success(true);
-                break;
-            case "ackUpdatePrompt":
-                Update.prompt = false;
                 pushSnapshot(true);
                 result.success(true);
                 break;

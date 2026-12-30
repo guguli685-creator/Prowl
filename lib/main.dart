@@ -744,18 +744,24 @@ const _str = <String, List<String>>{
   'checkUpdate': ['检查更新', 'Check for updates', 'アップデート確認', '업데이트 확인'],
   'autoCheckUpdate': ['自动检查更新', 'Auto check updates', '自動確認', '자동 확인'],
   'autoCheckUpdateSub': [
-    '每天一次，有新版提醒',
-    'Once a day, notify on new version',
-    '1日1回、新版を通知',
-    '하루 한 번, 새 버전 알림',
+    '打开软件时检查，有新版弹窗',
+    'Check on launch, prompt on new version',
+    '起動時に確認、新版はポップアップ',
+    '실행 시 확인, 새 버전 팝업',
   ],
   'checkingUpdate': ['正在检查…', 'Checking…', '確認中…', '확인 중…'],
   'latestVersion': ['已是最新版本', 'Already up to date', '最新版です', '최신 버전입니다'],
   'newVersion': ['发现新版本', 'New version', '新バージョン', '새 버전'],
-  'updateNow': ['立即更新', 'Update now', '今すぐ更新', '지금 업데이트'],
+  'updateNow': ['下载更新', 'Download update', 'ダウンロード', '업데이트 다운로드'],
   'later': ['稍后', 'Later', '後で', '나중에'],
   'downloading': ['正在下载', 'Downloading', 'ダウンロード中', '다운로드 중'],
   'cancelDownload': ['取消下载', 'Cancel download', 'キャンセル', '다운로드 취소'],
+  'installPermHint': [
+    '允许安装后返回，即可继续安装',
+    'Allow installs, then return to continue',
+    'インストールを許可して戻ると続行',
+    '설치를 허용하고 돌아오면 계속됩니다',
+  ],
   'updateFailed': ['更新失败', 'Update failed', '更新に失敗', '업데이트 실패'],
   'openReleasePage': [
     '打开 Release 页',
@@ -1161,6 +1167,62 @@ Map<dynamic, dynamic> mergeSnapMap(
 final _navKey = GlobalKey<NavigatorState>();
 bool _updateDialogShowing = false;
 
+/// 本次打开已自动弹过的版本：同一版不重复弹，新版再弹；
+/// 点「稍后」另有原生当天记录，下次打开（次日）再弹。
+String _updatePromptShownTag = '';
+
+/// 等安装授权回来续装：下完校验过但无安装权限时置位，
+/// 从系统授权页返回且已授权就自动拉起安装，用户只点安装。
+bool _pendingInstall = false;
+
+/// 自动弹窗判定（打开软件查到新版才弹）：自动检查关、
+/// 当天点过稍后、本次已弹过同版、弹窗已在，一律不弹。
+bool shouldShowUpdatePrompt({
+  required String state,
+  required bool autoOn,
+  required bool snoozedToday,
+  required String tag,
+  required String shownTag,
+  required bool dialogShowing,
+}) =>
+    (state == 'available' || state == 'ready') &&
+    autoOn &&
+    !snoozedToday &&
+    tag.isNotEmpty &&
+    tag != shownTag &&
+    !dialogShowing;
+
+/// 授权回来续装判定：待装、已授权、包已下好校验过才续，
+/// 未授权不反复跳授权页。
+bool shouldResumeInstall({
+  required bool pending,
+  required bool canInstall,
+  required String state,
+}) =>
+    pending && canInstall && state == 'ready';
+
+/// 更新说明简洁版：去掉 Markdown 标记与下载表格/链接段，
+/// 只留标题行与条目，弹窗里一眼看完。
+String cleanUpdateNotes(String raw) {
+  final out = <String>[];
+  for (var line in raw.split('\n')) {
+    line = line.trim();
+    if (line.isEmpty) continue;
+    if (line.startsWith('|')) continue; // 下载表格
+    if (line.startsWith('##')) continue; // 段标题（本次更新/下载）
+    line = line.replaceAll('**', '');
+    line = line.replaceAllMapped(
+      RegExp(r'\[([^\]]+)\]\([^)]*\)'),
+      (m) => m.group(1) ?? '',
+    );
+    if (line.startsWith('- ')) line = '· ${line.substring(2)}';
+    if (line.contains('覆盖安装保留数据')) continue;
+    out.add(line);
+    if (out.length >= 10) break;
+  }
+  return out.join('\n');
+}
+
 /// 深链导入成功后跳配置页的请求（Shell 监听）。
 final _pageRequest = ValueNotifier<int>(-1);
 int _deepHandledSeq = 0;
@@ -1234,9 +1296,9 @@ Future<void> _showUpdateDialog(BuildContext context) async {
           constraints: const BoxConstraints(maxHeight: 320),
           child: SingleChildScrollView(
             child: SelectableText(
-              snap.str('updNotes').trim().isEmpty
+              cleanUpdateNotes(snap.str('updNotes')).isEmpty
                   ? snap.str('updTag')
-                  : snap.str('updNotes').trim(),
+                  : cleanUpdateNotes(snap.str('updNotes')),
             ),
           ),
         ),
@@ -1284,8 +1346,9 @@ Future<void> _startUpdateDownload(BuildContext context) async {
             Navigator.pop(ctx);
             if (state == 'ready') {
               final r = await _call('installUpdate').catchError((_) => null);
-              if (r == 'needPermission' && context.mounted) {
-                _toast(context, t('permInstall'));
+              if (r == 'needPermission') {
+                _pendingInstall = true;
+                if (context.mounted) _toast(context, t('installPermHint'));
               }
             } else if (state == 'error' && context.mounted) {
               _toast(context, '${t('updateFailed')}: ${snap.str('updError')}');
@@ -1726,7 +1789,21 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _resumed = state == AppLifecycleState.resumed;
     // 回到前台自动测（合并开关开时）；后台不测。
-    if (_resumed) _refresh().then((_) => _autoTest());
+    if (_resumed) {
+      _refresh().then((_) {
+        _autoTest();
+        // 从安装授权页回来：已授权就自动拉起安装，只点安装。
+        final snap = _snap.value;
+        if (shouldResumeInstall(
+          pending: _pendingInstall,
+          canInstall: snap.boolean('updCanInstall'),
+          state: snap.str('updState'),
+        )) {
+          _pendingInstall = false;
+          _call('installUpdate').catchError((_) => null);
+        }
+      });
+    }
   }
 
   @override
@@ -1736,7 +1813,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
     _refresh().then((_) {
       _maybeShowDeepLink(_snap.value);
       _autoTest();
-      // 打开软件自动检查更新（原生节流每天一次、稍后当天不弹）
+      // 打开软件自动检查更新：有新版弹窗，稍后当天不弹
       _call('checkUpdate', {'auto': true}).catchError((_) => null);
     });
     // 前台每 60 秒自动重测，延迟实时刷新；后台不测。
@@ -1751,10 +1828,18 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
         _sampleRates(snap);
         _snap.value = snap;
         _maybeShowDeepLink(snap);
-        if (snap.boolean('updPrompt') && !_updateDialogShowing) {
+        if (!_deepDialogShowing &&
+            shouldShowUpdatePrompt(
+              state: snap.str('updState'),
+              autoOn: snap.boolOr('autoUpdate', true),
+              snoozedToday: snap.boolean('updSnoozed'),
+              tag: snap.str('updTag'),
+              shownTag: _updatePromptShownTag,
+              dialogShowing: _updateDialogShowing,
+            )) {
           final ctx = _navKey.currentContext;
           if (ctx != null && ctx.mounted) {
-            _call('ackUpdatePrompt').catchError((_) => null);
+            _updatePromptShownTag = snap.str('updTag');
             _showUpdateDialog(ctx);
           }
         }

@@ -1,9 +1,5 @@
 package com.jamie.proxy;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -36,7 +32,10 @@ import java.util.Locale;
  * 有新版下载 APK，校验包名/版本/签名证书（与当前安装一致，
  * 当前 debug 签名同理）后拉起系统安装。失败不假装已是最新，
  * 界面给打开 Release 页的真实入口。
- * 自动检查每天一次；同一版本点稍后后当天不再弹。
+ * 打开软件自动检查（开关开时每次冷启动查）；同一版本
+ * 点稍后后当天不再弹，下次打开（次日）或更新版本再弹。
+ * 下载走 Release 直链 DOWNLOAD_BASE+tag/Prowl-tag.apk，
+ * 应用内直下跟随重定向到 CDN，不跳浏览器。
  */
 final class Update {
     static final String LATEST_API =
@@ -59,7 +58,6 @@ final class Update {
     static volatile int progress = 0;
     static volatile long downloaded = 0;
     static volatile long total = 0;
-    static volatile boolean prompt = false;
     private static volatile boolean cancelDownload = false;
     private static volatile HttpURLConnection activeConn;
     static volatile Runnable listener;
@@ -89,8 +87,21 @@ final class Update {
                 .putString("update_snooze_version", tag)
                 .putString("update_snooze_day", today())
                 .commit();
-        prompt = false;
         changed();
+    }
+
+    /** 当前版本今天点过稍后：当天不再自动弹。 */
+    static boolean snoozedToday(Context c) {
+        return !tag.isEmpty()
+                && tag.equals(Prefs.sp(c).getString(
+                        "update_snooze_version", ""))
+                && today().equals(Prefs.sp(c).getString(
+                        "update_snooze_day", ""));
+    }
+
+    static boolean canInstall(Context c) {
+        return Build.VERSION.SDK_INT < 26
+                || c.getPackageManager().canRequestPackageInstalls();
     }
 
     static String currentVersion(Context c) {
@@ -117,19 +128,21 @@ final class Update {
         return 0;
     }
 
-    /** 检查更新。auto=true 时节流：关自动/24h 内查过直接返回。 */
+    /**
+     * 检查更新。auto=true（打开软件）时：开关关直接返回，
+     * 开则每次冷启动都查——发版当天打开就能查到弹窗，
+     * 不被节流挡住；弹窗频率由稍后记录与 Dart 会话判定管。
+     * 已下载待装（ready）不重查，免得盖掉待装状态。
+     */
     static void check(Context c, boolean auto, Runnable done) {
-        if ("checking".equals(state) || "downloading".equals(state)) {
+        if ("checking".equals(state) || "downloading".equals(state)
+                || (auto && "ready".equals(state))) {
             if (done != null) done.run();
             return;
         }
-        if (auto) {
-            if (!autoOn(c)) { if (done != null) done.run(); return; }
-            long last = Prefs.sp(c).getLong("update_last_check", 0);
-            if (System.currentTimeMillis() - last < 24L * 3600 * 1000) {
-                if (done != null) done.run();
-                return;
-            }
+        if (auto && !autoOn(c)) {
+            if (done != null) done.run();
+            return;
         }
         state = "checking";
         error = "";
@@ -147,24 +160,16 @@ final class Update {
                 version = tag.replaceFirst("^v", "");
                 notes = "";
                 digest = "";
+                // 直链：releases/download/<tag>/Prowl-<tag>.apk
                 apkUrl = DOWNLOAD_BASE + tag + "/Prowl-" + tag + ".apk";
-                Prefs.sp(c).edit().putLong("update_last_check",
-                        System.currentTimeMillis()).commit();
                 if (!version.isEmpty()
                         && compare(version, currentVersion(c)) > 0) {
                     enrichFromApi();
                     state = "available";
-                    boolean snoozed = tag.equals(Prefs.sp(c).getString(
-                            "update_snooze_version", ""))
-                            && today().equals(Prefs.sp(c).getString(
-                                    "update_snooze_day", ""));
-                    if (auto && !snoozed) {
-                        prompt = true;
-                        notifyNewVersion(c);
-                    }
+                    // 弹窗由 Dart 按状态判定（自动开关/稍后/同版
+                    // 已弹），这里不再发通知重复打扰。
                 } else {
                     state = "latest";
-                    prompt = false;
                 }
             } catch (Exception e) {
                 state = "error";
@@ -241,9 +246,7 @@ final class Update {
                     if (a == null) continue;
                     String name = a.optString("name", "");
                     if (name.equals("Prowl-" + tag + ".apk")) {
-                        String url = a.optString(
-                                "browser_download_url", "");
-                        if (!url.isEmpty()) apkUrl = url;
+                        // 下载地址保持拼好的直链，只取 digest。
                         digest = a.optString("digest", "")
                                 .replaceFirst("^sha256:", "");
                         break;
@@ -255,37 +258,6 @@ final class Update {
         } finally {
             if (conn != null) conn.disconnect();
         }
-    }
-
-    private static void notifyNewVersion(Context c) {
-        try {
-            NotificationManager nm = (NotificationManager)
-                    c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return;
-            NotificationChannel ch = new NotificationChannel("update",
-                    Prefs.t(c, "appName"),
-                    NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setSound(null, null);
-            ch.enableVibration(false);
-            nm.createNotificationChannel(ch);
-            Intent open = new Intent(c, MainActivity.class);
-            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            PendingIntent pi = PendingIntent.getActivity(c, 7, open,
-                    PendingIntent.FLAG_UPDATE_CURRENT
-                            | PendingIntent.FLAG_IMMUTABLE);
-            Notification n = new Notification.Builder(c, "update")
-                    .setSmallIcon(R.drawable.ic_stat)
-                    .setColor(Prefs.accent(c))
-                    .setContentTitle(Prefs.t(c, "appName"))
-                    .setContentText(Prefs.t(c, "newVersion") + " " + tag)
-                    .setContentIntent(pi)
-                    .setAutoCancel(true)
-                    .setOnlyAlertOnce(true)
-                    .build();
-            nm.notify(41, n);
-        } catch (Throwable ignored) { }
     }
 
     private static File apkFile(Context c) {
