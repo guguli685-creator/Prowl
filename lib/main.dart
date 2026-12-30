@@ -2263,6 +2263,17 @@ double jellyStretchForVelocity(double pxPerSec) =>
 /// 不僵在最后一帧速度上。
 double jellyDecayedVelocity(double v, double dt) => v * math.exp(-dt * 5);
 
+/// 底栏手指 x -> 页签位置，左右对称钳制。
+int navPosAt(double dx, double itemW, int count) => itemW <= 0 || count <= 0
+    ? 0
+    : safeClampI((dx / itemW).floor(), 0, count - 1);
+
+/// 是否进入底栏滑动：长按停留 300ms，或横向移动满 16px。
+/// 不用系统长按识别器——它在到期前移动超容差就取消且无拖动兜底，
+/// 快速左滑（v0.56 Jamie 真机反馈）整段手势直接死掉。
+bool navSlideShouldActivate({required double movedPx, required int heldMs}) =>
+    heldMs >= 300 || movedPx.abs() >= 16;
+
 class Shell extends StatefulWidget {
   const Shell({super.key});
   @override
@@ -2289,6 +2300,11 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
   double _dragVel = 0; // px/s，长按滑动速度
   double _skew = 0;
   int? _lastMoveUs;
+  // 底栏原始指针滑动（替代长按识别器，见 navSlideShouldActivate）
+  int? _navPointer;
+  double _navDownX = 0;
+  double _navLastX = 0;
+  Timer? _navHoldTimer;
   final _jellyTick = ValueNotifier<int>(0);
   late final _jellyTicker = createTicker(_onJellyTick);
   Duration? _lastTickAt;
@@ -2359,6 +2375,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _pageRequest.removeListener(_onPageRequest);
+    _navHoldTimer?.cancel();
     _jellyTicker.dispose();
     _jellyTick.dispose();
     super.dispose();
@@ -2465,59 +2482,94 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                           w - capsuleW - 4,
                         )
                       : activePos * itemW + (itemW - capsuleW) / 2;
-                  int posAt(double dx) =>
-                      safeClampI((dx / itemW).floor(), 0, visible.length - 1);
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (d) =>
-                        _setPage(visible[posAt(d.localPosition.dx)]),
-                    onLongPressStart: (d) {
-                      HapticFeedback.selectionClick();
+                  int posAt(double dx) => navPosAt(dx, itemW, visible.length);
+                  void activateSlide(double dx) {
+                    HapticFeedback.selectionClick();
+                    _dragVel = 0;
+                    _lastMoveUs = DateTime.now().microsecondsSinceEpoch;
+                    setState(() {
+                      _dragX = dx;
+                      _dragPos = posAt(dx);
+                    });
+                    _jellyKick(animations);
+                  }
+
+                  void endSlide({required bool commit}) {
+                    _navHoldTimer?.cancel();
+                    _navHoldTimer = null;
+                    _navPointer = null;
+                    final target = commit ? _dragPos : null;
+                    if (_dragX != null) {
                       setState(() {
-                        _dragX = d.localPosition.dx;
-                        _dragPos = posAt(d.localPosition.dx);
+                        _dragX = null;
+                        _dragPos = null;
                       });
-                      _dragVel = 0;
-                      _lastMoveUs = DateTime.now().microsecondsSinceEpoch;
-                      _jellyKick(animations);
+                    }
+                    if (target != null) _setPage(visible[target]);
+                    _jellyKick(animations);
+                  }
+
+                  return Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: (e) {
+                      if (_navPointer != null) return;
+                      _navPointer = e.pointer;
+                      _navDownX = e.localPosition.dx;
+                      _navLastX = e.localPosition.dx;
+                      // 按下即选页（原点按手感不变）；滑动落位再覆盖
+                      _setPage(visible[posAt(e.localPosition.dx)]);
+                      _navHoldTimer?.cancel();
+                      _navHoldTimer = Timer(
+                        const Duration(milliseconds: 300),
+                        () {
+                          if (!mounted || _navPointer == null) return;
+                          if (_dragX == null) activateSlide(_navLastX);
+                        },
+                      );
                     },
-                    onLongPressMoveUpdate: (d) {
+                    onPointerMove: (e) {
+                      if (e.pointer != _navPointer) return;
+                      final dx = e.localPosition.dx;
+                      _navLastX = dx;
+                      if (_dragX == null) {
+                        // 快速横滑不等长按到期，直接进入滑动（左滑修复）
+                        if (navSlideShouldActivate(
+                          movedPx: dx - _navDownX,
+                          heldMs: 0,
+                        )) {
+                          _navHoldTimer?.cancel();
+                          activateSlide(dx);
+                        }
+                        return;
+                      }
                       final now = DateTime.now().microsecondsSinceEpoch;
                       final lastUs = _lastMoveUs;
                       if (lastUs != null && _dragX != null) {
                         final dt = (now - lastUs) / 1e6;
                         if (dt > 0.004) {
-                          final v = (d.localPosition.dx - _dragX!) / dt;
+                          final v = (dx - _dragX!) / dt;
                           // 低通平滑速度，果冻拉伸不抖
                           _dragVel = _dragVel * 0.55 + v * 0.45;
                         }
                       }
                       _lastMoveUs = now;
-                      final pos = posAt(d.localPosition.dx);
+                      final pos = posAt(dx);
                       if (pos != _dragPos) {
                         HapticFeedback.selectionClick();
                       }
                       setState(() {
-                        _dragX = d.localPosition.dx;
+                        _dragX = dx;
                         _dragPos = pos;
                       });
                       _jellyKick(animations);
                     },
-                    onLongPressEnd: (_) {
-                      final target = _dragPos;
-                      setState(() {
-                        _dragX = null;
-                        _dragPos = null;
-                      });
-                      if (target != null) _setPage(visible[target]);
-                      _jellyKick(animations);
+                    onPointerUp: (e) {
+                      if (e.pointer != _navPointer) return;
+                      endSlide(commit: true);
                     },
-                    onLongPressCancel: () {
-                      setState(() {
-                        _dragX = null;
-                        _dragPos = null;
-                      });
-                      _jellyKick(animations);
+                    onPointerCancel: (e) {
+                      if (e.pointer != _navPointer) return;
+                      endSlide(commit: false);
                     },
                     child: ValueListenableBuilder<int>(
                       valueListenable: _jellyTick,
