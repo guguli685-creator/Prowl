@@ -28,8 +28,7 @@
             android:icon="@mipmap/ic_cat_app"
             android:roundIcon="@mipmap/ic_cat_app"
             android:exported="true"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
+            android:launchMode="singleTask"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -61,21 +60,15 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <activity android:name=".MainAliasTeal"
+        <!-- 图标色档别名：指向 MainActivity，组件名沿用旧子类名，
+             升级后已启用图标不消失；单任务不重复开窗 -->
+        <activity-alias android:name=".MainAliasTeal"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_teal"
-            android:roundIcon="@mipmap/ic_cat_teal"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_teal">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -90,22 +83,14 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
-        <activity android:name=".MainAliasPurple"
+        </activity-alias>
+        <activity-alias android:name=".MainAliasPurple"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_purple"
-            android:roundIcon="@mipmap/ic_cat_purple"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_purple">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -120,22 +105,14 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
-        <activity android:name=".MainAliasBlue"
+        </activity-alias>
+        <activity-alias android:name=".MainAliasBlue"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="true"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_blue"
-            android:roundIcon="@mipmap/ic_cat_blue"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_blue">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -150,22 +127,14 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
-        <activity android:name=".MainAliasGreen"
+        </activity-alias>
+        <activity-alias android:name=".MainAliasGreen"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_green"
-            android:roundIcon="@mipmap/ic_cat_green"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_green">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -180,22 +149,14 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
-        <activity android:name=".MainAliasRose"
+        </activity-alias>
+        <activity-alias android:name=".MainAliasRose"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_rose"
-            android:roundIcon="@mipmap/ic_cat_rose"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_rose">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -210,22 +171,14 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
-        <activity android:name=".MainAliasOrange"
+        </activity-alias>
+        <activity-alias android:name=".MainAliasOrange"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_orange"
-            android:roundIcon="@mipmap/ic_cat_orange"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_orange">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -240,22 +193,14 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
-        <activity android:name=".MainAliasPink"
+        </activity-alias>
+        <activity-alias android:name=".MainAliasPink"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_pink"
-            android:roundIcon="@mipmap/ic_cat_pink"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_pink">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -270,22 +215,14 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
-        <activity android:name=".MainAliasRed"
+        </activity-alias>
+        <activity-alias android:name=".MainAliasRed"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_red"
-            android:roundIcon="@mipmap/ic_cat_red"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_red">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -300,22 +237,14 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
-        <activity android:name=".MainAliasCyan"
+        </activity-alias>
+        <activity-alias android:name=".MainAliasCyan"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_cyan"
-            android:roundIcon="@mipmap/ic_cat_cyan"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_cyan">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -330,22 +259,14 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
-        <activity android:name=".MainAliasIndigo"
+        </activity-alias>
+        <activity-alias android:name=".MainAliasIndigo"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_indigo"
-            android:roundIcon="@mipmap/ic_cat_indigo"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_indigo">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -360,22 +281,14 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
-        <activity android:name=".MainAliasBrown"
+        </activity-alias>
+        <activity-alias android:name=".MainAliasBrown"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_brown"
-            android:roundIcon="@mipmap/ic_cat_brown"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_brown">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -390,22 +303,14 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
-        <activity android:name=".MainAliasSlate"
+        </activity-alias>
+        <activity-alias android:name=".MainAliasSlate"
+            android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
             android:label="@string/app_name"
             android:icon="@mipmap/ic_cat_slate"
-            android:roundIcon="@mipmap/ic_cat_slate"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme" />
+            android:roundIcon="@mipmap/ic_cat_slate">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -420,7 +325,7 @@
                 <data android:scheme="prowl" android:host="install-config" />
                 <data android:scheme="sing-box" android:host="import-remote-profile" />
             </intent-filter>
-        </activity>
+        </activity-alias>
         <receiver android:name=".SubUpdateReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

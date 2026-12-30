@@ -51,6 +51,9 @@ public class ProxyTileService extends TileService {
         tile.updateTile();
     }
 
+    // startActivityAndCollapse(Intent) 仅 API<34 分支用，
+    // >=34 已走 PendingIntent 新 API，旧分支为兼容保留。
+    @SuppressWarnings("deprecation")
     @Override public void onClick() {
         super.onClick();
         try {
@@ -62,7 +65,9 @@ public class ProxyTileService extends TileService {
                     || VpnService.prepare(this) != null) {
                 // 没配置/VPN 未授权：打开应用说清下一步
                 Intent open = new Intent(this, MainActivity.class)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 if (Build.VERSION.SDK_INT >= 34) {
                     PendingIntent pi = PendingIntent.getActivity(
                             this, 0, open,

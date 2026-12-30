@@ -775,7 +775,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         App.appendCrash(this, "start-failed", "vpn", String.valueOf(message));
         try { stopBoxInternal(); } catch (Throwable ignored) { }
         Box.setState(Box.STOPPED, message);
-        try { stopForeground(true); } catch (Throwable ignored) { }
+        try { stopForeground(STOP_FOREGROUND_REMOVE); } catch (Throwable ignored) { }
         try { stopSelf(); } catch (Throwable ignored) { }
     }
 
@@ -787,7 +787,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             Box.disconnectClient();
             if (Box.state == Box.STOPPING) {
                 Box.setState(Box.STOPPED, null);
-                stopForeground(true);
+                stopForeground(STOP_FOREGROUND_REMOVE);
                 stopSelf();
             }
         }, "box-stop").start();
@@ -842,7 +842,9 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             text = Prefs.t(this, "connecting");
         }
         Intent open = new Intent(this, MainActivity.class);
-        open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent openPi = PendingIntent.getActivity(this, 0, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Intent stop = new Intent(this, VpnSvc.class).setAction(ACTION_STOP);
@@ -956,6 +958,9 @@ public class VpnSvc extends VpnService implements PlatformInterface,
 
     /** 物理默认网络：VPN 网络永不入选；优先已验证、Wi-Fi/以太网，
      *  避免把蜂窝/未验证网络当 local DNS 出口。 */
+    // getAllNetworks API31 起弃用但无等价枚举替代（官方建议
+    // 回调跟踪，改动触及内核接口枚举，风险大于收益），保留。
+    @SuppressWarnings("deprecation")
     private Network pickDefaultNetwork() {
         if (connectivity == null) return null;
         try {
@@ -1048,7 +1053,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         }
         Builder builder = new Builder()
                 .setSession(Prefs.t(this, "appName"))
-                .setMtu((int) options.getMTU());
+                .setMtu(options.getMTU());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             builder.setMetered(false);
         }
@@ -1056,13 +1061,13 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         RoutePrefixIterator inet4 = options.getInet4Address();
         while (inet4.hasNext()) {
             RoutePrefix p = inet4.next();
-            builder.addAddress(p.address(), (int) p.prefix());
+            builder.addAddress(p.address(), p.prefix());
             hasInet4 = true;
         }
         RoutePrefixIterator inet6 = options.getInet6Address();
         while (inet6.hasNext()) {
             RoutePrefix p = inet6.next();
-            builder.addAddress(p.address(), (int) p.prefix());
+            builder.addAddress(p.address(), p.prefix());
             hasInet6 = true;
         }
         if (options.getAutoRoute()) {
@@ -1091,12 +1096,12 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                 RoutePrefixIterator r4 = options.getInet4RouteRange();
                 while (r4.hasNext()) {
                     RoutePrefix p = r4.next();
-                    builder.addRoute(p.address(), (int) p.prefix());
+                    builder.addRoute(p.address(), p.prefix());
                 }
                 RoutePrefixIterator r6 = options.getInet6RouteRange();
                 while (r6.hasNext()) {
                     RoutePrefix p = r6.next();
-                    builder.addRoute(p.address(), (int) p.prefix());
+                    builder.addRoute(p.address(), p.prefix());
                 }
             }
             // 代理范围（用户设置优先于配置 include/exclude，避免 allowed/
@@ -1124,7 +1129,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                 while (it != null && it.hasNext()) bypass.add(it.next());
                 builder.setHttpProxy(ProxyInfo.buildDirectProxy(
                         options.getHTTPProxyServer(),
-                        (int) options.getHTTPProxyServerPort(), bypass));
+                        options.getHTTPProxyServerPort(), bypass));
             } catch (Exception ignored) { }
         }
         Box.step("tun-establish");
@@ -1146,7 +1151,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             RoutePrefix p = it.next();
             try {
                 builder.addRoute(new IpPrefix(
-                        InetAddress.getByName(p.address()), (int) p.prefix()));
+                        InetAddress.getByName(p.address()), p.prefix()));
                 any = true;
             } catch (Exception ignored) { }
         }
@@ -1158,7 +1163,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             RoutePrefix p = it.next();
             try {
                 builder.excludeRoute(new IpPrefix(
-                        InetAddress.getByName(p.address()), (int) p.prefix()));
+                        InetAddress.getByName(p.address()), p.prefix()));
             } catch (Exception ignored) { }
         }
     }
@@ -1202,6 +1207,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         if (ifaceListener == listener) ifaceListener = null;
     }
 
+    @SuppressWarnings("deprecation") // 同 pickDefaultNetwork
     @Override public NetworkInterfaceIterator getInterfaces() throws Exception {
         Box.step("get-interfaces");
         List<io.nekohasekai.libbox.NetworkInterface> out = new ArrayList<>();
@@ -1354,7 +1360,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                 .setAutoCancel(true)
                 .build();
         nm.notify(notification.getIdentifier(),
-                (int) notification.getTypeID(), n);
+                notification.getTypeID(), n);
     }
 
     @Override public void cancelNotification(String identifier, int typeID) {

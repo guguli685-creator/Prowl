@@ -11,10 +11,10 @@
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v0.52-E91E63)
+![Version](https://img.shields.io/badge/version-v0.56-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
-![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.11-16283C)
+![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.12-16283C)
 
 </div>
 
@@ -22,7 +22,7 @@
 
 <table width="100%">
 <tr><th align="left">平台</th><th align="left">直链</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.52/Prowl-v0.52.apk">Prowl-v0.52.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.56/Prowl-v0.56.apk">Prowl-v0.56.apk</a></td></tr>
 </table>
 
 覆盖安装保留数据 · 包名 `com.jamie.proxy` · minSdk 29 · 作者 Su Wanqing
@@ -69,7 +69,7 @@ Telegram 备份频道：[t.me/ProwlSuWanqing](https://t.me/ProwlSuWanqing)，Git
 |---|---|
 | **分应用范围** | 选哪些应用绕过代理，保存后自动重新连接立即生效，不用手动重启 |
 | **TUN 设置** | 协议栈（gVisor / system / mixed）、MTU、严格路由、自动路由，默认最优，特殊网络才需要动 |
-| **自动连接** | 开机自动连接、打开应用自动连接、保活引导（电池白名单 / 自启动） |
+| **自动连接** | 一个开关：开机或打开应用时自动连上；保活引导（电池白名单 / 自启动） |
 | **设置套件** | 语言（跟随系统 / 简体中文 / English / 日本語 / 한국어）、主题（跟随系统 / 浅色 / 深色）、动态颜色、全局自定义色盘、权限页（全部声明权限的真实状态）、图标颜色跟随（背景恒白） |
 | **系统集成** | 快捷设置磁贴、桌面小部件、通知只显示一行上下行速度 |
 
@@ -105,11 +105,11 @@ flutter build apk --release --target-platform android-arm64
 Gradle daemon 不可用时用 `./build.sh` 手动构建（flutter assemble +
 `tools/fetch_deps.py` + aapt2 / javac / d8 / zipalign / apksigner）。
 
-内核：官方 sing-box **v1.14.11**（commit `dd41fd809165ededc39f55d8017713cc7a223b30`）
+内核：官方 sing-box **v1.14.12**（commit `68c269c0f816ab3740a29f8531ba544e56694506`）
 自编 libbox AAR（arm64，Go 1.26.12、SagerNet gomobile、NDK 30）。
 `libbox.aar` 29,078,264 B，SHA-256
 `5aeb7cf925034b13f74e49b06b4458cfbecc6b163e5670eb7558089022f759e8`，
-体积大不进 git 历史，放 Release 附件。重编：checkout sing-box v1.14.11 后
+体积大不进 git 历史，放 Release 附件。重编：checkout sing-box v1.14.12 后
 `gomobile bind -target android/arm64 -androidapi 24 -javapkg=io.nekohasekai -libname=box`
 带官方移动端构建标签（with_gvisor / with_quic / with_wireguard / with_utls /
 with_naive_outbound / with_clash_api 等），目标 `./experimental/libbox`。
@@ -126,7 +126,7 @@ with_naive_outbound / with_clash_api 等），目标 `./experimental/libbox`。
 
 - **sing-box / libbox 内核** — [@SagerNet](https://github.com/SagerNet)，
   https://github.com/SagerNet/sing-box ，GPL-3.0-or-later。
-  本项目的代理内核就是官方 sing-box 的 libbox（v1.14.11 自行编译），
+  本项目的代理内核就是官方 sing-box 的 libbox（v1.14.12 自行编译），
   图形壳为自写；因内核为 GPL，本项目整包同为 GPL-3.0。
 - **规则集数据** — [@SagerNet](https://github.com/SagerNet) 的
   [sing-geosite](https://github.com/SagerNet/sing-geosite) 与

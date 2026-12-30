@@ -63,6 +63,40 @@ public class MainActivity extends FlutterActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private EventChannel.EventSink sink;
     private long lastPushAt = 0;
+    // 后台停推送：退后台后快照全停（内核/通知/自动选择照常），
+    // 回前台 onResume 立即全量补推。
+    private volatile boolean foreground = true;
+    // 增量快照：大块字段哈希未变不重推，Dart 侧合并；
+    // 全量推送（冷启动/回前台/getSnapshot）重置哈希对齐。
+    private static final String[] BIG_KEYS = {
+            "configs", "groups", "connections", "customRoutes",
+            "bypassApps", "permissions", "presets", "iconColors",
+            "presetServices", "favoriteNodes"};
+    private final java.util.Map<String, Integer> lastBlockHash =
+            new java.util.HashMap<>();
+    // 快照构建移出主线程（v0.56 五千节点压测）：groups 大块
+    // 构建 43-49ms/推全在主线程会掉帧。单线程构建池串行
+    // 构建、合并待推请求，主线程只 sink.success 发小图；
+    // groups/configs 大块另有结构缓存，未变不重建。
+    private final java.util.concurrent.ExecutorService snapshotExec =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread th = new Thread(r, "snapshot-build");
+                th.setDaemon(true);
+                return th;
+            });
+    private boolean snapshotBuilding = false;
+    private boolean snapshotPending = false;
+    private boolean snapshotPendingForce = false;
+    // groups 大块缓存：键=配置身份+有效内容实例+选中+延迟
+    // 哈希+模式+展开组，任一变化下一推即重建，不陈旧。
+    private String groupsCacheKey;
+    private List<Map<String, Object>> groupsCache;
+    private String groupsCacheCurrent = "";
+    private String groupsCacheEntry = "";
+    private String groupsCacheExit = "";
+    private String groupsCacheExpanded = "";
+    private String configsCacheKey;
+    private List<Map<String, Object>> configsCache;
     private MethodChannel.Result pendingVpnResult;
     private MethodChannel.Result pendingImportResult;
     private MethodChannel.Result pendingRouteResult;
@@ -77,6 +111,9 @@ public class MainActivity extends FlutterActivity {
     private int deepLinkSeq = 0;
     private static boolean launchAutoTried = false;
 
+    // 状态栏/导航栏颜色 API35 起弃用（系统强制 edge-to-edge），
+    // API<35 仍需显式透明，保留调用。
+    @SuppressWarnings("deprecation")
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         handleDeepLink(getIntent());
@@ -100,7 +137,7 @@ public class MainActivity extends FlutterActivity {
         syncAccentSurfaces();
         // 打开自动连接（默认关）：每进程只试一次，走正常
         // toggleConnect 链（VPN 未授权会弹系统授权，不绕过）
-        if (!launchAutoTried && Prefs.launchAutoConnect(this)
+        if (!launchAutoTried && Prefs.autoConnect(this)
                 && Box.state == Box.STOPPED
                 && Store.selected(this) != null) {
             launchAutoTried = true;
@@ -121,9 +158,12 @@ public class MainActivity extends FlutterActivity {
      * 选色后全部表面同色：最近任务窗口（图标+标题栏色）、
      * 窗口背景、桌面图标（非手动模式跟强调色）、前台通知。
      */
+    @SuppressWarnings("deprecation") // TaskDescription 旧构造，兼容 API<33
     private void syncAccentSurfaces() {
         try {
             int color = Prefs.iconDisplayColor(this);
+            // Builder.setIcon 只收资源 id，动态色猫图 Bitmap
+            // 只能走旧构造，保留。
             setTaskDescription(new ActivityManager.TaskDescription(
                     Prefs.t(this, "appName"),
                     Prefs.catBitmap(this, 192, color), 0xFFFFFFFF));
@@ -225,9 +265,16 @@ public class MainActivity extends FlutterActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        foreground = true;
         // 壁纸换了动态色跟着变：回前台同步全部表面
         syncAccentSurfaces();
+        // 回前台立即全量补推，后台期间的变化一次对齐
         pushSnapshot(true);
+    }
+
+    @Override protected void onPause() {
+        foreground = false;
+        super.onPause();
     }
 
     private String t(String key) { return Prefs.t(this, key); }
@@ -243,23 +290,66 @@ public class MainActivity extends FlutterActivity {
     }
 
     private void pushSnapshot(boolean force) {
-        if (sink == null) return;
+        if (sink == null || !foreground) return;
         long now = System.currentTimeMillis();
         if (!force && now - lastPushAt < 300) return;
         lastPushAt = now;
-        handler.post(() -> {
-            if (sink != null) {
-                try { sink.success(snapshot()); }
-                catch (Throwable e) {
-                    Box.appendLog("snapshot failed: " + e);
-                }
+        // 剪贴板只在主线程读（3 秒缓存），构建线程只读缓存值
+        clipboardHasLink();
+        synchronized (snapshotExec) {
+            if (snapshotBuilding) {
+                // 构建中合并待推：只记最新一推，force 粘性，
+                // 不排队堆积、数据不陈旧（构建完立刻再建一推）
+                snapshotPending = true;
+                snapshotPendingForce |= force;
+                return;
             }
-        });
+            snapshotBuilding = true;
+        }
+        snapshotExec.execute(() -> buildAndSend(force));
+    }
+
+    /** 后台构建循环：建完回主线程发送，有待推就再建一推。 */
+    private void buildAndSend(boolean force) {
+        boolean curForce = force;
+        while (true) {
+            Map<String, Object> snap = null;
+            try { snap = snapshot(curForce); }
+            catch (Throwable e) {
+                Box.appendLog("snapshot failed: " + e);
+            }
+            if (snap != null) {
+                final Map<String, Object> out = snap;
+                handler.post(() -> {
+                    if (sink != null && foreground) {
+                        try { sink.success(out); }
+                        catch (Throwable e) {
+                            Box.appendLog("snapshot send failed: " + e);
+                        }
+                    }
+                });
+            }
+            synchronized (snapshotExec) {
+                if (!snapshotPending) {
+                    snapshotBuilding = false;
+                    return;
+                }
+                snapshotPending = false;
+                curForce = snapshotPendingForce;
+                snapshotPendingForce = false;
+            }
+            if (!foreground) {
+                synchronized (snapshotExec) {
+                    snapshotBuilding = false;
+                }
+                return;
+            }
+        }
     }
 
     // ---- 状态快照 ----
 
-    private Map<String, Object> snapshot() {
+    private Map<String, Object> snapshot(boolean full) {
         Map<String, Object> m = new HashMap<>();
         m.put("state", Box.state);
         m.put("lastError", Box.lastError);
@@ -274,7 +364,7 @@ public class MainActivity extends FlutterActivity {
         m.put("connectionsOut", Box.connectionsOut);
         m.put("memory", Box.memory);
         // 进程真实占用 PSS（KB->B），每份快照现取，实时准确
-        m.put("memoryPss", (long) android.os.Debug.getPss() * 1024L);
+        m.put("memoryPss", android.os.Debug.getPss() * 1024L);
         m.put("goroutines", Box.goroutines);
 
         Store.ConfigMeta meta = Store.selected(this);
@@ -283,8 +373,28 @@ public class MainActivity extends FlutterActivity {
         m.put("selectedConfigId", meta == null ? "" : meta.id);
         m.put("selectedConfigName", meta == null ? "" : meta.name);
 
-        List<Map<String, Object>> configs = new ArrayList<>();
-        for (Store.ConfigMeta c : Store.list(this)) {
+        // configs 大块缓存：元数据列表哈希未变不重建
+        java.util.List<Store.ConfigMeta> metaList = Store.list(this);
+        StringBuilder ck = new StringBuilder();
+        for (Store.ConfigMeta c : metaList) {
+            ck.append(c.id).append('|').append(c.name).append('|')
+                    .append(c.updated).append('|').append(c.size)
+                    .append('|').append(c.lastUpdate).append('|')
+                    .append(c.autoUpdate).append('|')
+                    .append(c.intervalMin).append('|').append(c.trust)
+                    .append('|').append(c.rawMode).append('|')
+                    .append(c.isSub).append('|')
+                    .append(c.url == null ? 0 : c.url.hashCode())
+                    .append('|').append(c.subInfo).append(';');
+        }
+        String configsKey = ck.toString();
+        List<Map<String, Object>> configs;
+        if (configsKey.equals(configsCacheKey)
+                && configsCache != null) {
+            configs = configsCache;
+        } else {
+        configs = new ArrayList<>();
+        for (Store.ConfigMeta c : metaList) {
             Map<String, Object> cm = new HashMap<>();
             cm.put("id", c.id);
             cm.put("name", c.name);
@@ -302,6 +412,9 @@ public class MainActivity extends FlutterActivity {
             cm.put("nodeCount", body == null ? 0 : Store.nodeCountCached(body));
             configs.add(cm);
         }
+        configsCacheKey = configsKey;
+        configsCache = configs;
+        }
         m.put("configs", configs);
 
         // 首页分组列表（v0.35）：配置自带分组各一行，点开才看
@@ -312,7 +425,29 @@ public class MainActivity extends FlutterActivity {
         String entryNode = "";
         String exitNode = "";
         String expandedGroup = "";
+        // groups 大块缓存键：配置/内容实例/选中/延迟/模式/
+        // 展开组任一变化即失效，下一推重建不陈旧；流量类
+        // 高频字段不在键内，空闲推送直接命中缓存。
+        String groupsKey = null;
         if (content != null) {
+            String eff0 = Store.effectiveContent(this, content);
+            groupsKey = (meta == null ? "" : meta.id) + "|"
+                    + System.identityHashCode(content) + "|"
+                    + System.identityHashCode(eff0) + "|"
+                    + Box.groupSelected.hashCode() + "|"
+                    + Box.delays.size() + ":" + Box.delays.hashCode()
+                    + "|" + Prefs.mode(this) + "|"
+                    + (meta == null ? ""
+                            : Prefs.expandedGroup(this, meta.id));
+        }
+        if (groupsKey != null && groupsKey.equals(groupsCacheKey)
+                && groupsCache != null) {
+            groups = groupsCache;
+            currentNode = groupsCacheCurrent;
+            entryNode = groupsCacheEntry;
+            exitNode = groupsCacheExit;
+            expandedGroup = groupsCacheExpanded;
+        } else if (content != null) {
             String effective = Store.effectiveContent(this, content);
             java.util.Map<String, Store.Group> byTag =
                     new java.util.HashMap<>();
@@ -392,6 +527,12 @@ public class MainActivity extends FlutterActivity {
                 if (exitNode.isEmpty()) exitNode = currentNode;
                 if (Prefs.mode(this) == 2) exitNode = "direct";
             }
+            groupsCacheKey = groupsKey;
+            groupsCache = groups;
+            groupsCacheCurrent = currentNode;
+            groupsCacheEntry = entryNode;
+            groupsCacheExit = exitNode;
+            groupsCacheExpanded = expandedGroup;
         }
         m.put("groups", groups);
         m.put("currentNode", currentNode);
@@ -408,6 +549,10 @@ public class MainActivity extends FlutterActivity {
         m.put("delayKind", Box.delayKind);
         m.put("tcpTesting", Box.tcpTesting);
         m.put("proxyTesting", Box.proxyTesting);
+        // 测速分批进度（v0.56）：已测/计划总数，大批量
+        // 滚动补测期间 done<total 诚实显示，不假报完成
+        m.put("testDone", Box.testProgressDone);
+        m.put("testTotal", Box.testProgressTotal);
         m.put("delayAnomaly", Box.delayAnomaly);
 
         List<Map<String, Object>> conns = new ArrayList<>();
@@ -508,19 +653,31 @@ public class MainActivity extends FlutterActivity {
         m.put("navShowHome", Prefs.navShow(this, "nav_show_home"));
         m.put("navShowConfigs", Prefs.navShow(this, "nav_show_configs"));
         m.put("navShowRules", Prefs.navShow(this, "nav_show_rules"));
-        m.put("coreVersion", App.coreVersion());
+        m.put("coreVersion", App.coreVersion(this));
         m.put("versionName", App.versionName(this));
         m.put("permissions", permissions());
         // 新手开箱状态：保活/自启/剪贴板检测（只给布尔，
         // 不记录剪贴板内容）
         m.put("batteryIgnoring", batteryIgnoring());
         m.put("keepAliveDismissed", Prefs.keepAliveDismissed(this));
-        m.put("bootAutoConnect", Prefs.bootAutoConnect(this));
-        m.put("launchAutoConnect", Prefs.launchAutoConnect(this));
-        m.put("clipboardHasLink", clipboardHasLink());
+        m.put("autoConnect", Prefs.autoConnect(this));
+        // 只读主线程刷新的缓存值：构建线程不碰剪贴板
+        m.put("clipboardHasLink", clipCacheVal);
         m.put("deepLinkSeq", deepLinkSeq);
         m.put("deepLinkName", deepLinkName);
         m.put("deepLinkHost", deepLinkHost);
+        // 增量：大块哈希未变就摘掉，Dart 合并保留旧值；
+        // 全量带 _full 标记，Dart 整表替换并以此对齐哈希。
+        synchronized (lastBlockHash) {
+            if (full) lastBlockHash.clear();
+            for (String k : BIG_KEYS) {
+                Object v = m.get(k);
+                int h = v == null ? 0 : v.hashCode();
+                Integer prev = lastBlockHash.put(k, h);
+                if (!full && prev != null && prev == h) m.remove(k);
+            }
+        }
+        m.put("_full", full);
         return m;
     }
 
@@ -573,7 +730,10 @@ public class MainActivity extends FlutterActivity {
             icon = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
         } catch (Throwable ignored) { }
         String[] out = new String[]{pkg, name, icon};
-        synchronized (appCache) { appCache.put(pkg, out); }
+        synchronized (appCache) {
+            if (appCache.size() >= 64) appCache.clear();
+            appCache.put(pkg, out);
+        }
         return out;
     }
 
@@ -668,9 +828,28 @@ public class MainActivity extends FlutterActivity {
 
     private void dispatch(MethodCall call, MethodChannel.Result result) {
         switch (call.method) {
-            case "getSnapshot":
-                result.success(snapshot());
+            case "getSnapshot": {
+                // 全量构建走同一构建池串行（与推送哈希对齐
+                // 不交错），主线程只回结果
+                clipboardHasLink();
+                snapshotExec.execute(() -> {
+                    Map<String, Object> snap = null;
+                    Throwable err = null;
+                    try { snap = snapshot(true); }
+                    catch (Throwable e) { err = e; }
+                    final Map<String, Object> out = snap;
+                    final Throwable ferr = err;
+                    handler.post(() -> {
+                        if (ferr != null) {
+                            result.error("native",
+                                    String.valueOf(ferr), null);
+                        } else {
+                            result.success(out);
+                        }
+                    });
+                });
                 break;
+            }
             case "getCrashLog":
                 App.markCrashSeen(this);
                 result.success(App.crashLogTail(this));
@@ -1450,14 +1629,8 @@ public class MainActivity extends FlutterActivity {
                 pushSnapshot(true);
                 result.success(true);
                 break;
-            case "setBootAutoConnect":
-                Prefs.setBootAutoConnect(this,
-                        call.<Boolean>argument("value"));
-                pushSnapshot(true);
-                result.success(true);
-                break;
-            case "setLaunchAutoConnect":
-                Prefs.setLaunchAutoConnect(this,
+            case "setAutoConnect":
+                Prefs.setAutoConnect(this,
                         call.<Boolean>argument("value"));
                 pushSnapshot(true);
                 result.success(true);
@@ -1566,7 +1739,20 @@ public class MainActivity extends FlutterActivity {
 
     /** 剪贴板是否有可导入链接/节点串：只回布尔，不记录内容。
      *  Android 10+ 只有前台聚焦时读得到，读不到回 false。 */
+    private volatile long clipCacheAt = 0;
+    private volatile boolean clipCacheVal = false;
+
     private boolean clipboardHasLink() {
+        // 每秒快照不重复读剪贴板：3 秒缓存，回前台全量时
+        // 已过缓存期自然刷新。
+        long now = System.currentTimeMillis();
+        if (now - clipCacheAt < 3000) return clipCacheVal;
+        clipCacheAt = now;
+        clipCacheVal = clipboardHasLinkNow();
+        return clipCacheVal;
+    }
+
+    private boolean clipboardHasLinkNow() {
         try {
             ClipboardManager cm = (ClipboardManager)
                     getSystemService(CLIPBOARD_SERVICE);

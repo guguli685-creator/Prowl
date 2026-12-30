@@ -2,7 +2,7 @@
 # Prowl 手动构建（版本单一来源 pubspec.yaml）（Flutter 界面 + 原生真链路）
 # Gradle daemon 本机 TCP 被 Muse 权限拦截（other_tcp=Deny）时走此路：
 # flutter assemble 出 AOT+assets，aapt2/javac/d8 手动打包，同旧版 keystore。
-# 内核：官方 sing-box v1.14.11 libbox.aar（arm64，自建，见旧项目 README）
+# 内核：官方 sing-box v1.14.12 libbox.aar（arm64，自建，见旧项目 README）
 set -e
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
 cd "$(dirname "$0")"

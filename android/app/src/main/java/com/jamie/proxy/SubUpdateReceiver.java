@@ -30,7 +30,7 @@ public class SubUpdateReceiver extends BroadcastReceiver {
             // 开机自动连接（默认关）：有配置且 VPN 已授权才真连，
             // 未授权不绕过、只记日志等用户打开应用授权。
             try {
-                if (Prefs.bootAutoConnect(context)
+                if (Prefs.autoConnect(context)
                         && Store.selected(context) != null) {
                     if (android.net.VpnService.prepare(context)
                             == null) {

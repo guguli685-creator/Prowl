@@ -269,7 +269,9 @@ final class Update {
             ch.enableVibration(false);
             nm.createNotificationChannel(ch);
             Intent open = new Intent(c, MainActivity.class);
-            open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent pi = PendingIntent.getActivity(c, 7, open,
                     PendingIntent.FLAG_UPDATE_CURRENT
                             | PendingIntent.FLAG_IMMUTABLE);
@@ -394,9 +396,7 @@ final class Update {
     private static boolean verify(Context c, File apk) {
         try {
             PackageManager pm = c.getPackageManager();
-            int flags = Build.VERSION.SDK_INT >= 28
-                    ? PackageManager.GET_SIGNING_CERTIFICATES
-                    : PackageManager.GET_SIGNATURES;
+            int flags = PackageManager.GET_SIGNING_CERTIFICATES;
             PackageInfo archive = pm.getPackageArchiveInfo(
                     apk.getAbsolutePath(), flags);
             if (archive == null) return false;
@@ -421,14 +421,11 @@ final class Update {
 
     private static byte[] firstCert(PackageInfo info) {
         try {
-            if (Build.VERSION.SDK_INT >= 28 && info.signingInfo != null) {
+            if (info.signingInfo != null) {
                 Signature[] sigs = info.signingInfo.getApkContentsSigners();
                 if (sigs != null && sigs.length > 0)
                     return sigs[0].toByteArray();
-                return null;
             }
-            if (info.signatures != null && info.signatures.length > 0)
-                return info.signatures[0].toByteArray();
         } catch (Exception ignored) { }
         return null;
     }

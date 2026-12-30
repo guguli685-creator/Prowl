@@ -137,6 +137,8 @@ final class Store {
             return (String) hit[2];
         }
         String content = read(c, id);
+        // 缓存上限：配置再多也只留最近几份正文，防常驻膨胀
+        if (readCache.size() >= 8) readCache.clear();
         readCache.put(id, new Object[]{mt, len, content});
         return content;
     }

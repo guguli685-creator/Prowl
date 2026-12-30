@@ -60,7 +60,9 @@ public class ProxyWidgetProvider extends AppWidgetProvider {
             } else if (Store.selected(c) == null
                     || VpnService.prepare(c) != null) {
                 Intent open = new Intent(c, MainActivity.class)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 c.startActivity(open);
             } else {
                 Intent start = new Intent(c, VpnSvc.class)

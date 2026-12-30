@@ -885,19 +885,26 @@ public final class Prefs {
     }
 
     // ---- 新手开箱：自动连接 / 保活引导 ----
-    /** 开机自动连接：默认关，新手可选开。 */
-    public static boolean bootAutoConnect(Context c) {
-        return sp(c).getBoolean("boot_auto_connect", false);
+    /** 自动连接（唯一开关）：开=开机后与打开应用时都自动连，
+     *  关=都不自动，默认关。旧「开机/打开应用」双开关迁移：
+     *  任一旧开关为开则新开关为开，迁移后旧键删除不再读取。
+     *  开机广播先于打开应用时也会在此完成迁移。 */
+    public static boolean autoConnect(Context c) {
+        android.content.SharedPreferences p = sp(c);
+        if (p.contains("auto_connect")) {
+            return p.getBoolean("auto_connect", false);
+        }
+        boolean merged = p.getBoolean("boot_auto_connect", false)
+                || p.getBoolean("launch_auto_connect", false);
+        p.edit().putBoolean("auto_connect", merged)
+                .remove("boot_auto_connect")
+                .remove("launch_auto_connect").commit();
+        return merged;
     }
-    public static void setBootAutoConnect(Context c, boolean v) {
-        sp(c).edit().putBoolean("boot_auto_connect", v).commit();
-    }
-    /** 打开应用自动连接：默认关。 */
-    public static boolean launchAutoConnect(Context c) {
-        return sp(c).getBoolean("launch_auto_connect", false);
-    }
-    public static void setLaunchAutoConnect(Context c, boolean v) {
-        sp(c).edit().putBoolean("launch_auto_connect", v).commit();
+    public static void setAutoConnect(Context c, boolean v) {
+        sp(c).edit().putBoolean("auto_connect", v)
+                .remove("boot_auto_connect")
+                .remove("launch_auto_connect").commit();
     }
     /** 保活引导「不再提示」：关掉后首页不再弹卡，权限页入口常在。 */
     public static boolean keepAliveDismissed(Context c) {

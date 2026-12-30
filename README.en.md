@@ -13,10 +13,10 @@ plain-language rules page.
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v0.52-E91E63)
+![Version](https://img.shields.io/badge/version-v0.56-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
-![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.11-16283C)
+![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.12-16283C)
 
 </div>
 
@@ -24,7 +24,7 @@ plain-language rules page.
 
 <table width="100%">
 <tr><th align="left">Platform</th><th align="left">Direct link</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.52/Prowl-v0.52.apk">Prowl-v0.52.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.56/Prowl-v0.56.apk">Prowl-v0.56.apk</a></td></tr>
 </table>
 
 Upgrade installs keep your data · package `com.jamie.proxy` · minSdk 29 · by Su Wanqing
@@ -72,7 +72,7 @@ nodes, open the Rules tab to tune routing. No sing-box config knowledge needed.
 |---|---|
 | **Per-app scope** | Choose which apps bypass the proxy; saving reconnects automatically so it applies immediately |
 | **TUN settings** | Stack (gVisor / system / mixed), MTU, strict route, auto route — optimal by default, there for special networks |
-| **Auto-connect** | Connect on boot, connect on app open, keep-alive guide (battery whitelist / auto-start) |
+| **Auto-connect** | One switch: connect on boot or when opening the app; keep-alive guide (battery whitelist / auto-start) |
 | **Settings suite** | Language (system / 简体中文 / English / 日本語 / 한국어), theme (system / light / dark), dynamic color, global custom palette, permissions page with real states, icon color follows theme on an always-white background |
 | **System** | Quick-settings tile, home-screen widget, notification shows one line of up/down speed |
 
@@ -111,13 +111,13 @@ flutter build apk --release --target-platform android-arm64
 Without a Gradle daemon, `./build.sh` builds manually (flutter assemble +
 `tools/fetch_deps.py` + aapt2 / javac / d8 / zipalign / apksigner).
 
-Kernel: official sing-box **v1.14.11**
-(commit `dd41fd809165ededc39f55d8017713cc7a223b30`), self-built libbox AAR
+Kernel: official sing-box **v1.14.12**
+(commit `68c269c0f816ab3740a29f8531ba544e56694506`), self-built libbox AAR
 (arm64, Go 1.26.12, SagerNet gomobile, NDK 30). `libbox.aar` is
 29,078,264 B, SHA-256
 `5aeb7cf925034b13f74e49b06b4458cfbecc6b163e5670eb7558089022f759e8`;
 it ships as a Release asset, not in git history. To rebuild: check out
-sing-box v1.14.11 and run
+sing-box v1.14.12 and run
 `gomobile bind -target android/arm64 -androidapi 24 -javapkg=io.nekohasekai -libname=box`
 with the official mobile build tags (with_gvisor / with_quic /
 with_wireguard / with_utls / with_naive_outbound / with_clash_api),
@@ -137,7 +137,7 @@ means no upgrade installs.
 
 - **sing-box / libbox kernel** — [@SagerNet](https://github.com/SagerNet),
   https://github.com/SagerNet/sing-box , GPL-3.0-or-later. The proxy
-  kernel is the official sing-box libbox (v1.14.11, self-built); the
+  kernel is the official sing-box libbox (v1.14.12, self-built); the
   shell is original. Because the kernel is GPL, this project is GPL-3.0.
 - **Rule-set data** — [@SagerNet](https://github.com/SagerNet)'s
   [sing-geosite](https://github.com/SagerNet/sing-geosite) and

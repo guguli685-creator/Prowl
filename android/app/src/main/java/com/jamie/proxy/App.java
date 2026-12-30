@@ -54,7 +54,8 @@ public class App extends Application {
             appendCrash(this, "exit", pendingExitProcess, pendingExitDetail);
         }
         pendingExitDetail = null;
-        new Thread(() -> ensureLibbox(this), "libbox-setup").start();
+        // libbox 懒初始化：未连接不加载 Go 运行时，压常驻内存；
+        // 连接/校验/导入/订阅更新各入口都先 ensureLibbox。
     }
 
     /**
@@ -183,6 +184,11 @@ public class App extends Application {
             } catch (Exception ignored) { }
             libboxReady = true;
             libboxError = null;
+            try {
+                Prefs.sp(c).edit()
+                        .putString("coreVersion", Libbox.version())
+                        .apply();
+            } catch (Throwable ignored) { }
             return true;
         } catch (Throwable e) {
             libboxError = String.valueOf(e.getMessage());
@@ -321,11 +327,19 @@ public class App extends Application {
     public static boolean libboxReady() { return libboxReady; }
     public static String libboxError() { return libboxError; }
 
-    public static String coreVersion() {
-        try {
-            return Libbox.version();
-        } catch (Throwable e) {
-            return "—";
+    /** 打包内核版本（升级内核时同步改这里）。 */
+    static final String BUNDLED_CORE = "1.14.12";
+
+    /** 内核版本：不为显示版本号去加载 Go 运行时。已初始化
+     *  时现取并缓存；未初始化只认与打包版本一致的缓存，
+     *  覆盖安装后旧缓存不盖新版显示，其余用打包版本。 */
+    public static String coreVersion(Context c) {
+        if (libboxReady) {
+            try {
+                return Libbox.version();
+            } catch (Throwable ignored) { }
         }
+        String cached = Prefs.sp(c).getString("coreVersion", "");
+        return BUNDLED_CORE.equals(cached) ? cached : BUNDLED_CORE;
     }
 }
