@@ -87,6 +87,10 @@ public class MainActivity extends FlutterActivity {
                 return th;
             });
     private boolean snapshotBuilding = false;
+    // getSnapshot 单飞：与事件推送共用同一次构建，不再
+    // 冷启动串行建两遍全量快照（FlClash 式合并）。
+    private final java.util.List<MethodChannel.Result>
+            pendingSnapshotResults = new java.util.ArrayList<>();
     private boolean snapshotPending = false;
     private boolean snapshotPendingForce = false;
     // groups 大块缓存：键=配置身份+有效内容实例+选中+延迟
@@ -121,13 +125,16 @@ public class MainActivity extends FlutterActivity {
         super.onCreate(savedInstanceState);
         handleDeepLink(getIntent());
         KernelClient.bind(this);
-        SubUpdateReceiver.scheduleAll(this);
+        // 启动提速（吸收 FlClash 重活后置）：订阅闹钟重排与
+        // 规则集预取不挡首帧，空闲 1.5s 后再做。
+        handler.postDelayed(() -> {
+            SubUpdateReceiver.scheduleAll(this);
+            RuleSets.prefetchSelected(this);
+        }, 1500);
         // 延迟旧真值先显，新测回填替换，不开页大片测速中
         if (Box.delays.isEmpty()) {
             Box.delays.putAll(Prefs.delayCache(this));
         }
-        // 规则集预取：内置核心集解包 + 缺失集直连试下，不阻塞界面
-        RuleSets.prefetchSelected(this);
         // 现代 edge-to-edge：内容延伸到状态栏/导航栏下，
         // 蓝顶栏与状态栏融为一体、底栏与导航栏融为一体，无黑边。
         Window w = getWindow();
@@ -283,11 +290,15 @@ public class MainActivity extends FlutterActivity {
         super.onDestroy();
     }
 
+    private boolean resumedOnce = false;
+
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
-        // 壁纸换了动态色跟着变：回前台同步全部表面
-        syncAccentSurfaces();
+        // 冷启动 onCreate 已同步过，首次 resume 不重复跑
+        // （猫图描绘+图标别名 IPC）；之后回前台才同步壁纸色。
+        if (resumedOnce) syncAccentSurfaces();
+        resumedOnce = true;
         // 回前台立即全量补推，后台期间的变化一次对齐
         pushSnapshot(true);
     }
@@ -353,12 +364,22 @@ public class MainActivity extends FlutterActivity {
             }
             if (snap != null) {
                 final Map<String, Object> out = snap;
+                java.util.List<MethodChannel.Result> waiting;
+                synchronized (snapshotExec) {
+                    waiting = new java.util.ArrayList<>(
+                            pendingSnapshotResults);
+                    pendingSnapshotResults.clear();
+                }
                 handler.post(() -> {
                     if (sink != null && foreground) {
                         try { sink.success(out); }
                         catch (Throwable e) {
                             Box.appendLog("snapshot send failed: " + e);
                         }
+                    }
+                    for (MethodChannel.Result r : waiting) {
+                        try { r.success(out); }
+                        catch (Throwable ignored) { }
                     }
                 });
             }
@@ -1008,27 +1029,33 @@ public class MainActivity extends FlutterActivity {
                 break;
             }
             case "getSnapshot": {
-                // 全量构建走同一构建池串行（与推送哈希对齐
-                // 不交错），主线程只回结果
+                // 单飞：已有构建在跑就挂队等同一份结果，
+                // 没有就启动一轮全量构建并挂队。冷启动
+                // onListen 推送与 Dart _refresh 只建一遍。
                 clipboardHasLink();
-                snapshotExec.execute(() -> {
-                    Map<String, Object> snap = null;
-                    Throwable err = null;
-                    try { snap = snapshot(true); }
-                    catch (Throwable e) { err = e; }
-                    final Map<String, Object> out = snap;
-                    final Throwable ferr = err;
-                    handler.post(() -> {
-                        if (ferr != null) {
-                            result.error("native",
-                                    String.valueOf(ferr), null);
-                        } else {
-                            result.success(out);
-                        }
-                    });
-                });
+                boolean startBuild;
+                synchronized (snapshotExec) {
+                    pendingSnapshotResults.add(result);
+                    if (snapshotBuilding) {
+                        snapshotPending = true;
+                        snapshotPendingForce = true;
+                        startBuild = false;
+                    } else {
+                        snapshotBuilding = true;
+                        startBuild = true;
+                    }
+                }
+                if (startBuild) {
+                    snapshotExec.execute(() -> buildAndSend(true));
+                }
                 break;
             }
+            case "moveToBack":
+                // 退出最小化（FlClash 同款）：返回键不销毁
+                // Activity/引擎，下次点图标只是 resume，超级快。
+                moveTaskToBack(true);
+                result.success(true);
+                break;
             case "getCrashLog":
                 App.markCrashSeen(this);
                 result.success(App.crashLogTail(this));

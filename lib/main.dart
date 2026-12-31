@@ -1722,7 +1722,8 @@ void _sampleRates(Snap snap) {
 Future<void> _refresh() async {
   try {
     final r = await _methods.invokeMethod<Map<dynamic, dynamic>>('getSnapshot');
-    if (r != null) _snap.value = Snap()..m = mergeSnapMap(const {}, r);
+    // 合并进现有快照：单飞构建可能回增量图，大块不能丢
+    if (r != null) _snap.value = Snap()..m = mergeSnapMap(_snap.value.m, r);
   } catch (_) {}
 }
 
@@ -2170,9 +2171,13 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
     _fetchSheetRadius();
     _refresh().then((_) {
       _maybeShowDeepLink(_snap.value);
-      _autoTest();
-      // 打开软件自动检查更新：有新版弹窗，稍后当天不弹
-      _call('checkUpdate', {'auto': true}).catchError((_) => null);
+      // 启动提速：测速与更新检查后置 2s，不抢首秒帧率
+      // （FlClash 重活 unawaited 后置同款）。
+      Future.delayed(const Duration(seconds: 2), () {
+        if (!mounted) return;
+        _autoTest();
+        _call('checkUpdate', {'auto': true}).catchError((_) => null);
+      });
     });
     // 前台每 60 秒自动重测，延迟实时刷新；后台不测。
     _autoTestTimer = Timer.periodic(
@@ -3270,7 +3275,15 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
       builder: (context, snap, _) {
         final floating = _floatingNav(snap);
         final index = _visiblePages(snap).contains(_page) ? _page : 3;
-        return Scaffold(
+        // 根页返回=最小化不退出（吸收 FlClash minimizeOnExit）：
+        // Activity/引擎/状态全活着，下次打开只是 resume。
+        // 子页/底窗在 Navigator 上层，返回先关它们，不受影响。
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _call('moveToBack').catchError((_) => null);
+          },
+          child: Scaffold(
           // 悬浮栏：内容铺到栏下透过，外层全透明，只留胶囊本体
           extendBody: floating,
           body: SafeArea(
@@ -3315,6 +3328,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                 ),
               );
             },
+          ),
           ),
         );
       },
