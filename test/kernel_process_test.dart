@@ -64,4 +64,17 @@ void main() {
       expect(src(f), contains('KernelStateFile.isOn'), reason: f);
     }
   });
+
+  test('切核显式断联重连不靠断开回调', () {
+    final client = src('KernelClient.java');
+    // 主动 unbind 后断开回调不保证触发：重启必须显式调度拉起
+    expect(client, contains('startVpnForReconnect'));
+    expect(client, contains('kernel-switch gen='));
+    expect(client, contains('Box.setState(Box.STARTING'));
+    final main = src('MainActivity.java');
+    // 选择/删除当前/重置三入口都走重启或重连
+    expect('restartKernelProcess'.allMatches(main).length,
+        greaterThanOrEqualTo(3));
+    expect(main, contains('kernelWasOn()'));
+  });
 }

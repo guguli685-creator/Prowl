@@ -122,10 +122,20 @@ final class KernelClient {
                                             "kernelFallbackDetail",
                                             "");
                         }
-                        Box.setState(Box.STOPPED,
-                                fb != null && !fb.isEmpty() ? fb
-                                : restarting ? Box.lastError
-                                : "内核进程已退出，可重新连接");
+                        // 切核/回退重连中：状态保持启动中，
+                        // 不闪断开；真因提示仍落 lastError。
+                        if (restarting && Box.desiredOn == 1) {
+                            Box.setState(Box.STARTING,
+                                    fb != null && !fb.isEmpty()
+                                            ? fb : null);
+                        } else {
+                            Box.setState(Box.STOPPED,
+                                    fb != null && !fb.isEmpty()
+                                            ? fb
+                                            : restarting
+                                                    ? Box.lastError
+                                                    : "内核进程已退出，可重新连接");
+                        }
                     }
                     ConnectionLedger.clear();
                     Box.notifyChanged();
@@ -194,14 +204,51 @@ final class KernelClient {
         }
     }
 
+    /** 显式拉起 VpnSvc 重连（新进程状态 STOPPED 起步，
+     *  ACTION_START 幂等）。不依赖断开回调：主动 unbind
+     *  后 onServiceDisconnected 不保证触发，旧逻辑把重连
+     *  挂在该回调上，切核后标志无人消费、断了不重连。 */
+    private static void startVpnForReconnect(String why) {
+        if (appContext == null) return;
+        if (Box.desiredOn == 0) {
+            CoreLog.log(appContext, "-", "reconnect",
+                    "skipped-desired-off", -1, why);
+            return;
+        }
+        try {
+            Intent i = new Intent(appContext, VpnSvc.class)
+                    .setAction(VpnSvc.ACTION_START);
+            if (android.os.Build.VERSION.SDK_INT
+                    >= android.os.Build.VERSION_CODES.O) {
+                appContext.startForegroundService(i);
+            } else {
+                appContext.startService(i);
+            }
+            CoreLog.log(appContext, "-", "reconnect",
+                    "start-sent", -1, why);
+        } catch (Throwable e) {
+            Box.appendLog("kernel reconnect start failed: " + e);
+            CoreLog.log(appContext, "-", "reconnect",
+                    "start-fail", -1, String.valueOf(e));
+            Box.setState(Box.STOPPED, "切换内核后重连失败");
+            Box.notifyChanged();
+        }
+    }
+
     /** 重启 :kernel 进程（换引擎必走：双 Go runtime
-     *  同进程加载必崩）。杀进程后自动重绑，wasOn 时重连。 */
+     *  同进程加载必崩）。杀进程后自动重绑，wasOn 时
+     *  显式调度断联重连并同步状态为启动中。 */
     static void restartKernelProcess(Context c, boolean wasOn) {
         appContext = c.getApplicationContext();
         if (wasOn) {
             Prefs.sp(c).edit().putBoolean(
                     "kernelRestartReconnect", true).commit();
             Box.desiredOn = 1;
+            Box.desiredLocalAt = System.currentTimeMillis();
+            // 状态先如实切启动中，不留旧内核假连接
+            Box.setState(Box.STARTING, null);
+            ConnectionLedger.clear();
+            Box.notifyChanged();
         }
         Box.appendLog("restart kernel process reconnect=" + wasOn);
         CoreLog.log(c, Kernels.baseEngineId(c),
@@ -229,8 +276,22 @@ final class KernelClient {
         } catch (Throwable e) {
             Box.appendLog("kill kernel process failed: " + e);
         }
+        final int gen = bindGen;
         new Handler(Looper.getMainLooper()).postDelayed(
                 () -> bindRetry(12), 600);
+        if (wasOn) {
+            // 显式重连：等旧进程死透再拉新进程 VpnSvc；
+            // 代次守卫，连续切核只认最后一次。
+            new Handler(Looper.getMainLooper()).postDelayed(
+                    () -> {
+                        if (gen != bindGen) return;
+                        Prefs.sp(appContext).edit().remove(
+                                "kernelRestartReconnect")
+                                .commit();
+                        startVpnForReconnect(
+                                "kernel-switch gen=" + gen);
+                    }, 900);
+        }
     }
 
     static synchronized void unbind(Context c) {

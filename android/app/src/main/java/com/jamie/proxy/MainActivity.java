@@ -1929,8 +1929,7 @@ public class MainActivity extends FlutterActivity {
                         || customItem != null;
                 if (selectable) {
                     String prevBase = Kernels.baseEngineId(this);
-                    boolean wasOnSel = Box.state == Box.STARTED
-                            || Box.state == Box.STARTING;
+                    boolean wasOnSel = kernelWasOn();
                     CoreLog.log(this, id, "select", "info", -1,
                             "from=" + prevBase + " wasOn=" + wasOnSel
                                     + " state=" + Box.state);
@@ -1941,9 +1940,8 @@ public class MainActivity extends FlutterActivity {
                         // 双 Go runtime 同进程必崩（check-config
                         // 阶段 go.log 实证）：换引擎必须重启
                         // :kernel 进程，已连接自动重连。
-                        boolean wasOn = Box.state == Box.STARTED
-                                || Box.state == Box.STARTING;
-                        KernelClient.restartKernelProcess(this, wasOn);
+                        KernelClient.restartKernelProcess(
+                                this, wasOnSel);
                     } else {
                         applyReconnectChange();
                     }
@@ -1974,10 +1972,18 @@ public class MainActivity extends FlutterActivity {
                 // 删当前启用先切回 sing-box 再删
                 if (ids != null && ids.contains(
                         Kernels.currentId(this))) {
+                    String prevBase = Kernels.baseEngineId(this);
+                    boolean wasOn = kernelWasOn();
                     Prefs.sp(this).edit()
                             .putString("kernelId", Kernels.SING_BOX)
                             .commit();
-                    applyReconnectChange();
+                    if (!prevBase.equals(
+                            Kernels.baseEngineId(this))) {
+                        KernelClient.restartKernelProcess(
+                                this, wasOn);
+                    } else if (wasOn) {
+                        applyReconnectChange();
+                    }
                 }
                 int removed = CustomKernels.delete(this, ids);
                 pushSnapshot(true);
@@ -1986,11 +1992,21 @@ public class MainActivity extends FlutterActivity {
                         "内置内核不可删除", null);
                 break;
             }
-            case "kernelReset":
+            case "kernelReset": {
+                String prevBase = Kernels.baseEngineId(this);
+                boolean wasOn = kernelWasOn();
                 Prefs.resetKernel(this);
+                if (!prevBase.equals(
+                        Kernels.baseEngineId(this))) {
+                    KernelClient.restartKernelProcess(
+                            this, wasOn);
+                } else if (wasOn) {
+                    applyReconnectChange();
+                }
                 pushSnapshot(true);
                 result.success(true);
                 break;
+            }
             default:
                 result.notImplemented();
         }
@@ -2018,6 +2034,14 @@ public class MainActivity extends FlutterActivity {
                 }));
     }
 
+    /** 切核前是否在连：状态或期望任一为开都算，
+     *  状态镜像迟到时不漏重连。 */
+    private boolean kernelWasOn() {
+        return Box.state == Box.STARTED
+                || Box.state == Box.STARTING
+                || Box.desiredOn == 1;
+    }
+
     private void applyRuntimeChange() {
         Prefs.flush(this);
         if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
@@ -2031,7 +2055,8 @@ public class MainActivity extends FlutterActivity {
      *  受控重连：已连接立即重连生效，未连接只保存。 */
     private String applyReconnectChange() {
         Prefs.flush(this);
-        if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
+        if (Box.state == Box.STARTED || Box.state == Box.STARTING
+                || Box.desiredOn == 1) {
             Intent intent = new Intent(this, VpnSvc.class)
                     .setAction(VpnSvc.ACTION_RECONNECT);
             startService(intent);

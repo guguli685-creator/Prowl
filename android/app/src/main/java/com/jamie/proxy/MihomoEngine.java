@@ -163,7 +163,43 @@ final class MihomoEngine {
                 "mihomo-poll");
         pollThread.setDaemon(true);
         pollThread.start();
+        probeOutbound(c, entry, myGen);
         return null;
+    }
+
+    /** 出站探针：入口组与 DIRECT 各测一次延迟落核心
+     *  日志。探针通而应用无回包= TUN 转发层；探针
+     *  不通=节点出站/DNS 层，不再靠猜。 */
+    private static void probeOutbound(Context c, String entry,
+            int myGen) {
+        Thread th = new Thread(() -> {
+            for (String target : new String[] {entry, "DIRECT"}) {
+                if (target == null || target.isEmpty()
+                        || myGen != gen || !running) continue;
+                long t0 = System.currentTimeMillis();
+                try {
+                    JSONObject r = api("GET", "/proxies/"
+                            + enc(target) + "/delay?url="
+                            + enc("https://www.gstatic.com"
+                                    + "/generate_204")
+                            + "&timeout=8000", null);
+                    int delay = r == null ? -1
+                            : r.optInt("delay", -1);
+                    CoreLog.log(c, "mihomo", "outbound-probe",
+                            delay > 0 ? "ok" : "fail",
+                            System.currentTimeMillis() - t0,
+                            "target=" + target
+                                    + " delay=" + delay);
+                } catch (Throwable e) {
+                    CoreLog.log(c, "mihomo", "outbound-probe",
+                            "fail",
+                            System.currentTimeMillis() - t0,
+                            "target=" + target + " err=" + e);
+                }
+            }
+        }, "mihomo-probe");
+        th.setDaemon(true);
+        th.start();
     }
 
     private static void verifyDns(Context c, String yaml) {
