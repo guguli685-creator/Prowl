@@ -459,6 +459,22 @@ final class SubParser {
             tr.put("type", "grpc");
             tr.put("service_name", q.getOrDefault("serviceName", ""));
             o.put("transport", tr);
+        } else if ("h2".equals(type) || "http".equals(type)) {
+            JSONObject tr = new JSONObject();
+            tr.put("type", "http");
+            String path = q.getOrDefault("h2Path", "");
+            if (!path.isEmpty()) tr.put("path", path);
+            String host = q.getOrDefault("h2Host", "");
+            if (!host.isEmpty()) {
+                JSONArray hosts = new JSONArray();
+                for (String h : host.split(",")) {
+                    if (!h.trim().isEmpty()) {
+                        hosts.put(h.trim());
+                    }
+                }
+                if (hosts.length() > 0) tr.put("host", hosts);
+            }
+            o.put("transport", tr);
         } else if ("httpupgrade".equals(type)) {
             JSONObject tr = new JSONObject();
             tr.put("type", "httpupgrade");
@@ -929,6 +945,9 @@ final class SubParser {
         if ("false".equalsIgnoreCase(m.getOrDefault("udp", ""))) {
             o.put("network", "tcp");
         }
+        String dialer = m.getOrDefault("dialer-proxy", "")
+                .trim();
+        if (!dialer.isEmpty()) o.put("detour", dialer);
         String pe = m.getOrDefault("packet-encoding", "").toLowerCase();
         if ("xudp".equals(pe) || "packetaddr".equals(pe)) {
             String t = o.optString("type");
@@ -994,6 +1013,13 @@ final class SubParser {
             alpnRaw = String.join(",", flowList(alpnRaw));
         }
         if (!alpnRaw.isEmpty()) q.put("alpn", alpnRaw);
+        String h2Host = m.getOrDefault("h2-opts.host", "")
+                .trim();
+        if (h2Host.startsWith("[") && h2Host.endsWith("]")) {
+            h2Host = String.join(",", flowList(h2Host));
+        }
+        q.put("h2Host", h2Host);
+        q.put("h2Path", m.getOrDefault("h2-opts.path", ""));
         q.put("wsEarlyData",
                 m.getOrDefault("ws-opts.max-early-data", ""));
         q.put("wsEarlyHeader",
@@ -1108,13 +1134,42 @@ final class SubParser {
                 if (!udpMode.isEmpty()) {
                     o.put("udp_relay_mode", udpMode);
                 }
+                if (truthy(m.getOrDefault("reduce-rtt", ""))) {
+                    o.put("zero_rtt_handshake", true);
+                }
+                String hb = m.getOrDefault(
+                        "heartbeat-interval", "")
+                        .replaceAll("[^0-9]", "");
+                if (!hb.isEmpty()) {
+                    int ms = Integer.parseInt(hb);
+                    o.put("heartbeat",
+                            Math.max(1, ms / 1000) + "s");
+                }
                 tls(o, sni, insecure, q);
+                if (truthy(m.getOrDefault("disable-sni", ""))) {
+                    o.getJSONObject("tls")
+                            .put("disable_sni", true);
+                }
+                clashCommon(o, m);
                 return o;
             }
             case "anytls": {
                 JSONObject o = base("anytls", name, server, port);
                 o.put("password", m.getOrDefault("password", ""));
+                String isc = m.getOrDefault(
+                        "idle-session-check-interval", "");
+                if (!isc.isEmpty()) {
+                    o.put("idle_session_check_interval", isc);
+                }
+                String ist = m.getOrDefault(
+                        "idle-session-timeout", "");
+                if (!ist.isEmpty()) {
+                    o.put("idle_session_timeout", ist);
+                }
+                putIntIf(o, "min_idle_session",
+                        m.get("min-idle-session"));
                 tls(o, sni, insecure, q);
+                clashCommon(o, m);
                 return o;
             }
             case "hysteria2": {
@@ -1144,6 +1199,129 @@ final class SubParser {
                     o.put("hop_interval",
                             hop.matches("\\d+") ? hop + "s" : hop);
                 }
+                clashCommon(o, m);
+                return o;
+            }
+            case "wireguard": {
+                JSONObject o = base("wireguard", name, server,
+                        port);
+                o.put("private_key",
+                        m.getOrDefault("private-key", ""));
+                JSONArray address = new JSONArray();
+                String ip = m.getOrDefault("ip", "").trim();
+                if (!ip.isEmpty()) {
+                    address.put(ip.contains("/")
+                            ? ip : ip + "/32");
+                }
+                String ipv6 = m.getOrDefault("ipv6", "").trim();
+                if (!ipv6.isEmpty()) {
+                    address.put(ipv6.contains("/")
+                            ? ipv6 : ipv6 + "/128");
+                }
+                if (address.length() > 0) {
+                    o.put("address", address);
+                }
+                putIntIf(o, "mtu", m.get("mtu"));
+                JSONObject peer = new JSONObject();
+                peer.put("server", server);
+                peer.put("server_port",
+                        Integer.parseInt(port.trim()));
+                peer.put("public_key",
+                        m.getOrDefault("public-key", ""));
+                String psk = m.getOrDefault(
+                        "pre-shared-key", "");
+                if (!psk.isEmpty()) {
+                    peer.put("pre_shared_key", psk);
+                }
+                String allowed = m.getOrDefault(
+                        "allowed-ips", "").trim();
+                JSONArray allowArr = new JSONArray();
+                if (allowed.startsWith("[")
+                        && allowed.endsWith("]")) {
+                    for (String a : flowList(allowed)) {
+                        allowArr.put(a);
+                    }
+                } else if (!allowed.isEmpty()) {
+                    for (String a : allowed.split(",")) {
+                        if (!a.trim().isEmpty()) {
+                            allowArr.put(a.trim());
+                        }
+                    }
+                }
+                if (allowArr.length() == 0) {
+                    allowArr.put("0.0.0.0/0");
+                    allowArr.put("::/0");
+                }
+                peer.put("allowed_ips", allowArr);
+                String reserved = m.getOrDefault(
+                        "reserved", "").trim();
+                if (!reserved.isEmpty()) {
+                    JSONArray res = new JSONArray();
+                    String body = reserved.replace("[", "")
+                            .replace("]", "");
+                    for (String v : body.split(",")) {
+                        try {
+                            res.put(Integer.parseInt(
+                                    v.trim()));
+                        } catch (Exception ignored) { }
+                    }
+                    if (res.length() > 0) {
+                        peer.put("reserved", res);
+                    }
+                }
+                putIntIf(peer, "persistent_keepalive_interval",
+                        m.get("persistent-keepalive"));
+                JSONArray peers = new JSONArray();
+                peers.put(peer);
+                o.put("peers", peers);
+                clashCommon(o, m);
+                return o;
+            }
+            case "socks5": {
+                if (truthy(m.getOrDefault("tls", ""))) {
+                    unsupported.add("socks5-tls");
+                    return null;
+                }
+                JSONObject o = base("socks", name, server, port);
+                o.put("version", "5");
+                String user = m.getOrDefault("username", "");
+                if (!user.isEmpty()) o.put("username", user);
+                String pass = m.getOrDefault("password", "");
+                if (!pass.isEmpty()) o.put("password", pass);
+                clashCommon(o, m);
+                return o;
+            }
+            case "http": {
+                JSONObject o = base("http", name, server, port);
+                String user = m.getOrDefault("username", "");
+                if (!user.isEmpty()) o.put("username", user);
+                String pass = m.getOrDefault("password", "");
+                if (!pass.isEmpty()) o.put("password", pass);
+                if (truthy(m.getOrDefault("tls", ""))) {
+                    tls(o, sni, insecure, q);
+                }
+                clashCommon(o, m);
+                return o;
+            }
+            case "hysteria": {
+                String proto = m.getOrDefault("protocol", "")
+                        .toLowerCase();
+                if (!proto.isEmpty()
+                        && !"udp".equals(proto)) {
+                    unsupported.add("hysteria-" + proto);
+                    return null;
+                }
+                JSONObject o = base("hysteria", name, server,
+                        port);
+                String auth = m.getOrDefault("auth-str",
+                        m.getOrDefault("auth_str", ""));
+                if (!auth.isEmpty()) o.put("auth_str", auth);
+                String obfs = m.getOrDefault("obfs", "");
+                if (!obfs.isEmpty()) o.put("obfs", obfs);
+                putIntIf(o, "up_mbps", m.get("up"));
+                putIntIf(o, "down_mbps", m.get("down"));
+                tls(o, sni, insecure, q);
+                clashCommon(o, m);
                 return o;
             }
             default:

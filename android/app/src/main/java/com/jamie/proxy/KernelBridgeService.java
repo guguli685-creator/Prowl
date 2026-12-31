@@ -298,6 +298,8 @@ public class KernelBridgeService extends Service {
     private JSONObject stateJson() throws Exception {
         JSONObject s = new JSONObject();
         s.put("state", Box.state);
+        s.put("pid", android.os.Process.myPid());
+        s.put("engine", Kernels.baseEngineId(this));
         s.put("desiredOn", Box.desiredOn);
         s.put("manualControl", Box.manualControl);
         s.put("lastError", Box.lastError == null

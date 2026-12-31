@@ -42,8 +42,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.byIcon(Icons.tune_outlined));
     await tester.pumpAndSettle();
-    // 详情：基础 3 + 服务 7 全部开关（含内置屏蔽广告）
-    expect(find.byType(Switch), findsNWidgets(10));
+    // 详情：基础 2 + 服务 7 全部开关（国内直连开关已删，基线内置）
+    expect(find.byType(Switch), findsNWidgets(9));
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.byType(Switch), findsNWidgets(4));

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proxy/main.dart';
@@ -29,9 +31,11 @@ void main() {
     expect(displayDelay({'type': 'vless', 'delay': -1}), -1);
   });
 
-  test('bypass copy stays short and plain', () {
-    expect(t('bypassCn'), isNot(contains('绕过中国大陆')));
-    expect(t('bypassCn'), isNot(contains('Bypass mainland')));
-    expect(t('bypassCnSub').length, lessThan(32));
+  test('china direct switch deleted, smart baseline built in', () {
+    final main = File('lib/main.dart').readAsStringSync();
+    expect(main, isNot(contains("'bypassCn'")));
+    expect(main, isNot(contains("'bypass',")));
+    expect(main, contains("'modeSmartSub'"));
+    expect(main, contains('国内直连，国外走代理'));
   });
 }

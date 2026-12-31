@@ -43,6 +43,22 @@ final class KernelClient {
     private static volatile int bindGen = 0;
     private static volatile int connectedGen = -1;
     private static volatile long restartAt = 0;
+    // 切核状态机：旧 pid 死透才拉新进程，桥回推新 pid
+    // + STARTED 才算成功；固定延时在慢机上会把
+    // ACTION_START 发给垂死旧进程，切完必须重启 APP。
+    private static volatile int switchGen = 0;
+    private static volatile boolean switching = false;
+    private static volatile boolean switchWasOn = false;
+    private static volatile String switchTarget = "";
+    private static volatile long switchStartAt = 0;
+    private static volatile int switchAttempts = 0;
+    private static volatile long switchStartSentAt = 0;
+    private static final java.util.Set<Integer> switchOldPids =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static volatile int lastBridgePid = -1;
+    private static volatile long lastBridgeAt = 0;
+
+    static boolean isSwitching() { return switching; }
     private static Context appContext;
     private static final AtomicLong reqSeq = new AtomicLong();
     private static final Map<Long, Callback> pending =
@@ -235,63 +251,207 @@ final class KernelClient {
         }
     }
 
-    /** 重启 :kernel 进程（换引擎必走：双 Go runtime
-     *  同进程加载必崩）。杀进程后自动重绑，wasOn 时
-     *  显式调度断联重连并同步状态为启动中。 */
-    static void restartKernelProcess(Context c, boolean wasOn) {
-        appContext = c.getApplicationContext();
-        if (wasOn) {
-            Prefs.sp(c).edit().putBoolean(
-                    "kernelRestartReconnect", true).commit();
-            Box.desiredOn = 1;
-            Box.desiredLocalAt = System.currentTimeMillis();
-            // 状态先如实切启动中，不留旧内核假连接
-            Box.setState(Box.STARTING, null);
-            ConnectionLedger.clear();
-            Box.notifyChanged();
-        }
-        Box.appendLog("restart kernel process reconnect=" + wasOn);
-        CoreLog.log(c, Kernels.baseEngineId(c),
-                "restart-process", "info", -1,
-                "reconnect=" + wasOn);
-        bindGen++;
-        connectedGen = -1;
-        restartAt = System.currentTimeMillis();
-        unbind(c);
+    private static java.util.Set<Integer> kernelPids(
+            Context c) {
+        java.util.Set<Integer> out =
+                new java.util.HashSet<>();
         try {
             android.app.ActivityManager am =
                     (android.app.ActivityManager) c
                             .getSystemService(
                                     Context.ACTIVITY_SERVICE);
-            if (am != null) {
+            if (am != null
+                    && am.getRunningAppProcesses() != null) {
                 for (android.app.ActivityManager
                         .RunningAppProcessInfo p
                         : am.getRunningAppProcesses()) {
                     if (p.processName != null && p.processName
                             .endsWith(":kernel")) {
-                        android.os.Process.killProcess(p.pid);
+                        out.add(p.pid);
                     }
                 }
             }
-        } catch (Throwable e) {
-            Box.appendLog("kill kernel process failed: " + e);
+        } catch (Throwable ignored) { }
+        return out;
+    }
+
+    /** 重启 :kernel 进程（换引擎必走：双 Go runtime
+     *  同进程加载必崩）。状态机轮询旧 pid 死亡、重绑、
+     *  重连、新 pid 回推确认；快速连切只认最后一代。 */
+    static void restartKernelProcess(Context c, boolean wasOn) {
+        appContext = c.getApplicationContext();
+        final int gen = ++switchGen;
+        switching = true;
+        switchWasOn = wasOn;
+        switchTarget = Kernels.baseEngineId(c);
+        switchStartAt = System.currentTimeMillis();
+        switchAttempts = 0;
+        switchStartSentAt = 0;
+        switchOldPids.clear();
+        switchOldPids.addAll(kernelPids(c));
+        Prefs.saveGroupSelected(c, Box.groupSelected);
+        // 旧代际命令回调全部作废，不串代际假成功
+        for (Callback cb : pending.values()) {
+            try {
+                cb.onResult(false, "", "kernel switching");
+            } catch (Throwable ignored) { }
         }
-        final int gen = bindGen;
-        new Handler(Looper.getMainLooper()).postDelayed(
-                () -> bindRetry(12), 600);
+        pending.clear();
+        ConnectionLedger.clear();
+        Box.uplink = 0;
+        Box.downlink = 0;
+        Box.connectionsIn = 0;
+        Box.connectionsOut = 0;
         if (wasOn) {
-            // 显式重连：等旧进程死透再拉新进程 VpnSvc；
-            // 代次守卫，连续切核只认最后一次。
-            new Handler(Looper.getMainLooper()).postDelayed(
-                    () -> {
-                        if (gen != bindGen) return;
-                        Prefs.sp(appContext).edit().remove(
-                                "kernelRestartReconnect")
-                                .commit();
-                        startVpnForReconnect(
-                                "kernel-switch gen=" + gen);
-                    }, 900);
+            Prefs.sp(c).edit().putBoolean(
+                    "kernelRestartReconnect", true).commit();
+            Box.desiredOn = 1;
+            Box.desiredLocalAt = System.currentTimeMillis();
+            Box.setState(Box.STARTING, null);
         }
+        Box.notifyChanged();
+        CoreLog.log(c, switchTarget, "switch", "begin", -1,
+                "gen=" + gen + " wasOn=" + wasOn
+                        + " oldPids=" + switchOldPids
+                        + " mode=" + Prefs.mode(c)
+                        + " groups=" + Box.groupSelected.size());
+        bindGen++;
+        connectedGen = -1;
+        restartAt = System.currentTimeMillis();
+        unbind(c);
+        for (int pid : switchOldPids) {
+            try {
+                android.os.Process.killProcess(pid);
+            } catch (Throwable ignored) { }
+        }
+        Handler h = new Handler(Looper.getMainLooper());
+        h.postDelayed(() -> switchTick(gen), 250);
+    }
+
+    private static void switchTick(int gen) {
+        if (gen != switchGen || !switching
+                || appContext == null) return;
+        long elapsed = System.currentTimeMillis()
+                - switchStartAt;
+        java.util.Set<Integer> alive = kernelPids(appContext);
+        boolean oldAlive = false;
+        for (int pid : switchOldPids) {
+            if (alive.contains(pid)) oldAlive = true;
+        }
+        // 回退改了目标引擎：本代际让位给回退重启
+        String nowTarget = Kernels.baseEngineId(appContext);
+        if (!nowTarget.equals(switchTarget)
+                && elapsed > 3000) {
+            CoreLog.log(appContext, switchTarget, "switch",
+                    "superseded-fallback", elapsed,
+                    "gen=" + gen + " now=" + nowTarget);
+            switching = false;
+            return;
+        }
+        boolean wantOn = switchWasOn || Box.desiredOn == 1;
+        if (oldAlive && elapsed < 6000) {
+            new Handler(Looper.getMainLooper())
+                    .postDelayed(() -> switchTick(gen), 250);
+            return;
+        }
+        if (oldAlive) {
+            CoreLog.log(appContext, switchTarget, "switch",
+                    "old-pid-timeout", elapsed,
+                    "gen=" + gen + " alive=" + alive);
+            for (int pid : switchOldPids) {
+                if (alive.contains(pid)) {
+                    try {
+                        android.os.Process.killProcess(pid);
+                    } catch (Throwable ignored) { }
+                }
+            }
+        }
+        if (bridge == null) bind(appContext);
+        if (!wantOn) {
+            if (bridge != null
+                    && !switchOldPids.contains(lastBridgePid)
+                    && lastBridgeAt >= switchStartAt) {
+                switching = false;
+                CoreLog.log(appContext, switchTarget,
+                        "switch", "ok-disconnected", elapsed,
+                        "gen=" + gen + " newPid="
+                                + lastBridgePid);
+                Box.notifyChanged();
+                return;
+            }
+            if (elapsed > 12000) {
+                switching = false;
+                CoreLog.log(appContext, switchTarget,
+                        "switch", "bridge-timeout", elapsed,
+                        "gen=" + gen);
+                return;
+            }
+            new Handler(Looper.getMainLooper())
+                    .postDelayed(() -> switchTick(gen), 300);
+            return;
+        }
+        // 已连接切换/断开中排队连接：发启动并等新 pid
+        // 回推 STARTED；4 秒无确认重试，最多 3 次。
+        boolean acked = lastBridgeAt >= switchStartAt
+                && !switchOldPids.contains(lastBridgePid)
+                && lastBridgePid > 0;
+        if (acked && Box.state == Box.STARTED) {
+            switching = false;
+            Prefs.sp(appContext).edit().remove(
+                    "kernelRestartReconnect").commit();
+            CoreLog.log(appContext, switchTarget, "switch",
+                    "ok", elapsed, "gen=" + gen
+                            + " newPid=" + lastBridgePid
+                            + " attempts=" + switchAttempts);
+            Box.notifyChanged();
+            return;
+        }
+        if (acked && Box.state == Box.STOPPED
+                && switchAttempts > 0
+                && System.currentTimeMillis()
+                        - switchStartSentAt > 3000
+                && Box.lastError != null
+                && !Box.lastError.isEmpty()) {
+            switching = false;
+            Box.desiredOn = 0;
+            CoreLog.log(appContext, switchTarget, "switch",
+                    "fail", elapsed, "gen=" + gen
+                            + " err=" + Box.lastError);
+            Box.notifyChanged();
+            return;
+        }
+        if (switchAttempts == 0
+                || System.currentTimeMillis()
+                        - switchStartSentAt > 4000) {
+            if (switchAttempts >= 3 || elapsed > 25000) {
+                switching = false;
+                Box.desiredOn = 0;
+                Box.setState(Box.STOPPED,
+                        "切换内核超时，请重新连接");
+                Prefs.sp(appContext).edit().remove(
+                        "kernelRestartReconnect").commit();
+                CoreLog.log(appContext, switchTarget,
+                        "switch", "timeout", elapsed,
+                        "gen=" + gen + " attempts="
+                                + switchAttempts
+                                + " state=" + Box.state
+                                + " bridgePid=" + lastBridgePid);
+                Box.notifyChanged();
+                return;
+            }
+            switchAttempts++;
+            switchStartSentAt = System.currentTimeMillis();
+            Prefs.sp(appContext).edit().remove(
+                    "kernelRestartReconnect").commit();
+            CoreLog.log(appContext, switchTarget, "switch",
+                    "start-attempt", elapsed,
+                    "gen=" + gen + " attempt="
+                            + switchAttempts);
+            startVpnForReconnect("kernel-switch gen=" + gen
+                    + " attempt=" + switchAttempts);
+        }
+        new Handler(Looper.getMainLooper())
+                .postDelayed(() -> switchTick(gen), 300);
     }
 
     static synchronized void unbind(Context c) {
@@ -406,6 +566,8 @@ final class KernelClient {
     }
 
     private static void applyState(JSONObject s) {
+        lastBridgePid = s.optInt("pid", -1);
+        lastBridgeAt = System.currentTimeMillis();
         Box.state = s.optInt("state", Box.STOPPED);
         int desired = s.optInt("desiredOn", -1);
         // 本地刚点期望优先：3 秒内迟到镜像不许抢回开关
@@ -452,8 +614,14 @@ final class KernelClient {
                 String k = keys.next();
                 next.put(k, groups.optString(k));
             }
-            Box.groupSelected.clear();
-            Box.groupSelected.putAll(next);
+            // 新进程空选择不许清掉主进程保留的选中节点
+            if (!next.isEmpty()) {
+                Box.groupSelected.clear();
+                Box.groupSelected.putAll(next);
+                if (appContext != null) {
+                    Prefs.saveGroupSelected(appContext, next);
+                }
+            }
         }
         JSONObject delays = s.optJSONObject("delays");
         if (delays != null && delays.length() > 0) {

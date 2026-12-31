@@ -788,7 +788,7 @@ final class RuleSets {
     private static synchronized List<AnySet> setsFor(
             Context c, String configId, String content) {
         String sig = configId + "|" + content.hashCode()
-                + "|" + Prefs.mode(c) + "|" + Prefs.bypassCn(c)
+                + "|" + Prefs.mode(c)
                 + "|" + Prefs.adBlock(c) + "|" + Prefs.adSource(c)
                 + "|" + Prefs.ruleCategorySig(c)
                 + "|" + Prefs.overrideMode(c)

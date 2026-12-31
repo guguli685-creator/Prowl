@@ -238,10 +238,17 @@ public class VpnSvc extends VpnService implements PlatformInterface,
     private synchronized void startBox() {
         Box.step("start-box");
         String baseEngine = Kernels.baseEngineId(this);
+        if (Box.groupSelected.isEmpty()) {
+            Box.groupSelected.putAll(
+                    Prefs.loadGroupSelected(this));
+        }
         long startT0 = System.currentTimeMillis();
         CoreLog.log(this, baseEngine, "start", "begin", -1,
                 "selected=" + Kernels.currentId(this)
-                        + " actual=" + baseEngine);
+                        + " actual=" + baseEngine
+                        + " pid=" + android.os.Process.myPid()
+                        + " mode=" + Prefs.mode(this)
+                        + " groups=" + Box.groupSelected.size());
         if (Kernels.MIHOMO.equals(baseEngine)
                 || Kernels.CONCORD.equals(baseEngine)) {
             boolean ok = Kernels.CONCORD.equals(baseEngine)
@@ -462,6 +469,18 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             MihomoYaml.Result built = MihomoYaml.build(
                     this, content, meta.id, fd, secret,
                     controllerPort);
+            CoreLog.log(this, "mihomo", "convert",
+                    built.skippedNodes > 0 ? "warn" : "ok", -1,
+                    "nodes=" + built.okNodes
+                            + " udpNodes=" + built.udpNodes
+                            + " types=" + built.nodeTypes
+                            + " skipped=" + built.skippedNodes
+                            + " skippedTypes="
+                            + built.skippedTypes
+                            + " groups="
+                            + built.selections.size()
+                            + " mode=" + Prefs.mode(this)
+                            + " port=" + controllerPort);
             if (built.skippedNodes > 0) {
                 Box.appendLog("mihomo skipped unsupported nodes: "
                         + built.skippedNodes);
@@ -565,17 +584,28 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             int scope = Prefs.proxyScopeMode(this);
             if (scope == 1) {
                 for (String pkg : Prefs.bypassApps(this)) {
+                    if (pkg.equals(getPackageName())) continue;
                     try { builder.addAllowedApplication(pkg); }
                     catch (PackageManager.NameNotFoundException
                             ignored) { }
                 }
-            } else if (scope == 2) {
-                for (String pkg : Prefs.bypassApps(this)) {
-                    if (pkg.equals(getPackageName())) continue;
-                    try {
-                        builder.addDisallowedApplication(pkg);
-                    } catch (PackageManager
-                            .NameNotFoundException ignored) { }
+            } else {
+                // 与 mihomo 同口径自排除防回环：不单靠
+                // protect 回调（朋友机型 protect 失效时
+                // 出站回 TUN 黑洞）。protect 仍保留。
+                try {
+                    builder.addDisallowedApplication(
+                            getPackageName());
+                } catch (PackageManager.NameNotFoundException
+                        ignored) { }
+                if (scope == 2) {
+                    for (String pkg : Prefs.bypassApps(this)) {
+                        if (pkg.equals(getPackageName())) continue;
+                        try {
+                            builder.addDisallowedApplication(pkg);
+                        } catch (PackageManager
+                                .NameNotFoundException ignored) { }
+                    }
                 }
             }
             ParcelFileDescriptor pfd = builder.establish();
@@ -589,10 +619,23 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                             + " route=0.0.0.0/0 dns=172.19.0.2"
                             + " mtu=" + Prefs.tunMtu(this)
                             + " scope=" + scope
+                            + " selfExcluded=" + (scope != 1)
+                            + " protectHook=true"
                             + " ipv6=" + Prefs.tunIpv6(this));
             Box.step("concord-yaml-build");
             MihomoYaml.Result built = MihomoYaml.build(
                     this, content, meta.id, 0, "");
+            CoreLog.log(this, "concord", "convert",
+                    built.skippedNodes > 0 ? "warn" : "ok", -1,
+                    "nodes=" + built.okNodes
+                            + " udpNodes=" + built.udpNodes
+                            + " types=" + built.nodeTypes
+                            + " skipped=" + built.skippedNodes
+                            + " skippedTypes="
+                            + built.skippedTypes
+                            + " groups="
+                            + built.selections.size()
+                            + " mode=" + Prefs.mode(this));
             if (built.skippedNodes > 0) {
                 Box.appendLog("concord skipped unsupported nodes: "
                         + built.skippedNodes);

@@ -137,14 +137,11 @@ final class ConcordEngine {
                             e.getValue());
                 }
             }
-            for (Map.Entry<String, String> e
-                    : Box.groupSelected.entrySet()) {
-                selection.put(e.getKey(), e.getValue());
-            }
+            // 不再把 Box.groupSelected 全量覆盖：旧组/
+            // 已删节点残留会污染 config.apply。选择已由
+            // MihomoYaml 按成员校验后进 defaultSelections。
             CoreLog.log(c, "concord", "selection", "info", -1,
-                    "entry=" + entry + " groups="
-                            + selection.length() + " want="
-                            + selection.optString(entry));
+                    "groups=" + selection.length());
             Box.step("concord-config-apply");
             JSONObject applied = call("config.apply",
                     new JSONObject().put("source", new JSONObject()
@@ -154,6 +151,11 @@ final class ConcordEngine {
                                     .put("selection", selection)
                                     .put("label", configId))),
                     30000);
+            CoreLog.log(c, "concord", "config-apply", "ok",
+                    -1, "warnings=" + (applied
+                            .optJSONArray("warnings") == null
+                            ? 0 : applied.optJSONArray(
+                                    "warnings").length()));
             JSONArray warnings = applied.optJSONArray("warnings");
             if (warnings != null && warnings.length() > 0) {
                 Box.appendLog("concord apply warnings: "
@@ -161,6 +163,8 @@ final class ConcordEngine {
                         + warnings.optJSONObject(0));
             }
             call("engine.start", new JSONObject(), 15000);
+            CoreLog.log(c, "concord", "engine-start", "ok",
+                    -1, "");
             long handle = ConcordNative.nativeAdoptFd(tunFd);
             if (handle == 0) return "concord adopt fd failed";
             JSONArray address = new JSONArray()
@@ -175,6 +179,8 @@ final class ConcordEngine {
                     .put("address", address)
                     .put("dns", new JSONArray()
                             .put("172.19.0.2")), 15000);
+            CoreLog.log(c, "concord", "tun-start", "ok",
+                    -1, "mtu=" + mtu + " ipv6=" + ipv6);
             // engine.start 不报错不等于 TUN 起来：查 faults
             JSONObject state = call("engine.state",
                     new JSONObject().put("credit", 1), 6000);

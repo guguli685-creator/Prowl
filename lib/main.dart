@@ -16,6 +16,10 @@ import 'package:material_ui/material_ui.dart';
 const _methods = MethodChannel('com.jamie.proxy/methods');
 const _events = EventChannel('com.jamie.proxy/events');
 
+/// 官网地址单一来源（关于页入口）。
+const _websiteUrl = 'https://guguli685-creator.github.io/Prowl/';
+const _websiteHost = 'guguli685-creator.github.io/Prowl';
+
 const double _s6 = 6, _s10 = 10, _s16 = 16, _s26 = 26;
 const double _rowH = 48, _radius = 24;
 // 同心圆角 token：内 = 外 - 内距。卡 24 / 内嵌 16（内距 8）
@@ -445,13 +449,6 @@ const _str = <String, List<String>>{
     '국내 직결, 해외는 프록시, 자동 설정',
   ],
   'modeGlobalSub': ['全部走代理', 'Everything via proxy', 'すべてプロキシ経由', '전부 프록시 경유'],
-  'bypassCn': ['国内直连', 'China direct', '国内直結', '국내 직결'],
-  'bypassCnSub': [
-    '国内不走代理',
-    'China traffic skips the proxy',
-    '国内はプロキシを通らない',
-    '국내 트래픽은 프록시 우회',
-  ],
   'modeDirectSub': ['全部不走代理', 'Everything direct', 'すべて直接接続', '전부 직접 연결'],
   'currentConfig': ['当前配置', 'Current config', '現在の設定', '현재 설정'],
   'nodesN': ['%d 个节点', '%d nodes', '%d ノード', '노드 %d개'],
@@ -614,6 +611,12 @@ const _str = <String, List<String>>{
   'diagClosedAt': ['关闭时间', 'Closed', '終了時刻', '종료 시간'],
   'diagDuration': ['持续', 'Duration', '継続', '지속'],
   'copy': ['复制', 'Copy', 'コピー', '복사'],
+  'copyFailureReport': [
+    '复制脱敏失败报告',
+    'Copy sanitized report',
+    '匿名化レポートをコピー',
+    '익명화된 보고서 복사',
+  ],
   'clear': ['清空', 'Clear', '消去', '지우기'],
   'copied': ['已复制', 'Copied', 'コピーしました', '복사됨'],
   'theme': ['主题', 'Theme', 'テーマ', '테마'],
@@ -896,6 +899,7 @@ const _str = <String, List<String>>{
   'version': ['版本', 'Version', 'バージョン', '버전'],
   'author': ['作者', 'Author', '作者', '제작자'],
   'coreVersion': ['内核', 'Core', 'コア', '코어'],
+  'website': ['官网', 'Website', '公式サイト', '공식 웹사이트'],
   'projectUrl': ['项目地址', 'Project', 'プロジェクト', '프로젝트'],
   'checkUpdate': ['检查更新', 'Check for updates', 'アップデート確認', '업데이트 확인'],
   'autoCheckUpdate': ['自动检查更新', 'Auto check updates', '自動確認', '자동 확인'],
@@ -953,10 +957,10 @@ const _str = <String, List<String>>{
     'Java · TUN 및 구독',
   ],
   'aboutText': [
-    'Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.01：删除国内直连开关，智能模式内置国内直连基线；修复三核互切与 mihomo/Concord DNS/UDP，核心日志可复制脱敏失败报告；更新与订阅同哈希不重复提示；关于页新增官网入口。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.01: China-direct switch removed with a built-in Smart baseline; core switching and mihomo/Concord DNS/UDP fixed; sanitized failure report in core log; same-hash updates are skipped; Website entry added to About. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.01：国内直結スイッチを削除しスマートに内蔵。コア切替と DNS/UDP を修正、匿名化レポート追加、同ハッシュ更新は省略。公式サイト入口を追加。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.01: 국내 직결 스위치 삭제·스마트 내장, 코어 전환과 DNS/UDP 수정, 익명화 보고서 추가, 동일 해시 업데이트 생략, 공식 웹사이트 항목 추가. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'startFailed': ['启动失败', 'Failed to start', '起動に失敗', '시작 실패'],
   'reloadFailed': ['重载失败', 'Reload failed', '再読み込み失敗', '다시 로드 실패'],
@@ -6896,21 +6900,14 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// 代理模式三选一在首页行内分段（v0.86）；绕过中国
-/// 大陆在规则预置里。其余规则仍隐藏逻辑，用户不管理。
+/// 代理模式三选一在首页行内分段（v0.86）；智能模式
+/// 国内直连是内置基线，无开关（Jamie 2026-12-31 拍板）。
 /// 预置规则清单（key, 图标, 标题键, 说明键, 当前值）：
 /// 与原生模板同一状态，开关真生效。
 List<(String, IconData, String, String, bool)> _presetRules(Snap snap) {
   final svc = snap.m['presetServices'] as Map? ?? const {};
   bool svcOn(String k) => svc[k] is bool ? svc[k] as bool : true;
   return [
-    (
-      'bypass',
-      Icons.alt_route_outlined,
-      'bypassCn',
-      'bypassCnSub',
-      snap.boolOr('bypassCn', true),
-    ),
     (
       'adblock',
       Icons.block_outlined,
@@ -6989,7 +6986,7 @@ List<Map<dynamic, dynamic>> _customRouteList(Snap snap) {
 /// 顶部规则总开关管全部；下面内置规则/秋风广告规则/
 /// 自定义导入三张大卡，卡外右侧是整类总开关（关=整类
 /// 不生效、子状态保留），点卡片其他区域进详情。返回回规则页。
-const _basicKeys = ['bypass', 'adblock', 'quic'];
+const _basicKeys = ['adblock', 'quic'];
 const _serviceKeys = [
   'ai',
   'youtube',
@@ -11332,6 +11329,16 @@ class _CrashLogPageState extends State<CrashLogPage> {
       ),
       body: _pageKeyed('crash-log', [
         _card(context, [
+          if (widget.core)
+            _row(
+              context,
+              icon: Icons.bug_report_outlined,
+              title: t('copyFailureReport'),
+              onTap: () async {
+                await _call('copyFailureReport');
+                if (context.mounted) _toast(context, t('copied'));
+              },
+            ),
           _row(
             context,
             icon: Icons.content_copy,
@@ -14399,24 +14406,34 @@ class AboutPage extends StatelessWidget {
           section(t('moreSection')),
           _card(context, [
             linkRow(
+              t('website'),
+              _websiteHost,
+              _websiteUrl,
+              icon: Icons.language,
+            ),
+            linkRow(
               t('projectUrl'),
               'github.com/guguli685-creator/Prowl',
               'https://github.com/guguli685-creator/Prowl',
+              icon: Icons.code_outlined,
             ),
             linkRow(
               '${t('coreRepo')} sing-box ${snap.str('coreVersion')}',
               'github.com/SagerNet/sing-box',
               'https://github.com/SagerNet/sing-box',
+              icon: Icons.hub_outlined,
             ),
             linkRow(
               '${t('coreRepo')} mihomo 1.19.36',
               'github.com/MetaCubeX/mihomo',
               'https://github.com/MetaCubeX/mihomo',
+              icon: Icons.alt_route_outlined,
             ),
             linkRow(
               '${t('coreRepo')} Concord 0.1.1',
               'github.com/concord-net/concord',
               'https://github.com/concord-net/concord',
+              icon: Icons.bolt_outlined,
             ),
             linkRow(
               'Telegram',

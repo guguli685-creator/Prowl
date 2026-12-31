@@ -137,6 +137,80 @@ final class Update {
         return 0;
     }
 
+    static boolean validDigest(String d) {
+        return d != null && d.matches("[0-9a-fA-F]{64}");
+    }
+
+    /** 更新判定单一来源：返回 latest/available/ready。
+     *  远程 digest（Release asset 元数据）与已装包哈希
+     *  一致不弹不下；与已下载包一致直接 ready 不重下；
+     *  digest 缺失回退版本号；同版异哈希（重发修复）
+     *  提示；远程更旧不降级提示。 */
+    static String decide(String remoteVersion,
+            String currentVersion, String remoteDigest,
+            String installedHash, String downloadedHash) {
+        int cmp = compare(remoteVersion, currentVersion);
+        if (validDigest(remoteDigest)) {
+            if (remoteDigest.equalsIgnoreCase(installedHash)) {
+                return "latest";
+            }
+            if (cmp < 0) return "latest";
+            if (remoteDigest.equalsIgnoreCase(
+                    downloadedHash)) {
+                return "ready";
+            }
+            return "available";
+        }
+        return cmp > 0 ? "available" : "latest";
+    }
+
+    static String sha256File(File f) {
+        if (f == null || !f.isFile()) return "";
+        try {
+            MessageDigest md =
+                    MessageDigest.getInstance("SHA-256");
+            try (InputStream in =
+                    new java.io.FileInputStream(f)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    md.update(buf, 0, n);
+                }
+            }
+            return hex(md.digest());
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** 已装 APK 哈希，缓存于偏好（版本+更新时间键）。 */
+    static String installedHash(Context c) {
+        try {
+            PackageInfo info = c.getPackageManager()
+                    .getPackageInfo(c.getPackageName(), 0);
+            String key = info.versionName + "|"
+                    + info.lastUpdateTime;
+            String cachedKey = Prefs.sp(c).getString(
+                    "installed_apk_hash_key", "");
+            String cached = Prefs.sp(c).getString(
+                    "installed_apk_hash", "");
+            if (key.equals(cachedKey) && validDigest(cached)) {
+                return cached;
+            }
+            String hash = sha256File(new File(
+                    info.applicationInfo.sourceDir));
+            if (validDigest(hash)) {
+                Prefs.sp(c).edit()
+                        .putString("installed_apk_hash_key", key)
+                        .putString("installed_apk_hash", hash)
+                        .commit();
+            }
+            return hash;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     /**
      * 检查更新。auto=true（打开软件）时：开关关直接返回，
      * 开则每次冷启动都查——发版当天打开就能查到弹窗，
@@ -171,10 +245,23 @@ final class Update {
                 digest = "";
                 // 直链：releases/download/<tag>/Prowl-<tag>.apk
                 apkUrl = DOWNLOAD_BASE + tag + "/Prowl-" + tag + ".apk";
-                if (!version.isEmpty()
-                        && compare(version, currentVersion(c)) > 0) {
+                if (!version.isEmpty()) {
+                    // 同版也要拿 digest 比哈希（重发修复
+                    // 同版异包要提示，同包不弹）。
                     enrichFromApi();
-                    state = "available";
+                    String downloadedHash = sha256File(
+                            apkFile(c));
+                    state = decide(version, currentVersion(c),
+                            digest, installedHash(c),
+                            downloadedHash);
+                    if ("ready".equals(state)) {
+                        progress = 100;
+                    }
+                    Box.appendLog("update decide state=" + state
+                            + " digest="
+                            + (validDigest(digest)
+                                    ? digest.substring(0, 12)
+                                    : "none"));
                     // 弹窗由 Dart 按状态判定（自动开关/稍后/同版
                     // 已弹），这里不再发通知重复打扰。
                 } else {
@@ -351,8 +438,12 @@ final class Update {
             File part = new File(target.getParentFile(),
                     target.getName() + ".part");
             try {
-                if (target.isFile() && verify(c, target)) {
-                    Box.appendLog("update download cached ready");
+                if (target.isFile() && verify(c, target)
+                        && (!validDigest(digest)
+                                || digest.equalsIgnoreCase(
+                                        sha256File(target)))) {
+                    Box.appendLog("update download cached ready"
+                            + " same-hash no redownload");
                     state = "ready";
                     progress = 100;
                     changed();

@@ -37,7 +37,7 @@ void main() {
     final yaml = src('MihomoYaml.java');
     expect(yaml, isNot(contains('listen: 127.0.0.1:1053')));
     expect(yaml, contains('https://doh.pub/dns-query'));
-    expect(yaml, contains('https://dns.alidns.com/dns-query'));
+    expect(yaml, contains('https://223.5.5.5/dns-query'));
     expect(yaml, contains('parse-pure-ip: true'));
     expect(yaml, contains('mode == 2 ? "redir-host" : "fake-ip"'));
     // dns 劫持在桥内直调参数，不在 YAML
@@ -53,9 +53,10 @@ void main() {
     expect(yaml, contains('respect-rules: false'));
     expect(yaml, isNot(contains('global-client-fingerprint:')));
     expect(yaml, contains('p.put("client-fingerprint", "chrome")'));
-    // v0.74：国内 DoH + fake-ip，无 fallback/policy，
-    // 国外 DoH 走入口组是 protect 缺失时误判补丁。
-    expect(yaml, isNot(contains('nameserver-policy:')));
+    // v1.01：nameserver-policy 国内 DoH、direct/
+    // proxy-server 全 DoH，不回落 UDP DNS。
+    expect(yaml, contains('nameserver-policy:'));
+    expect(yaml, contains('direct-nameserver-follow-policy:'));
     expect(yaml, isNot(contains('dns-query#')));
     expect(yaml, isNot(contains('y.append("  fallback:')));
     expect(yaml, isNot(contains('GEOIP,private,DIRECT,no-resolve')));
@@ -121,8 +122,8 @@ void main() {
     expect(engine, contains('dtMs='));
     // dns 验证：yaml 国内 DoH + 直调 TUN 真 fd
     expect(engine, contains('verifyDns(c, yaml)'));
-    expect(engine, contains('source=yaml+direct-tun'));
-    expect(engine, contains('listen=empty'));
+    expect(engine, contains('directDoh=true'));
+    expect(engine, contains('policyCn='));
     expect(engine, isNot(contains('no dns section')));
     // FakeIP 看域名映射，destinationIP 是真实 IP
     expect(engine, contains('fakeIpMapped=true'));

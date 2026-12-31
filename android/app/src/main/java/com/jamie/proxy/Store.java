@@ -3710,7 +3710,7 @@ final class Store {
         if (content == null) return null;
         ConfigMeta m = selected(c);
         if (m == null || m.rawMode) return content;
-        String sig = m.id + "|" + Prefs.bypassCn(c)
+        String sig = m.id
                 + "|" + Prefs.ruleCategorySig(c)
                 + "|" + Prefs.overrideServices(c)
                 + "|" + Prefs.managedDefaultsSig(c, m.id);
@@ -4350,6 +4350,51 @@ final class Store {
         } catch (Exception ignored) { }
     }
 
+    /** 智能基线归一：原样配置里无条件 geoip-cn 直连会把
+     *  国外域名解析到的国内 CDN IP 误判直连。改成
+     *  geosite-cn 域名直连 + geoip-cn 仅无域名纯 IP 兜底，
+     *  与托管生成同一逻辑。 */
+    private static void normalizeCnDirectRules(JSONObject route) {
+        try {
+            JSONArray rules = route.optJSONArray("rules");
+            if (rules == null) return;
+            JSONArray out = new JSONArray();
+            for (int i = 0; i < rules.length(); i++) {
+                JSONObject r = rules.optJSONObject(i);
+                if (r == null) { out.put(rules.opt(i)); continue; }
+                String t = r.toString().toLowerCase();
+                boolean unconditionalGeoIp = t.contains("geoip-cn")
+                        && "direct".equals(r.optString("outbound"))
+                        && !"logical".equals(r.optString("type"));
+                if (!unconditionalGeoIp) { out.put(r); continue; }
+                if (t.contains("geosite-cn")) {
+                    JSONObject site = new JSONObject();
+                    site.put("rule_set", "geosite-cn");
+                    site.put("outbound", "direct");
+                    out.put(site);
+                }
+                out.put(bypassCnRules().opt(1));
+            }
+            route.put("rules", out);
+        } catch (Exception ignored) { }
+    }
+
+    /** 全局模式全部代理：摘掉国内域名本地解析，DNS 不留半截直连。 */
+    private static void stripCnLocalDns(JSONObject root) {
+        JSONObject dnsObj = root.optJSONObject("dns");
+        JSONArray dnsRules = dnsObj == null ? null
+                : dnsObj.optJSONArray("rules");
+        if (dnsRules == null) return;
+        JSONArray keepDns = new JSONArray();
+        for (int i = 0; i < dnsRules.length(); i++) {
+            JSONObject r = dnsRules.optJSONObject(i);
+            if (r != null && r.toString().toLowerCase()
+                    .contains("geosite-cn")) continue;
+            keepDns.put(dnsRules.opt(i));
+        }
+        try { dnsObj.put("rules", keepDns); } catch (Exception ignored) { }
+    }
+
     static String buildRuntimeConfig(Context c, String content) {
         return buildRuntimeConfig(c, content, false);
     }
@@ -4475,7 +4520,10 @@ final class Store {
                     route.put("final", "direct");
                     forceDirectDns(root);
                 } else {
-                    // 全局指向第一个 selector 分组；没有则保持原 final
+                    // 全局全部代理：final 指向第一个 selector 分组，
+                    // 国内本地 DNS 一并摘除；模式最高，自定义覆写
+                    // 不得压过全局/直连。
+                    stripCnLocalDns(root);
                     for (Group g : parseGroups(content)) {
                         if ("selector".equals(g.type)) {
                             route.put("final", g.tag);
@@ -4483,16 +4531,17 @@ final class Store {
                         }
                     }
                 }
-                applyCustomOverride(c, root);
                 // v0.33 不生成地区组：入口只自动+DIRECT+节点
                 // 降级：远程 rule_set 定义本身也会触发首下，
                 // 全局/直连模式同样剥掉，启动不被下载拖垮。
                 if (skipInjectedRuleSets) stripRemoteRuleSets(root);
                 return finalizeRuntime(root);
             }
+            // 智能模式基线归一（总开关开/关都先做，基线不被压掉）
+            normalizeCnDirectRules(route);
             if (!Prefs.rulesMaster(c)) {
-                // 规则总开关关：预置+自定义全部不注入，智能模式
-                // 等同全走入口代理组；只留 sniff/hijack/resolve。
+                // 规则总开关关：预置+自定义不注入，但智能国内
+                // 直连基线与内网直连保留，其余走入口代理组。
                 JSONArray keep = new JSONArray();
                 JSONArray old = route.optJSONArray("rules");
                 if (old != null) {
@@ -4585,22 +4634,18 @@ final class Store {
             // 即用秋风替代内置广告（不依赖内置类/屏蔽广告子开关），
             // 关则回内置（内置屏蔽广告开时）。
             boolean basicOn = Prefs.ruleCategoryOn(c, "basic");
-            // 模式最高：智能国内直连恒定，绕过开关不压过模式
-            boolean bypass = true;
+            // 模式最高：智能国内直连是内置基线（无开关），
+            // 规则总开关/内置类开关都不得压掉基线。
             boolean adblock = basicOn && Prefs.adBlock(c);
             boolean awa = Prefs.awaOn(c);
             JSONArray rules = route.optJSONArray("rules");
-            if (rules != null && (!bypass || !adblock || awa)) {
+            if (rules != null && (!adblock || awa)) {
                 JSONArray keep = new JSONArray();
                 for (int i = 0; i < rules.length(); i++) {
                     JSONObject r = rules.optJSONObject(i);
                     if (r == null) { keep.put(rules.opt(i)); continue; }
                     String t = r.toString().toLowerCase();
                     String ob = r.optString("outbound");
-                    boolean isBypass = (t.contains("geosite-cn")
-                            || t.contains("\"cn\"") || t.contains("geoip-cn")
-                            || t.contains("cn-ip") || t.contains("category-cn"))
-                            && "direct".equals(ob);
                     boolean isAd = (t.contains("ads") || t.contains("adblock")
                             || t.contains("anti-ad"))
                             && ("reject".equals(ob) || "block".equals(ob)
@@ -4609,32 +4654,13 @@ final class Store {
                         keep.put(r);
                         continue;
                     }
-                    if (isBypass && !bypass) continue;
                     if (isAd && (!adblock || awa)) continue;
                     keep.put(r);
                 }
                 route.put("rules", keep);
             }
-            // 绕过大陆关：DNS 的国内域名本地解析规则一并摘，
-            // 国内域名走远程 DNS+代理，不留半截直连。
-            if (!bypass) {
-                JSONObject dnsObj = root.optJSONObject("dns");
-                JSONArray dnsRules = dnsObj == null ? null
-                        : dnsObj.optJSONArray("rules");
-                if (dnsRules != null) {
-                    JSONArray keepDns = new JSONArray();
-                    for (int i = 0; i < dnsRules.length(); i++) {
-                        JSONObject r = dnsRules.optJSONObject(i);
-                        if (r != null && r.toString().toLowerCase()
-                                .contains("geosite-cn")) continue;
-                        keepDns.put(dnsRules.opt(i));
-                    }
-                    dnsObj.put("rules", keepDns);
-                }
-            }
-            // 开关开但配置无对应规则：运行副本注入官方 rule-set，
-            // 开关不再假开；关则不注入（已有规则上面已摘除）。
-            if (!skipInjectedRuleSets && bypass && !hasBypassRule(content)) {
+            // 配置无国内直连基线规则：运行副本注入官方 rule-set。
+            if (!skipInjectedRuleSets && !hasBypassRule(content)) {
                 injectRuleSet(root, route, content, true);
             }
             if (!skipInjectedRuleSets && awa) {

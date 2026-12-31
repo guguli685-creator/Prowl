@@ -206,19 +206,29 @@ final class MihomoEngine {
     }
 
     private static void verifyDns(Context c, String yaml) {
+        int mode = Prefs.mode(c);
         boolean yamlOk = yaml != null
                 && yaml.contains("dns:\n  enable: true")
-                && yaml.contains("enhanced-mode: fake-ip")
-                && yaml.contains("https://doh.pub/dns-query")
+                && yaml.contains(mode == 2
+                        ? "enhanced-mode: redir-host"
+                        : "enhanced-mode: fake-ip")
+                && yaml.contains("direct-nameserver:\n"
+                        + "    - https://223.5.5.5/dns-query")
+                && yaml.contains("proxy-server-nameserver:\n"
+                        + "    - https://223.5.5.5/dns-query")
+                && (mode != 0 || yaml.contains(
+                        "nameserver-policy:"))
                 && !yaml.contains("  listen:");
         boolean tunOk = MihomoNative.tunFd() > 0;
         CoreLog.log(c, "mihomo", "dns-verify",
                 yamlOk && tunOk ? "ok" : "fail", -1,
-                "mode=fake-ip listen=empty"
-                        + " nameserver=doh.pub,alidns"
+                "mode=" + mode
+                        + " enhanced=" + (mode == 2
+                                ? "redir-host" : "fake-ip")
+                        + " directDoh=true proxyServerDoh=true"
+                        + " policyCn=" + (mode == 0)
                         + " yamlDns=" + yamlOk
-                        + " tunFd=" + MihomoNative.tunFd()
-                        + " source=yaml+direct-tun");
+                        + " tunFd=" + MihomoNative.tunFd());
     }
 
     private static String verifyTun(Context c, int tunFd) {
@@ -510,6 +520,16 @@ final class MihomoEngine {
                     msg = msg.replaceAll(
                             "error: [A-Za-z0-9._-]+:\\d+",
                             "error: <node>");
+                    // 目标域名/IP 不长期落核心日志，只留
+                    // 错误类型聚合（诊断报告同口径）。
+                    msg = msg.replaceAll(
+                            "\\b(?:\\d{1,3}\\.){3}\\d{1,3}"
+                                    + "(?::\\d+)?\\b",
+                            "<ip>");
+                    msg = msg.replaceAll(
+                            "\\b[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+"
+                                    + "(?::\\d+)?\\b",
+                            "<host>");
                     if (msg.length() > 220) {
                         msg = msg.substring(0, 220);
                     }
@@ -574,9 +594,8 @@ final class MihomoEngine {
             boolean destFakeIp = destIp.startsWith("198.18.")
                     || destIp.startsWith("198.19.");
             CoreLog.log(appContext, "mihomo", "dns",
-                    "first-host", -1, "host=" + host
-                            + " dest=" + destIp
-                            + " fakeIpMapped=true"
+                    "first-host", -1,
+                            "fakeIpMapped=true"
                             + " destFakeIp=" + destFakeIp);
         }
         String destPort = meta.optString("destinationPort");
@@ -665,20 +684,21 @@ final class MihomoEngine {
                         String verdict = down > 0 ? "replied"
                                 : up > 0 ? "no-reply"
                                 : "idle";
+                        String rule = rec.optString("rule");
+                        String ruleClass = rule.contains("cn")
+                                || rule.contains("CN")
+                                ? "cn-direct"
+                                : rule.contains("MATCH")
+                                        ? "match"
+                                        : rule.isEmpty()
+                                                ? "none" : "other";
                         CoreLog.log(appContext, "mihomo",
                                 "conn-closed", verdict, -1,
                                 "net=" + rec.optString(
                                         "network")
-                                        + " host="
-                                        + rec.optString(
-                                                "domain")
-                                        + " dest="
-                                        + rec.optString(
-                                                "destAddr")
                                         + " up=" + up
                                         + " down=" + down
-                                        + " rule="
-                                        + rec.optString("rule")
+                                        + " ruleClass=" + ruleClass
                                         + " udpNoReplyX="
                                         + udpNoReplyCount);
                     }

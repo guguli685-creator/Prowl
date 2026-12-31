@@ -31,6 +31,12 @@ final class MihomoYaml {
         String yaml;
         String entryGroup = "";
         int skippedNodes;
+        int okNodes;
+        int udpNodes;
+        final Map<String, Integer> skippedTypes =
+                new LinkedHashMap<>();
+        final Map<String, Integer> nodeTypes =
+                new LinkedHashMap<>();
         /** 组 -> 托管 default（Clash 名，direct 已转 DIRECT）。
          *  YAML 无 default 字段，旧版丢弃后组落首成员，
          *  首成员 DIRECT 时 FakeIP 流量直连必死。 */
@@ -146,26 +152,37 @@ final class MihomoYaml {
         for (String h : CC_HOSTS) {
             y.append("    - ").append(q(h)).append('\n');
         }
-        // 模式最高：智能国内直连恒定进 filter 拿真实 IP
+        // 模式最高：智能国内直连基线进 filter 拿真实 IP；
+        // 全局全部代理不进 filter，直连全真实解析。
         if (mode == 0) {
             y.append("    - 'geosite:cn'\n");
         }
+        // default-nameserver 只做 DoH 域名引导（doh.pub），
+        // 不承担直连/节点解析；后两者一律 DoH，DIRECT
+        // 拨号不回落系统 UDP DNS（真机 UDP 223.5.5.5
+        // timeout 致 dns resolve failed）。
         y.append("  default-nameserver:\n    - 223.5.5.5\n"
                 + "    - 119.29.29.29\n");
-        // v0.74 回到国内 DoH + fake-ip（ClashH 口径）：
-        // v0.71 国外 DoH 走入口组是 protect 缺失时
-        // 的误判补丁——当时下行极小主因出站回环被
-        // 取消，不能全怪 DNS。fake-ip 下代理域名由
-        // 节点端解析，国内 DoH 只答直连/规则判定，
-        // 无 fallback 二选一、无解析等代理的环。
+        if (mode == 0) {
+            // 国内域名本地 DoH 直连解析；国外域名不进
+            // policy，fake-ip 后由代理端解析。
+            y.append("  nameserver-policy:\n"
+                    + "    'geosite:cn,private':\n"
+                    + "      - https://223.5.5.5/dns-query\n"
+                    + "      - https://doh.pub/dns-query\n");
+        }
         y.append("  nameserver:\n"
-                + "    - https://doh.pub/dns-query\n"
-                + "    - https://dns.alidns.com/dns-query\n");
-        // 节点域名用纯 IP 引导解析，不依赖 DoH/代理先通。
+                + "    - https://223.5.5.5/dns-query\n"
+                + "    - https://doh.pub/dns-query\n");
+        // 节点域名 DoH 引导解析，不依赖 UDP/代理先通。
         y.append("  proxy-server-nameserver:\n"
-                + "    - 223.5.5.5\n    - 119.29.29.29\n");
-        y.append("  direct-nameserver:\n    - 223.5.5.5\n"
-                + "    - 119.29.29.29\n");
+                + "    - https://223.5.5.5/dns-query\n"
+                + "    - https://doh.pub/dns-query\n");
+        y.append("  direct-nameserver:\n"
+                + "    - https://223.5.5.5/dns-query\n"
+                + "    - https://doh.pub/dns-query\n");
+        y.append("  direct-nameserver-follow-policy: ")
+                .append(mode == 0).append('\n');
         // sniffer 必须给 sniff 段才真嗅探（旧版只有开关，
         // 纯 IP 连接恢复不出域名）；fake-ip 下
         // force-dns-mapping 关、override-destination 关，
@@ -187,7 +204,15 @@ final class MihomoYaml {
             Map<String, Object> p = convertNode(o);
             if (p == null) {
                 r.skippedNodes++;
+                r.skippedTypes.merge(o.optString("type"), 1,
+                        Integer::sum);
                 continue;
+            }
+            r.okNodes++;
+            r.nodeTypes.merge(o.optString("type"), 1,
+                    Integer::sum);
+            if (Boolean.TRUE.equals(p.get("udp"))) {
+                r.udpNodes++;
             }
             okTags.add(o.optString("tag"));
             emitMap(y, p, 2, true);
@@ -197,9 +222,13 @@ final class MihomoYaml {
         // 选优，mihomo 原生能力）；auto/fallback 壳管理组在
         // 托管模型里是 selector，mihomo 路保持 selector，
         // 测速后由壳选最低（与 sing-box 路同逻辑）。
-        y.append("proxy-groups:\n");
+        // 分组剪枝：成员全是被跳过节点的组不发出，
+        // 引用它的组/入口/MATCH 不指向不存在的组。
+        java.util.Map<String, List<String>> groupMembers =
+                new LinkedHashMap<>();
+        java.util.Set<String> validGroups =
+                new java.util.HashSet<>();
         for (JSONObject g : groups) {
-            String tag = g.optString("tag");
             JSONArray members = g.optJSONArray("outbounds");
             List<String> mem = new ArrayList<>();
             if (members != null) {
@@ -207,25 +236,86 @@ final class MihomoYaml {
                     String m = members.optString(i);
                     if ("direct".equals(m)) m = "DIRECT";
                     else if ("block".equals(m)) m = "REJECT";
-                    if (okTags.contains(m) || groupTags.contains(m)
+                    if ((okTags.contains(m)
+                            || groupTags.contains(m)
                             || "DIRECT".equals(m)
-                            || "REJECT".equals(m)) {
-                        if (!mem.contains(m)) mem.add(m);
+                            || "REJECT".equals(m))
+                            && !mem.contains(m)) {
+                        mem.add(m);
                     }
                 }
             }
-            if (mem.isEmpty()) continue;
-            // 托管 default 真落地：记录选择供启动后 PUT，
-            // 并把 default 提到首位（select 组默认选首成员，
-            // 双保险；store-selected 关，旧 profile 不抢）。
-            String def = g.optString("default");
-            if ("direct".equals(def)) def = "DIRECT";
-            else if ("block".equals(def)) def = "REJECT";
-            if (mem.contains(def)) {
-                r.selections.put(tag, def);
-                mem.remove(def);
-                mem.add(0, def);
+            groupMembers.put(g.optString("tag"), mem);
+        }
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (Map.Entry<String, List<String>> e
+                    : groupMembers.entrySet()) {
+                if (validGroups.contains(e.getKey())) continue;
+                for (String m : e.getValue()) {
+                    if (okTags.contains(m)
+                            || validGroups.contains(m)) {
+                        validGroups.add(e.getKey());
+                        changed = true;
+                        break;
+                    }
+                }
             }
+        }
+        if (!validGroups.contains(entry)
+                && !okTags.contains(entry)) {
+            entry = "";
+            for (JSONObject g : groups) {
+                if (validGroups.contains(
+                        g.optString("tag"))) {
+                    entry = g.optString("tag");
+                    break;
+                }
+            }
+            if (entry.isEmpty()) {
+                entry = okTags.iterator().next();
+            }
+            r.entryGroup = entry;
+        }
+        y.append("proxy-groups:\n");
+        for (JSONObject g : groups) {
+            String tag = g.optString("tag");
+            if (!validGroups.contains(tag)) continue;
+            List<String> mem = new ArrayList<>();
+            for (String m : groupMembers.get(tag)) {
+                if (okTags.contains(m)
+                        || validGroups.contains(m)
+                        || "DIRECT".equals(m)
+                        || "REJECT".equals(m)) {
+                    mem.add(m);
+                }
+            }
+            if (mem.isEmpty()) continue;
+            // 选择一处来源：壳当前选择（成员内）>
+            // 托管 default > 首个非 DIRECT/REJECT 成员。
+            // default 指向被跳过节点时不落首成员
+            // DIRECT（国外流量直连必死形态）。
+            String def = Box.groupSelected.get(tag);
+            if (def == null || !mem.contains(def)) {
+                def = g.optString("default");
+                if ("direct".equals(def)) def = "DIRECT";
+                else if ("block".equals(def)) def = "REJECT";
+            }
+            if (!mem.contains(def)) {
+                def = "";
+                for (String m : mem) {
+                    if (!"DIRECT".equals(m)
+                            && !"REJECT".equals(m)) {
+                        def = m;
+                        break;
+                    }
+                }
+                if (def.isEmpty()) def = mem.get(0);
+            }
+            r.selections.put(tag, def);
+            mem.remove(def);
+            mem.add(0, def);
             y.append("  - name: ").append(q(tag)).append('\n');
             boolean isUrlTest = "urltest".equals(g.optString("type"));
             y.append("    type: ")
@@ -244,15 +334,26 @@ final class MihomoYaml {
         // 规则：与 sing-box 路同开关同顺序
         y.append("rules:\n");
         List<String> rules = new ArrayList<>();
-        for (String h : CC_HOSTS) {
-            rules.add("DOMAIN," + h + ",DIRECT");
+        // 连通性检测直连只在智能模式；全局全部代理不留直连规则，
+        // 直连模式 MATCH,DIRECT 已全直连。
+        if (mode == 0) {
+            for (String h : CC_HOSTS) {
+                rules.add("DOMAIN," + h + ",DIRECT");
+            }
+        }
+        // 节点全不支持 UDP 时 QUIC 必黑洞：拒绝 UDP443
+        // 促 TCP 回退（与 sing-box 节点 network=tcp 同
+        // 口径）；有 UDP 节点或用户开屏蔽 QUIC 同理。
+        // 直连模式不拦（本地 UDP 直连）。
+        if (mode != 2 && (r.udpNodes == 0
+                || (mode == 0 && Prefs.rulesMaster(c)
+                        && Prefs.ruleCategoryOn(c, "basic")
+                        && Prefs.blockQuic(c)))) {
+            rules.add("AND,((NETWORK,UDP),(DST-PORT,443)),REJECT");
         }
         if (mode == 0 && Prefs.rulesMaster(c)) {
             if (Prefs.ruleCategoryOn(c, "custom")) {
                 addCustomRules(c, entry, rules);
-            }
-            if (Prefs.blockQuic(c)) {
-                rules.add("AND,((NETWORK,UDP),(DST-PORT,443)),REJECT");
             }
             if (Prefs.ruleCategoryOn(c, "service")) {
                 java.util.Set<String> services =
@@ -270,19 +371,29 @@ final class MihomoYaml {
                             + entry);
                 }
             }
-            // GEOIP 不带 no-resolve：FakeIP 目标 198.18 段
-            // 本身可能被 private 集收录，no-resolve 会把
-            // 国外域名连接误判直连到假 IP。先解析真实 IP
-            // 再判（解析走 nameserver-policy 分工）。
-            if (Prefs.adBlock(c)) {
+            if (Prefs.ruleCategoryOn(c, "basic")
+                    && Prefs.adBlock(c)) {
                 rules.add("GEOSITE,category-ads-all,REJECT");
             }
         }
         if (mode == 0) {
-            // 模式最高：智能国内直连不被绕过/总开关压过
-            rules.add("GEOIP,private,DIRECT");
+            // 模式最高：智能国内直连基线不被总开关/内置类压过。
+            // 域名按 geosite 判；GEOIP,cn 带 no-resolve 只兜底
+            // 纯 IP，国外域名解析到国内 CDN 不误判直连。
+            // 内网用 CIDR+no-resolve：GEOIP,private 无
+            // no-resolve 会触发国外域名真实解析，既慢
+            // 又可能解析到国内 CDN 后被 GEOIP,cn 误判。
+            // 不含 198.18/15 FakeIP 段。
+            rules.add("IP-CIDR,10.0.0.0/8,DIRECT,no-resolve");
+            rules.add("IP-CIDR,172.16.0.0/12,DIRECT,no-resolve");
+            rules.add("IP-CIDR,192.168.0.0/16,DIRECT,no-resolve");
+            rules.add("IP-CIDR,127.0.0.0/8,DIRECT,no-resolve");
+            rules.add("IP-CIDR,169.254.0.0/16,DIRECT,no-resolve");
+            rules.add("IP-CIDR6,::1/128,DIRECT,no-resolve");
+            rules.add("IP-CIDR6,fe80::/10,DIRECT,no-resolve");
+            rules.add("IP-CIDR6,fc00::/7,DIRECT,no-resolve");
             rules.add("GEOSITE,cn,DIRECT");
-            rules.add("GEOIP,cn,DIRECT");
+            rules.add("GEOIP,cn,DIRECT,no-resolve");
         }
         rules.add("MATCH," + (mode == 2 ? "DIRECT" : entry));
         for (String rule : rules) {
@@ -368,6 +479,16 @@ final class MihomoYaml {
                 p.put("uuid", o.optString("uuid"));
                 p.put("alterId", o.optInt("alter_id"));
                 p.put("cipher", o.optString("security", "auto"));
+                if (!o.optString("packet_encoding").isEmpty()) {
+                    p.put("packet-encoding",
+                            o.optString("packet_encoding"));
+                }
+                if (o.optBoolean("global_padding")) {
+                    p.put("global-padding", true);
+                }
+                if (o.optBoolean("authenticated_length")) {
+                    p.put("authenticated-length", true);
+                }
                 break;
             case "trojan":
                 p.put("type", "trojan");
@@ -380,6 +501,14 @@ final class MihomoYaml {
                 // plugin 丢弃=节点假通无流量（与 SubParser
                 // 同教训）；sing-box plugin_opts 是 k=v;k=v
                 // 字符串，mihomo 要 plugin-opts 映射。
+                JSONObject uot = o.optJSONObject("udp_over_tcp");
+                if (uot != null && uot.optBoolean("enabled")) {
+                    p.put("udp-over-tcp", true);
+                    if (uot.optInt("version") > 0) {
+                        p.put("udp-over-tcp-version",
+                                uot.optInt("version"));
+                    }
+                }
                 String plugin = o.optString("plugin").trim();
                 if (!plugin.isEmpty()) {
                     p.put("plugin", plugin);
@@ -414,6 +543,21 @@ final class MihomoYaml {
                 if (o.optInt("down_mbps") > 0) {
                     p.put("down", o.optInt("down_mbps") + " Mbps");
                 }
+                JSONArray ports = o.optJSONArray("server_ports");
+                if (ports != null && ports.length() > 0) {
+                    StringBuilder pb = new StringBuilder();
+                    for (int i = 0; i < ports.length(); i++) {
+                        if (pb.length() > 0) pb.append(',');
+                        pb.append(ports.optString(i)
+                                .replace(':', '-'));
+                    }
+                    p.put("ports", pb.toString());
+                }
+                String hop = o.optString("hop_interval")
+                        .replaceAll("[^0-9]", "");
+                if (!hop.isEmpty()) {
+                    p.put("hop-interval", Integer.parseInt(hop));
+                }
                 break;
             }
             case "tuic":
@@ -424,10 +568,38 @@ final class MihomoYaml {
                     p.put("congestion-controller",
                             o.optString("congestion_control"));
                 }
+                if (!o.optString("udp_relay_mode").isEmpty()) {
+                    p.put("udp-relay-mode",
+                            o.optString("udp_relay_mode"));
+                }
+                if (o.optBoolean("zero_rtt_handshake")) {
+                    p.put("reduce-rtt", true);
+                }
+                String hb = o.optString("heartbeat")
+                        .replaceAll("[^0-9]", "");
+                if (!hb.isEmpty()) {
+                    p.put("heartbeat-interval",
+                            Integer.parseInt(hb) * 1000);
+                }
                 break;
             case "anytls":
                 p.put("type", "anytls");
                 p.put("password", o.optString("password"));
+                if (!o.optString(
+                        "idle_session_check_interval").isEmpty()) {
+                    p.put("idle-session-check-interval",
+                            o.optString(
+                                    "idle_session_check_interval"));
+                }
+                if (!o.optString(
+                        "idle_session_timeout").isEmpty()) {
+                    p.put("idle-session-timeout",
+                            o.optString("idle_session_timeout"));
+                }
+                if (o.optInt("min_idle_session") > 0) {
+                    p.put("min-idle-session",
+                            o.optInt("min_idle_session"));
+                }
                 break;
             case "wireguard": {
                 p.put("type", "wireguard");
@@ -446,8 +618,93 @@ final class MihomoYaml {
                     }
                 }
                 JSONArray addr = o.optJSONArray("address");
-                if (addr != null && addr.length() > 0) {
-                    p.put("ip", addr.optString(0).split("/")[0]);
+                if (addr != null) {
+                    for (int i = 0; i < addr.length(); i++) {
+                        String a = addr.optString(i)
+                                .split("/")[0];
+                        if (a.contains(":")) p.put("ipv6", a);
+                        else if (!a.isEmpty()) p.put("ip", a);
+                    }
+                }
+                if (o.optInt("mtu") > 0) {
+                    p.put("mtu", o.optInt("mtu"));
+                }
+                JSONArray dnsArr = o.optJSONArray("dns");
+                if (dnsArr != null && dnsArr.length() > 0) {
+                    List<String> dl = new ArrayList<>();
+                    for (int i = 0; i < dnsArr.length(); i++) {
+                        dl.add(dnsArr.optString(i));
+                    }
+                    p.put("dns", dl);
+                }
+                if (peers != null && peers.length() > 0) {
+                    JSONObject peer = peers.optJSONObject(0);
+                    if (peer != null) {
+                        JSONArray res =
+                                peer.optJSONArray("reserved");
+                        if (res != null && res.length() > 0) {
+                            List<String> rl = new ArrayList<>();
+                            for (int i = 0; i < res.length();
+                                    i++) {
+                                rl.add(String.valueOf(
+                                        res.optInt(i)));
+                            }
+                            p.put("reserved", rl);
+                        }
+                        JSONArray allow =
+                                peer.optJSONArray("allowed_ips");
+                        if (allow != null && allow.length() > 0) {
+                            List<String> al = new ArrayList<>();
+                            for (int i = 0; i < allow.length();
+                                    i++) {
+                                al.add(allow.optString(i));
+                            }
+                            p.put("allowed-ips", al);
+                        }
+                        if (peer.optInt(
+                                "persistent_keepalive_interval")
+                                > 0) {
+                            p.put("persistent-keepalive",
+                                    peer.optInt(
+                                            "persistent_keepalive_interval"));
+                        }
+                    }
+                }
+                break;
+            }
+            case "socks":
+                p.put("type", "socks5");
+                if (!o.optString("username").isEmpty()) {
+                    p.put("username", o.optString("username"));
+                }
+                if (!o.optString("password").isEmpty()) {
+                    p.put("password", o.optString("password"));
+                }
+                break;
+            case "http":
+                p.put("type", "http");
+                if (!o.optString("username").isEmpty()) {
+                    p.put("username", o.optString("username"));
+                }
+                if (!o.optString("password").isEmpty()) {
+                    p.put("password", o.optString("password"));
+                }
+                break;
+            case "hysteria": {
+                p.put("type", "hysteria");
+                if (!o.optString("auth_str").isEmpty()) {
+                    p.put("auth-str", o.optString("auth_str"));
+                } else if (!o.optString("auth").isEmpty()) {
+                    p.put("auth-str", o.optString("auth"));
+                }
+                if (!o.optString("obfs").isEmpty()) {
+                    p.put("obfs", o.optString("obfs"));
+                }
+                if (o.optInt("up_mbps") > 0) {
+                    p.put("up", o.optInt("up_mbps") + " Mbps");
+                }
+                if (o.optInt("down_mbps") > 0) {
+                    p.put("down", o.optInt("down_mbps") + " Mbps");
                 }
                 break;
             }
@@ -463,6 +720,9 @@ final class MihomoYaml {
             }
             if (tls.optBoolean("insecure")) {
                 p.put("skip-cert-verify", true);
+            }
+            if (tls.optBoolean("disable_sni")) {
+                p.put("disable-sni", true);
             }
             JSONArray alpn = tls.optJSONArray("alpn");
             if (alpn != null && alpn.length() > 0) {
@@ -543,8 +803,27 @@ final class MihomoYaml {
                 opts.put("grpc-service-name",
                         transport.optString("service_name"));
                 p.put("grpc-opts", opts);
-            } else if ("http".equals(tt)) {
+            } else if ("http".equals(tt) || "h2".equals(tt)) {
                 p.put("network", "h2");
+                Map<String, Object> opts = new LinkedHashMap<>();
+                JSONArray hosts = transport.optJSONArray("host");
+                if (hosts != null && hosts.length() > 0) {
+                    List<String> hl = new ArrayList<>();
+                    for (int i = 0; i < hosts.length(); i++) {
+                        hl.add(hosts.optString(i));
+                    }
+                    opts.put("host", hl);
+                } else if (!transport.optString("host")
+                        .isEmpty()) {
+                    List<String> hl = new ArrayList<>();
+                    hl.add(transport.optString("host"));
+                    opts.put("host", hl);
+                }
+                if (!transport.optString("path").isEmpty()) {
+                    opts.put("path",
+                            transport.optString("path"));
+                }
+                if (!opts.isEmpty()) p.put("h2-opts", opts);
             }
         }
         JSONObject mux = o.optJSONObject("multiplex");

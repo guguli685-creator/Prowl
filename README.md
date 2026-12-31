@@ -11,7 +11,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v1.00-E91E63)
+![Version](https://img.shields.io/badge/version-v1.01-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20%2B%20mihomo%20%2B%20Concord-16283C)
@@ -22,10 +22,21 @@
 
 <table width="100%">
 <tr><th align="left">平台</th><th align="left">直链</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.00/Prowl-v1.00.apk">Prowl-v1.00.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.01/Prowl-v1.01.apk">Prowl-v1.01.apk</a></td></tr>
 </table>
 
-> ⚠️ **v1.00 换了包名** `com.jamie.prowl`：与旧版（`com.jamie.proxy`）并存安装，不覆盖旧版、不自动迁移数据。旧版用户需重新导入配置并重新授权 VPN，确认可用后再删旧版。
+> v1.01 覆盖 v1.00 安装保留数据。⚠️ v1.00 起包名 `com.jamie.prowl`，与更旧版（`com.jamie.proxy`）并存、不自动迁移数据；更旧版用户需重新导入配置并重新授权 VPN。
+
+官网：[guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `f96fbfb2493cfb417ea3674361eac6cb`
+
+### v1.01 更新
+
+- 设置→关于新增官网入口
+- 删除国内直连开关，智能模式内置基线：国内域名/内网直连、GeoIP 仅纯 IP 兜底、其余默认代理
+- 三核互切不用重启 APP，快速连切只认最后一代
+- mihomo/Concord DNS、国内直连与 UDP/QUIC 回退修复，转换字段补齐
+- 核心日志可复制脱敏失败报告
+- 新版与配置认 SHA-256，同哈希不弹窗、不重下、不重载
 
 minSdk 29 · Android arm64 · 作者 Su Wanqing
 
@@ -54,7 +65,7 @@ Telegram 备份频道：[t.me/ProwlSuWanqing](https://t.me/ProwlSuWanqing)，Git
 
 | | |
 |---|---|
-| **规则页** | 独立「规则」页：总开关一键全关/全开，下面内置规则 / 秋风广告规则 / 自定义导入三类，卡外整类开关、点进详情逐项开关（国内直连、屏蔽广告、屏蔽 QUIC、AI / 影音 / Google / Telegram / GitHub / TikTok / 推送分流）。规则全局生效，切换节点不用重设，开关改完立即热更新 |
+| **规则页** | 独立「规则」页：总开关一键全关/全开，下面内置规则 / 秋风广告规则 / 自定义导入三类，卡外整类开关、点进详情逐项开关（屏蔽广告、屏蔽 QUIC、AI / 影音 / Google / Telegram / GitHub / TikTok / 推送分流）。规则全局生效，切换节点不用重设，开关改完立即热更新 |
 | **秋风广告规则** | 独立卡带更新状态与手动更新；开 = 秋风替代内置广告，关 = 回内置；壳下载校验、每日自动更新、失败回退内置不断连；也可手动导入本地规则文件作后路，导入后暂停自动更新、点立即更新恢复 |
 | **自定义路由** | 卡片式规则：域名 / IP / 应用 / 端口 / 网络匹配，动作胶囊 代理 / 直连 / 屏蔽点按切换，长按多选删除；可导入规则文件与规则集链接、可导出，排在内置规则之前，智能模式生效 |
 
@@ -63,7 +74,7 @@ Telegram 备份频道：[t.me/ProwlSuWanqing](https://t.me/ProwlSuWanqing)，Git
 | | |
 |---|---|
 | **状态** | 速度点阵均衡器（上下行点阵动画 + 本次流量）、首页活动连接 + 内存双卡（真实数据，点进活动页看应用图标与流量）、诊断日志、崩溃日志（摘要优先） |
-| **应用内更新** | 每日自动检查新版，弹窗看更新说明，下载带进度可取消，安装前校验包名 / 版本 / 签名；关于页可手动检查 |
+| **应用内更新** | 每日自动检查新版，SHA-256 同哈希不弹窗不重下，弹窗看更新说明，下载带进度可取消，安装前校验包名 / 版本 / 签名；关于页可手动检查并直达官网 |
 
 ### 设置与系统
 
@@ -73,7 +84,7 @@ Telegram 备份频道：[t.me/ProwlSuWanqing](https://t.me/ProwlSuWanqing)，Git
 | **TUN 设置** | 协议栈（gVisor / system / mixed）、MTU、严格路由、自动路由，默认最优，特殊网络才需要动 |
 | **自动连接** | 一个开关：开机或打开应用时自动连上；保活引导（电池白名单 / 自启动） |
 | **设置套件** | 语言（跟随系统 / 简体中文 / English / 日本語 / 한국어）、主题（跟随系统 / 浅色 / 深色，清爽 / 简洁两种风格，首次安装默认清爽）、全局色盘、权限页（全部声明权限的真实状态，一键全部开启）、设置引导、多款软件图标（桌面 / 通知 / 后台 / 系统设置统一生效，可自动跟随图标主题） |
-| **多内核** | sing-box / mihomo / Concord 三核全内置，设置→内核胶囊单选切换，失败自动回退 sing-box 并记核心日志；支持导入自定义 `.pkpack` 内核包、多选删除、一键重置 |
+| **多内核** | sing-box / mihomo / Concord 三核全内置，设置→内核胶囊单选切换、不用重启 APP，失败如实报错并记核心日志，可复制脱敏失败报告；支持导入自定义 `.pkpack` 内核包、多选删除、一键重置 |
 | **系统集成** | 快捷设置磁贴、桌面小部件、通知只显示一行上下行速度 |
 
 软件图标：信号猫与多款配色方案可选，轮播预览、点按应用，桌面、通知、后台任务与系统设置统一生效。

@@ -520,10 +520,8 @@ public final class Prefs {
     public static void setMode(Context c, int m) {
         sp(c).edit().putInt("mode", m).apply();
     }
-    /** 绕过中国大陆（Jamie v0.41 加回）：默认开=现状；
-     *  关=智能模式国内也走代理。规则集内置，只是注入与否，
-     *  不引入下载依赖。旧键 bypassCn 是 v0.31 前的存值，
-     *  换新键避免旧关值突然生效。 */
+    // 国内直连开关已删（Jamie 2026-12-31 拍板）：智能模式
+    // 内置国内直连基线，旧偏好不再读、不影响生成。
     /** 规则总开关（v0.43）：默认开；关=预置+自定义全部
      *  不注入，子开关状态保留。 */
     public static boolean rulesMaster(Context c) {
@@ -557,12 +555,6 @@ public final class Prefs {
         return ruleCategoryOn(c, "basic") + "/"
                 + ruleCategoryOn(c, "service") + "/"
                 + ruleCategoryOn(c, "custom");
-    }
-    public static boolean bypassCn(Context c) {
-        return sp(c).getBoolean("bypass_cn", true);
-    }
-    public static void setBypassCn(Context c, boolean on) {
-        sp(c).edit().putBoolean("bypass_cn", on).commit();
     }
     /** 屏蔽广告预置开关（v0.42 代理模式页规则区）：默认开
      *  =原固定模板；关则广告规则不注入。换新键避旧存值。 */
@@ -1041,7 +1033,6 @@ public final class Prefs {
                 .remove("region_groups")
                 .putBoolean("sort_by_delay", true)
                 .putBoolean("hide_timeout", true)
-                .putBoolean("bypass_cn", true)
                 .remove("test_url")
                 .putString("managed_defaults", "{}")
                 .putString("region_defaults", "{}")
@@ -1100,6 +1091,37 @@ public final class Prefs {
      *  0=用户关了，-1=从未操作。只在用户意图处写（VpnSvc
      *  ACTION_START/STOP、系统收回授权），启动失败/崩溃不写，
      *  冷启动据此恢复「上次开着就接着开」，手动关不复活。 */
+    /** 组选择持久化：切核杀 :kernel 进程后新进程
+     *  Box.groupSelected 为空，靠此恢复选中节点。 */
+    public static void saveGroupSelected(Context c,
+            java.util.Map<String, String> map) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            for (java.util.Map.Entry<String, String> e
+                    : map.entrySet()) {
+                o.put(e.getKey(), e.getValue());
+            }
+            sp(c).edit().putString("groupSelectedJson",
+                    o.toString()).commit();
+        } catch (Throwable ignored) { }
+    }
+
+    public static java.util.Map<String, String>
+            loadGroupSelected(Context c) {
+        java.util.Map<String, String> out =
+                new java.util.LinkedHashMap<>();
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(
+                    sp(c).getString("groupSelectedJson", "{}"));
+            java.util.Iterator<String> keys = o.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                out.put(k, o.optString(k));
+            }
+        } catch (Throwable ignored) { }
+        return out;
+    }
+
     public static int desiredOn(Context c) {
         return sp(c).getInt("desired_on", -1);
     }

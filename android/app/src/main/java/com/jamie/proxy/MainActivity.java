@@ -694,7 +694,6 @@ public class MainActivity extends FlutterActivity {
         String awaFail = RuleSets.lastFailure.get(Store.AWA_URL);
         m.put("awaFailure", awaFail == null ? "" : awaFail);
         m.put("awaImported", Prefs.awaImported(this));
-        m.put("bypassCn", Prefs.bypassCn(this));
         m.put("presetAdBlock", Prefs.adBlock(this));
         m.put("presetQuic", Prefs.blockQuic(this));
         Map<String, Object> presetSvc = new HashMap<>();
@@ -1112,6 +1111,17 @@ public class MainActivity extends FlutterActivity {
                 result.success(true);
                 break;
             }
+            case "copyFailureReport": {
+                ClipboardManager cm4 = (ClipboardManager)
+                        getSystemService(CLIPBOARD_SERVICE);
+                if (cm4 != null) {
+                    cm4.setPrimaryClip(ClipData.newPlainText(
+                            "report",
+                            FailureReport.build(this)));
+                }
+                result.success(true);
+                break;
+            }
             case "clearCoreLog":
                 CoreLog.clear(this);
                 result.success(true);
@@ -1182,6 +1192,10 @@ public class MainActivity extends FlutterActivity {
                 if (Box.state == Box.STARTED) {
                     // 乐观更新镜像，内核回推真值对齐
                     Box.groupSelected.put(targetGroup, tag);
+                Prefs.saveGroupSelected(this,
+                        Box.groupSelected);
+                    Prefs.saveGroupSelected(this,
+                            Box.groupSelected);
                     try {
                         org.json.JSONObject args =
                                 new org.json.JSONObject();
@@ -1310,8 +1324,7 @@ public class MainActivity extends FlutterActivity {
                 String key = call.<String>argument("key");
                 Boolean v = call.argument("value");
                 boolean on = v == null || v;
-                if ("bypass".equals(key)) Prefs.setBypassCn(this, on);
-                else if ("adblock".equals(key)) Prefs.setAdBlock(this, on);
+                if ("adblock".equals(key)) Prefs.setAdBlock(this, on);
                 else if ("quic".equals(key)) Prefs.setBlockQuic(this, on);
                 else if (key != null) Prefs.setServiceOn(this, key, on);
                 applyRuntimeChange();
@@ -1717,7 +1730,12 @@ public class MainActivity extends FlutterActivity {
                     String error = SubUpdateReceiver.updateOne(this, id);
                     handler.post(() -> {
                         pushSnapshot(true);
-                        if (error == null) result.success(t("subUpdated"));
+                        if (error == null) {
+                            result.success(t("subUpdated"));
+                        } else if (SubUpdateReceiver.UNCHANGED
+                                .equals(error)) {
+                            result.success(t("latestVersion"));
+                        }
                         else result.error("sub", error, null);
                     });
                 }, "sub-manual-update").start();
@@ -1751,7 +1769,10 @@ public class MainActivity extends FlutterActivity {
                         futures.add(Box.trySubmit(pool, () -> {
                             String err = SubUpdateReceiver
                                     .updateOne(this, c.id);
-                            return err == null ? null
+                            return err == null
+                                    || SubUpdateReceiver
+                                            .UNCHANGED.equals(err)
+                                    ? null
                                     : c.name + "：" + err;
                         }));
                     }
@@ -2184,6 +2205,15 @@ public class MainActivity extends FlutterActivity {
                 "toggle", wantOn ? "on" : "off", -1,
                 "state=" + Box.state);
         syncDesiredToKernel(manual);
+        if (wantOn && KernelClient.isSwitching()) {
+            // 切核中点连接：排队等旧进程死透由状态机
+            // 拉起，不把 ACTION_START 发给垂死旧进程
+            // （旧 Go runtime 载新引擎必崩/假成功）。
+            CoreLog.log(this, Kernels.baseEngineId(this),
+                    "toggle", "queued-switching", -1, "");
+            result.success("starting");
+            return;
+        }
         if (!wantOn) {
             if (Box.state == Box.STARTED
                     || Box.state == Box.STARTING) {

@@ -125,7 +125,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byIcon(Icons.tune_outlined));
     await tester.pump(); // 不等动画：一帧内详情已在
-    expect(find.byType(Switch), findsNWidgets(10));
+    expect(find.byType(Switch), findsNWidgets(9));
     await tester.tap(find.byType(BackButton));
     await tester.pump();
     await tester.pump();
@@ -148,7 +148,7 @@ void main() {
     // 完整进出同样顺
     await tester.tap(find.byIcon(Icons.tune_outlined));
     await tester.pumpAndSettle();
-    expect(find.byType(Switch), findsNWidgets(10));
+    expect(find.byType(Switch), findsNWidgets(9));
     expect(tester.getTopLeft(find.byType(BackButton)).dx, lessThan(40));
     await tester.tap(find.byType(BackButton));
     await tester.pump(const Duration(milliseconds: 120));

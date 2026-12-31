@@ -13,7 +13,7 @@ plain-language rules page.
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v1.00-E91E63)
+![Version](https://img.shields.io/badge/version-v1.01-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20%2B%20mihomo%20%2B%20Concord-16283C)
@@ -24,10 +24,21 @@ plain-language rules page.
 
 <table width="100%">
 <tr><th align="left">Platform</th><th align="left">Direct link</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.00/Prowl-v1.00.apk">Prowl-v1.00.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.01/Prowl-v1.01.apk">Prowl-v1.01.apk</a></td></tr>
 </table>
 
-> ⚠️ **v1.00 uses a new package name** `com.jamie.prowl`: it installs alongside the old app (`com.jamie.proxy`), does not overwrite it, and does not migrate data automatically. Re-import your configs and grant VPN permission again; remove the old app only after the new one works.
+> v1.01 installs over v1.00 and keeps data. ⚠️ Since v1.00 the package is `com.jamie.prowl`, alongside the older app (`com.jamie.proxy`) with no automatic data migration; older users must re-import configs and grant VPN permission again.
+
+Website: [guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `f96fbfb2493cfb417ea3674361eac6cb`
+
+### What's new in v1.01
+
+- Official website entry in Settings → About
+- Mainland-direct switch removed; Smart mode has a built-in baseline (China domains/private ranges direct, GeoIP only as pure-IP fallback, everything else proxied)
+- Switch among the three kernels without restarting the app; rapid switching honors only the last choice
+- mihomo/Concord DNS, mainland-direct and UDP/QUIC fallback fixes; more complete config conversion
+- Copyable sanitized failure report from the core log
+- SHA-256 identity for updates and configs: same hash means no prompt, no re-download, no reload
 
 minSdk 29 · Android arm64 · by Su Wanqing
 
@@ -57,7 +68,7 @@ nodes, open the Rules tab to tune routing. No sing-box config knowledge needed.
 
 | | |
 |---|---|
-| **Rules page** | A dedicated Rules tab: one master switch, then Built-in / AWAvenue ads / Custom import categories, each with a whole-category switch outside and per-rule switches inside (mainland-China direct, ad blocking, block QUIC, AI / streaming / Google / Telegram / GitHub / TikTok / push routing). Rules apply globally across nodes and hot-reload on toggle |
+| **Rules page** | A dedicated Rules tab: one master switch, then Built-in / AWAvenue ads / Custom import categories, each with a whole-category switch outside and per-rule switches inside (ad blocking, block QUIC, AI / streaming / Google / Telegram / GitHub / TikTok / push routing). Rules apply globally across nodes and hot-reload on toggle |
 | **AWAvenue ads rule** | Its own card with update status and manual update; on = AWAvenue replaces built-in ad blocking, off = back to built-in; the shell downloads and validates it daily, falling back to built-in on failure without dropping the connection; a local rule file can also be imported manually as a fallback, pausing auto-update until manual update resumes it |
 | **Custom routing** | Card rules matching domain / IP / app / port / network, with a Proxy / Direct / Block action capsule; long-press multi-select; import rule files and rule-set links, export your rules. Runs before built-in rules, Smart mode only |
 
@@ -66,7 +77,7 @@ nodes, open the Rules tab to tune routing. No sing-box config knowledge needed.
 | | |
 |---|---|
 | **Status** | Dot-matrix speed equalizer (up/down + session traffic), home active-connections + memory cards with real numbers, tap through to connections with app icons, diagnostic log, crash log (summary first) |
-| **In-app updates** | Daily check for new versions, release-notes dialog, cancellable download with progress, package / version / signature verified before install; manual check in About |
+| **In-app updates** | Daily check for new versions (same SHA-256 = no prompt, no re-download), release-notes dialog, cancellable download with progress, package / version / signature verified before install; manual check and website link in About |
 
 ### Settings & system
 
@@ -76,7 +87,7 @@ nodes, open the Rules tab to tune routing. No sing-box config knowledge needed.
 | **TUN settings** | Stack (gVisor / system / mixed), MTU, strict route, auto route — optimal by default, there for special networks |
 | **Auto-connect** | One switch: connect on boot or when opening the app; keep-alive guide (battery whitelist / auto-start) |
 | **Settings suite** | Language (system / 简体中文 / English / 日本語 / 한국어), theme (system / light / dark, Fresh / Minimal styles, Fresh by default on first install), global palette, permissions page with real states and one-tap enable-all, setup guide, multiple app icons applied consistently across launcher / notifications / recents / system settings, with optional icon-theme following |
-| **Multi-kernel** | sing-box / mihomo / Concord built in, single-select in Settings → Kernel, automatic fallback to sing-box with a core log on failure; custom `.pkpack` kernel import, multi-select delete, one-tap reset |
+| **Multi-kernel** | sing-box / mihomo / Concord built in, single-select in Settings → Kernel without restarting the app, honest failure reporting with a core log and copyable sanitized report; custom `.pkpack` kernel import, multi-select delete, one-tap reset |
 | **System** | Quick-settings tile, home-screen widget, notification shows one line of up/down speed |
 
 App icons: the signal cat plus several color schemes, previewed in a carousel and applied on tap, consistently across launcher, notifications, recents and system settings.

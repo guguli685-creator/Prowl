@@ -71,7 +71,21 @@ public class SubUpdateReceiver extends BroadcastReceiver {
         }, "sub-auto-update").start();
     }
 
-    /** 抓取并更新一份订阅；成功返回 null，失败返回原因（旧配置保留）。 */
+    static final String UNCHANGED = "unchanged";
+
+    static String sha256(String content) {
+        return RuleSets.sha256(content == null ? "" : content);
+    }
+
+    /** 内容哈希相同跳过重载（纯判定，测试同口径）。 */
+    static boolean sameContent(String existing,
+            String incoming) {
+        return existing != null && incoming != null
+                && sha256(existing).equals(sha256(incoming));
+    }
+
+    /** 抓取并更新一份订阅；成功返回 null，无变化返回
+     *  UNCHANGED，失败返回原因（旧配置保留）。 */
     static String updateOne(Context c, String id) {
         Store.ConfigMeta meta = Store.get(c, id);
         if (meta == null || !meta.isSub) return "不是订阅配置";
@@ -94,6 +108,18 @@ public class SubUpdateReceiver extends BroadcastReceiver {
                     Box.appendLog("订阅去重：去掉 " + removed[0]
                             + " 个重复节点");
                 }
+            }
+            String existing = Store.read(c, id);
+            if (sameContent(existing, content)) {
+                // 同哈希：只更新检查时间与流量信息，
+                // 不校验/不写盘/不重载/不弹窗提示更新。
+                meta.lastUpdate = System.currentTimeMillis();
+                Store.saveMeta(c, meta);
+                Box.appendLog("订阅无变化（同哈希 "
+                        + sha256(content).substring(0, 12)
+                        + "），跳过重载：" + meta.name);
+                Box.notifyChanged();
+                return UNCHANGED;
             }
             String checkErr = KernelClient.checkConfigSync(
                     c, Store.ensureTunInbound(content));
