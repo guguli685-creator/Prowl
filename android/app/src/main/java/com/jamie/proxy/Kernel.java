@@ -230,9 +230,9 @@ final class MihomoKernel implements Kernel {
             String content) {
         try {
             Store.ConfigMeta meta = Store.selected(c);
-            MihomoYaml.Result built = MihomoYaml.build(c,
-                    content, meta == null ? "" : meta.id,
-                    0, "check");
+            MihomoYaml.Result built = ConfigCompiler.compileYaml(
+                    c, "mihomo", content,
+                    meta == null ? "" : meta.id, 0, "check", 0).yaml;
             return MihomoNative.check(
                     MihomoEngine.homeDir(c), built.yaml);
         } catch (Throwable e) {
@@ -290,8 +290,8 @@ final class ConcordKernel implements Kernel {
         // 内核本体 config.apply 时结构化警告跳过坏节点。
         try {
             Store.ConfigMeta meta = Store.selected(c);
-            MihomoYaml.build(c, content,
-                    meta == null ? "" : meta.id, 0, "check");
+            ConfigCompiler.compileYaml(c, "concord", content,
+                    meta == null ? "" : meta.id, 0, "check", 0);
             return null;
         } catch (Throwable e) {
             String msg = e.getMessage();

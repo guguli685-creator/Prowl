@@ -23,6 +23,19 @@ VERSION_FULL=$(grep -E '^version:' pubspec.yaml | awk '{print $2}')
 VERSION_CODE="${VERSION_FULL##*+}"
 VERSION_NAME="${VERSION_FULL%%+*}"
 VERSION_NAME="${VERSION_NAME%.0}"
+# flavor：./build.sh [prod|test]，默认 prod 正式版不变；
+# test 独立测试版并存（包名 .test、名 Prowl 测试、-test 后缀）
+FLAVOR="${1:-prod}"
+case "$FLAVOR" in
+  prod) APP_ID="com.jamie.prowl"; OUT_APK="proxy.apk" ;;
+  test) APP_ID="com.jamie.prowl.test"
+        # 测试版独立版本线：1.02-test/102，正式版 pubspec 不动
+        VERSION_NAME="1.02-test"
+        VERSION_CODE="102"
+        OUT_APK="$HOME/workspace/user/files/prowl-test.apk" ;;
+  *) echo "未知 flavor: $FLAVOR（prod|test）" >&2; exit 1 ;;
+esac
+echo "flavor=$FLAVOR appId=$APP_ID version=$VERSION_NAME+$VERSION_CODE out=$OUT_APK"
 BUILD=build/manual-apk
 rm -rf "$BUILD"; mkdir -p "$BUILD/gen" "$BUILD/classes" "$BUILD/dex" "$BUILD/aar" "$BUILD/reszips" "$BUILD/assets"
 
@@ -62,15 +75,53 @@ done
 for j in deps/*.jar; do DEP_JARS="$DEP_JARS:$j"; done
 
 # 3) 合并 Manifest + 资源链接
-python3 tools/merge_manifest.py android/app/src/main/AndroidManifest.xml deps "$BUILD/AndroidManifest.xml"
-"$BT/aapt2" compile --dir android/app/src/main/res -o "$BUILD/reszips/app.zip"
+python3 tools/merge_manifest.py android/app/src/main/AndroidManifest.xml deps "$BUILD/AndroidManifest.xml" "$APP_ID"
+if [ "$FLAVOR" = "test" ]; then
+  # 测试版 manifest 改写：包名/FileProvider/小部件动作随包名，
+  # 深链只认 prowl-test，不与正式版抢 clash/prowl/sing-box
+  python3 - "$BUILD/AndroidManifest.xml" <<'PYEOF'
+import sys, xml.etree.ElementTree as ET
+A = "{http://schemas.android.com/apk/res/android}"
+ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+path = sys.argv[1]
+tree = ET.parse(path); root = tree.getroot()
+root.set("package", "com.jamie.prowl.test")
+for e in root.iter():
+    auth = e.get(f"{A}authorities")
+    if auth == "com.jamie.prowl.fileprovider":
+        e.set(f"{A}authorities", "com.jamie.prowl.test.fileprovider")
+    name = e.get(f"{A}name")
+    if name == "com.jamie.prowl.WIDGET_TOGGLE":
+        e.set(f"{A}name", "com.jamie.prowl.test.WIDGET_TOGGLE")
+for parent in root.iter():
+    for child in list(parent):
+        if child.tag == "data":
+            scheme = child.get(f"{A}scheme")
+            if scheme in ("clash", "sing-box"):
+                parent.remove(child)
+            elif scheme == "prowl":
+                child.set(f"{A}scheme", "prowl-test")
+tree.write(path, encoding="utf-8", xml_declaration=True)
+print("test manifest rewritten")
+PYEOF
+  # 资源覆盖：test flavor strings（app_name=Prowl 测试）盖 main
+  rm -rf "$BUILD/res-test"; cp -r android/app/src/main/res "$BUILD/res-test"
+  for d in values values-en values-ja values-ko; do
+    cp "android/app/src/test/res/$d/strings.xml" "$BUILD/res-test/$d/strings.xml"
+  done
+  "$BT/aapt2" compile --dir "$BUILD/res-test" -o "$BUILD/reszips/app.zip"
+else
+  "$BT/aapt2" compile --dir android/app/src/main/res -o "$BUILD/reszips/app.zip"
+fi
 for d in "$BUILD"/aar/*/res; do
   [ -d "$d" ] && [ -n "$(ls -A "$d")" ] || continue
   n=$(basename "$(dirname "$d")")
   "$BT/aapt2" compile --dir "$d" -o "$BUILD/reszips/$n.zip"
 done
+# R 类命名空间恒为 gradle namespace，test flavor 只换 applicationId
 "$BT/aapt2" link -o "$BUILD/unsigned.apk" -I "$ANDROID_JAR" \
   --manifest "$BUILD/AndroidManifest.xml" --java "$BUILD/gen" \
+  --custom-package com.jamie.prowl \
   --extra-packages "$EXTRA_PACKAGES" \
   --min-sdk-version 29 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
@@ -107,7 +158,7 @@ jar uf "$BUILD/unsigned.apk" -C "$BUILD/nativelib" lib
 "$BT/zipalign" -P 16 -f 4 "$BUILD/unsigned.apk" "$BUILD/aligned.apk"
 java -Xmx256m -jar "$BT/lib/apksigner.jar" sign \
   --ks android/app/debug.keystore --ks-pass pass:android --key-pass pass:android \
-  --v4-signing-enabled false --out proxy.apk "$BUILD/aligned.apk"
-java -Xmx256m -jar "$BT/lib/apksigner.jar" verify --verbose proxy.apk
-"$BT/aapt2" dump badging proxy.apk | head -5
-ls -la proxy.apk; echo BUILD_OK
+  --v4-signing-enabled false --out "$OUT_APK" "$BUILD/aligned.apk"
+java -Xmx256m -jar "$BT/lib/apksigner.jar" verify --verbose "$OUT_APK"
+"$BT/aapt2" dump badging "$OUT_APK" | head -5
+ls -la "$OUT_APK"; echo BUILD_OK

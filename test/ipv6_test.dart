@@ -52,7 +52,8 @@ void main() {
       'android/app/src/main/java/com/jamie/proxy/Update.java',
     ).readAsStringSync();
     expect(store, contains('更新通道不依赖分流模式'));
-    expect(store, contains('.put("com.jamie.prowl")'));
+    // 自包名动态取：正式/测试版更新规则都只认自己
+    expect(store, contains('c.getPackageName()'));
     expect(store, contains('.put("githubusercontent.com")'));
     expect(update, contains('https://gh-proxy.com/'));
     expect(update, contains('channels.add(m + LATEST_PAGE)'));

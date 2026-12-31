@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 A = "{http://schemas.android.com/apk/res/android}"
 ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
 
-def main(src, deps_dir, out):
+def main(src, deps_dir, out, app_id="com.jamie.prowl"):
     tree = ET.parse(src)
     root = tree.getroot()
     app = root.find("application")
@@ -50,9 +50,10 @@ def main(src, deps_dir, out):
             if n:
                 have_comp[key] = e
             added.append(f"{e.tag} {n}")
-    data = ET.tostring(root, encoding="unicode").replace("${applicationId}", "com.jamie.prowl")
+    data = ET.tostring(root, encoding="unicode").replace("${applicationId}", app_id)
     open(out, "w", encoding="utf-8").write('<?xml version="1.0" encoding="utf-8"?>\n' + data)
     print("merged:", "; ".join(added) if added else "(none)")
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3])
+    main(sys.argv[1], sys.argv[2], sys.argv[3],
+         sys.argv[4] if len(sys.argv) > 4 else "com.jamie.prowl")

@@ -95,7 +95,12 @@ public final class Prefs {
         sp(c).edit().putInt("language", v).apply();
     }
     public static int lang(Context c) { return Str.resolveLang(c); }
-    public static String t(Context c, String key) { return Str.t(lang(c), key); }
+    public static String t(Context c, String key) {
+        if ("appName".equals(key) && App.isTestBuild(c)) {
+            return Str.t(lang(c), "appNameTest");
+        }
+        return Str.t(lang(c), key);
+    }
 
     /** 0 跟随系统 / 1 浅色 / 2 深色，默认跟随系统。 */
     public static int themePref(Context c) { return sp(c).getInt("theme", 0); }

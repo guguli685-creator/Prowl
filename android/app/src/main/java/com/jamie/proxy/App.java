@@ -36,6 +36,13 @@ public class App extends Application {
         }
     }
 
+    /** 测试版 flavor 包名后缀 .test，与正式版并存隔离；
+     *  运行时一处判定，更新禁用/关于标识/通知名都读它。 */
+    static boolean isTestBuild(Context c) {
+        return c != null && "com.jamie.prowl.test"
+                .equals(c.getPackageName());
+    }
+
     static long versionCode(Context c) {
         try {
             return c.getPackageManager()

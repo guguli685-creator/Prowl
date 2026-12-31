@@ -26,6 +26,25 @@ android {
         }
     }
 
+    // 渠道 flavor：prod 正式版 / test 独立测试版并存隔离
+    // （包名 .test、桌面名 Prowl 测试、版本后缀 -test；
+    // 数据/VPN 授权/FileProvider 随包名天然隔离，
+    // 深链与小部件动作在构建时按 flavor 改写）
+    flavorDimensions += "channel"
+    productFlavors {
+        create("prod") {
+            dimension = "channel"
+            isDefault = true
+        }
+        create("test") {
+            dimension = "channel"
+            applicationIdSuffix = ".test"
+            // 测试版独立版本线，正式版 version 不动
+            versionName = "1.02-test"
+            versionCode = 102
+        }
+    }
+
     signingConfigs {
         create("release") {
             // 与旧 Java 版同一 debug.keystore，覆盖安装保留数据

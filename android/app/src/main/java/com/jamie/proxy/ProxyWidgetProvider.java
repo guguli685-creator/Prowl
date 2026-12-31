@@ -17,8 +17,10 @@ import android.widget.RemoteViews;
  * 没配置/VPN 未授权时打开应用，不假装。
  */
 public class ProxyWidgetProvider extends AppWidgetProvider {
-    static final String ACTION_TOGGLE =
-            "com.jamie.prowl.WIDGET_TOGGLE";
+    // 动作随包名隔离：正式/测试版小部件不串
+    private static String actionToggle(Context c) {
+        return c.getPackageName() + ".WIDGET_TOGGLE";
+    }
 
     static void updateAll(Context c) {
         try {
@@ -38,7 +40,7 @@ public class ProxyWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_state,
                 Prefs.t(c, on ? "connected" : "disconnected"));
         Intent toggle = new Intent(c, ProxyWidgetProvider.class)
-                .setAction(ACTION_TOGGLE);
+                .setAction(actionToggle(c));
         PendingIntent pi = PendingIntent.getBroadcast(c, 0, toggle,
                 PendingIntent.FLAG_UPDATE_CURRENT
                         | PendingIntent.FLAG_IMMUTABLE);
@@ -53,7 +55,7 @@ public class ProxyWidgetProvider extends AppWidgetProvider {
 
     @Override public void onReceive(Context c, Intent intent) {
         super.onReceive(c, intent);
-        if (!ACTION_TOGGLE.equals(intent.getAction())) return;
+        if (!actionToggle(c).equals(intent.getAction())) return;
         try {
             if (KernelStateFile.isOn(c)) {
                 c.startService(new Intent(c, VpnSvc.class)

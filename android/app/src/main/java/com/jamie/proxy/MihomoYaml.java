@@ -68,7 +68,17 @@ final class MihomoYaml {
     static Result build(Context c, String content, String configId,
                         int tunFd, String secret,
                         int controllerPort) throws Exception {
-        String managed = Store.generateManaged(c, content, configId);
+        return build(c, content, configId, tunFd, secret,
+                controllerPort, false);
+    }
+
+    /** strict=编译器路：托管生成失败抛错，不拿原配置硬翻。 */
+    static Result build(Context c, String content, String configId,
+                        int tunFd, String secret,
+                        int controllerPort, boolean strict)
+            throws Exception {
+        String managed = Store.generateManaged(
+                c, content, configId, strict);
         JSONObject root = new JSONObject(managed);
         JSONArray outs = root.optJSONArray("outbounds");
         if (outs == null) throw new Exception("no outbounds");
@@ -274,7 +284,13 @@ final class MihomoYaml {
                 }
             }
             if (entry.isEmpty()) {
-                entry = okTags.iterator().next();
+                // 确定性：按节点原序取首个可用，不用 HashSet 迭代序
+                for (JSONObject n : nodes) {
+                    if (okTags.contains(n.optString("tag"))) {
+                        entry = n.optString("tag");
+                        break;
+                    }
+                }
             }
             r.entryGroup = entry;
         }
@@ -765,9 +781,12 @@ final class MihomoYaml {
                         transport.optJSONObject("headers");
                 if (headers != null && headers.length() > 0) {
                     Map<String, Object> h = new LinkedHashMap<>();
-                    java.util.Iterator<String> keys = headers.keys();
-                    while (keys.hasNext()) {
-                        String k = keys.next();
+                    // 确定性：header 键排序，org.json 迭代序不稳
+                    java.util.List<String> keys = new ArrayList<>();
+                    java.util.Iterator<String> it = headers.keys();
+                    while (it.hasNext()) keys.add(it.next());
+                    java.util.Collections.sort(keys);
+                    for (String k : keys) {
                         h.put(k, headers.optString(k));
                     }
                     opts.put("headers", h);

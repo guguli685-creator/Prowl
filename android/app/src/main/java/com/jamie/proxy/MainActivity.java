@@ -263,7 +263,8 @@ public class MainActivity extends FlutterActivity {
             String host = data.getHost() == null ? ""
                     : data.getHost().toLowerCase();
             boolean ok = ("clash".equals(scheme)
-                    || "prowl".equals(scheme))
+                    || "prowl".equals(scheme)
+                    || "prowl-test".equals(scheme))
                     && "install-config".equals(host)
                     || "sing-box".equals(scheme)
                     && "import-remote-profile".equals(host);
@@ -757,6 +758,7 @@ public class MainActivity extends FlutterActivity {
         m.put("kernelCapabilities",
                 Kernels.currentCapabilities(this));
         m.put("versionName", App.versionName(this));
+        m.put("isTestBuild", App.isTestBuild(this));
         m.put("permissions", permissions());
         // 新手开箱状态：保活/自启/剪贴板检测（只给布尔，
         // 不记录剪贴板内容）

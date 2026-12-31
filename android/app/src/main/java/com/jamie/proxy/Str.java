@@ -31,6 +31,8 @@ public final class Str {
 
     static {
         put("appName", "Prowl", "Prowl", "Prowl", "Prowl");
+        put("appNameTest", "Prowl 测试", "Prowl Test",
+                "Prowl テスト", "Prowl 테스트");
         put("home", "首页", "Home", "ホーム", "홈");
         put("nodes", "节点", "Nodes", "ノード", "노드");
         put("settings", "设置", "Settings", "設定", "설정");

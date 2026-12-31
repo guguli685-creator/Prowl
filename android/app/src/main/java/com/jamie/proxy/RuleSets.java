@@ -803,7 +803,13 @@ final class RuleSets {
                                 + Store.selected(c).rawMode)
                 + "|" + Prefs.managedDefaultsSig(c, configId);
         if (!sig.equals(cachedSig) || cachedSets == null) {
-            String full = Store.buildRuntimeConfig(c, content);
+            String full;
+            try {
+                full = ConfigCompiler.compileSingBox(
+                        c, content, configId).text;
+            } catch (Exception e) {
+                full = content; // 仅清单收集，不喂内核
+            }
             cachedSets = collectAll(full);
             cachedSig = sig;
         }
@@ -943,7 +949,13 @@ final class RuleSets {
                 if (meta == null) return;
                 String content = Store.read(c, meta.id);
                 if (content == null) return;
-                String runtime = Store.buildRuntimeConfig(c, content);
+                String runtime;
+                try {
+                    runtime = ConfigCompiler.compileSingBox(
+                            c, content, meta.id).text;
+                } catch (Exception e) {
+                    runtime = content; // 仅预取收集，不喂内核
+                }
                 String[] stripped = new String[1];
                 stripDisabled(runtime,
                         Prefs.disabledRuleSets(c, meta.id), stripped);

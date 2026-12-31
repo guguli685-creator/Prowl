@@ -13,7 +13,7 @@ plain-language rules page.
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v1.01-E91E63)
+![Version](https://img.shields.io/badge/version-v1.02-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20%2B%20mihomo%20%2B%20Concord-16283C)
@@ -24,21 +24,18 @@ plain-language rules page.
 
 <table width="100%">
 <tr><th align="left">Platform</th><th align="left">Direct link</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.01/Prowl-v1.01.apk">Prowl-v1.01.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.02/Prowl-v1.02.apk">Prowl-v1.02.apk</a></td></tr>
 </table>
 
-> v1.01 installs over v1.00 and keeps data. ⚠️ Since v1.00 the package is `com.jamie.prowl`, alongside the older app (`com.jamie.proxy`) with no automatic data migration; older users must re-import configs and grant VPN permission again.
+> v1.02 installs over v1.01 and keeps data. ⚠️ Since v1.00 the package is `com.jamie.prowl`, alongside the older app (`com.jamie.proxy`) with no automatic data migration; older users must re-import configs and grant VPN permission again.
 
-Website: [guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `f96fbfb2493cfb417ea3674361eac6cb`
+Website: [guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `36eee1608a52cd431ebbff617319cf39`
 
-### What's new in v1.01
+### What's new in v1.02
 
-- Official website entry in Settings → About
-- Mainland-direct switch removed; Smart mode has a built-in baseline (China domains/private ranges direct, GeoIP only as pure-IP fallback, everything else proxied)
-- Switch among the three kernels without restarting the app; rapid switching honors only the last choice
-- mihomo/Concord DNS, mainland-direct and UDP/QUIC fallback fixes; more complete config conversion
-- Copyable sanitized failure report from the core log
-- SHA-256 identity for updates and configs: same hash means no prompt, no re-download, no reload
+- Config compiler: all three kernels generate through one pipeline with dry-run validation and automatic rollback to the last working config
+- First launch with no config goes straight to the setup guide; import and connect actions all work
+- Redundant no-config card on Home removed; one import entry set only
 
 minSdk 29 · Android arm64 · by Su Wanqing
 

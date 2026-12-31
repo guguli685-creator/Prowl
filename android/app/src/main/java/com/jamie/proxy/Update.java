@@ -79,7 +79,9 @@ final class Update {
     }
 
     static boolean autoOn(Context c) {
-        return Prefs.sp(c).getBoolean("auto_update", true);
+        // 测试版不认正式版更新渠道，自动检查恒关
+        return !App.isTestBuild(c)
+                && Prefs.sp(c).getBoolean("auto_update", true);
     }
 
     static void setAutoOn(Context c, boolean on) {
@@ -218,6 +220,13 @@ final class Update {
      * 已下载待装（ready）不重查，免得盖掉待装状态。
      */
     static void check(Context c, boolean auto, Runnable done) {
+        if (App.isTestBuild(c)) {
+            state = "test";
+            error = "";
+            changed();
+            if (done != null) done.run();
+            return;
+        }
         if ("checking".equals(state) || "downloading".equals(state)
                 || (auto && "ready".equals(state))) {
             if (done != null) done.run();
@@ -417,6 +426,7 @@ final class Update {
      * 不许点了没反应（旧版静默 return 是断点之一）。
      */
     static String download(Context c) {
+        if (App.isTestBuild(c)) return "test";
         Box.appendLog("update download click state=" + state
                 + " tag=" + tag);
         if ("downloading".equals(state)) return "downloading";
@@ -603,6 +613,7 @@ final class Update {
 
     /** 拉起系统安装；无安装权限先跳系统授权页。返回状态串。 */
     static String install(Context c) {
+        if (App.isTestBuild(c)) return "test";
         File apk = apkFile(c);
         Box.appendLog("update install click exists=" + apk.isFile());
         if (!apk.isFile() || !verify(c, apk)) {

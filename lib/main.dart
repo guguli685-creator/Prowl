@@ -410,6 +410,14 @@ int _lang() {
 
 const _str = <String, List<String>>{
   'appName': ['Prowl', 'Prowl', 'Prowl', 'Prowl'],
+  'appNameTest': ['Prowl 测试', 'Prowl Test', 'Prowl テスト', 'Prowl 테스트'],
+  'testBuild': ['测试版', 'Test build', 'テスト版', '테스트판'],
+  'testNoUpdate': [
+    '测试版不检查正式版更新',
+    'Test build skips stable updates',
+    'テスト版は正式版更新を確認しません',
+    '테스트판은 정식판 업데이트를 확인하지 않습니다',
+  ],
   'home': ['首页', 'Home', 'ホーム', '홈'],
   'configs': ['配置', 'Configs', '設定一覧', '설정 목록'],
   'data': ['数据', 'Data', 'データ', '데이터'],
@@ -944,6 +952,7 @@ const _str = <String, List<String>>{
   ],
   'updateChannel': ['更新渠道', 'Update channel', '更新チャンネル', '업데이트 채널'],
   'channelStable': ['正式版', 'Stable', '正式版', '정식판'],
+  'channelTest': ['测试版', 'Test', 'テスト版', '테스트판'],
   'moreSection': ['更多', 'More', 'その他', '더보기'],
   'contributors': ['贡献者', 'Contributors', '貢献者', '기여자'],
   'coreRepo': ['内核', 'Core', 'コア', '코어'],
@@ -957,10 +966,16 @@ const _str = <String, List<String>>{
     'Java · TUN 및 구독',
   ],
   'aboutText': [
-    'v1.01：删除国内直连开关，智能模式内置国内直连基线；修复三核互切与 mihomo/Concord DNS/UDP，核心日志可复制脱敏失败报告；更新与订阅同哈希不重复提示；关于页新增官网入口。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'v1.01: China-direct switch removed with a built-in Smart baseline; core switching and mihomo/Concord DNS/UDP fixed; sanitized failure report in core log; same-hash updates are skipped; Website entry added to About. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'v1.01：国内直結スイッチを削除しスマートに内蔵。コア切替と DNS/UDP を修正、匿名化レポート追加、同ハッシュ更新は省略。公式サイト入口を追加。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'v1.01: 국내 직결 스위치 삭제·스마트 내장, 코어 전환과 DNS/UDP 수정, 익명화 보고서 추가, 동일 해시 업데이트 생략, 공식 웹사이트 항목 추가. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.02：配置编译器上线，三核统一生成，校验失败自动回滚上一份可用配置；智能模式内置国内直连基线，三核互切不用重启；无配置直达设置引导。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.02: config compiler is live — one generation pipeline for all three cores, with automatic rollback to the last good config on validation failure; built-in China-direct Smart baseline; core switching needs no restart; setup guide opens first with no config. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.02：設定コンパイラを正式採用。三コア生成を一本化し、検証失敗時は前回の正常設定へ自動で戻します。国内直結はスマートに内蔵、コア切替に再起動不要。設定なしではガイドを直接表示。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.02: 설정 컴파일러 정식 적용 — 세 코어 생성을 일원화하고 검증 실패 시 이전 정상 설정으로 자동 복원합니다. 국내 직결은 스마트 내장, 코어 전환 시 재시작 불필요. 설정이 없으면 가이드를 바로 표시. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+  ],
+  'aboutTextTest': [
+    'v1.02-test 测试版：配置编译器流水线——三核生成统一入口，生成前校验、失败保留上一份可用配置，核心日志记阶段与类别。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.02-test: config compiler pipeline — one generation entry for all three cores, validated before use, last good config kept on failure, stage and category logged. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.02-test：設定コンパイラ——三コア生成を一本化、事前検証、失敗時は前回の正常設定を保持、段階と種別を記録。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.02-test: 설정 컴파일러 — 세 코어 생성 일원화, 사전 검증, 실패 시 이전 정상 설정 유지, 단계와 종류 기록. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'startFailed': ['启动失败', 'Failed to start', '起動に失敗', '시작 실패'],
   'reloadFailed': ['重载失败', 'Reload failed', '再読み込み失敗', '다시 로드 실패'],
@@ -973,35 +988,11 @@ const _str = <String, List<String>>{
     '배터리 최적화 제외(유지)',
   ],
   'onboardTitle': ['三步就能用', 'Ready in 3 steps', '3ステップで使える', '3단계면 사용 가능'],
-  'onboardStep1': [
-    '1. 复制机场给的订阅链接',
-    '1. Copy your subscription link',
-    '1. 購読リンクをコピー',
-    '1. 구독 링크 복사',
-  ],
-  'onboardStep2': [
-    '2. 点下面按钮粘贴导入',
-    '2. Tap below to paste and import',
-    '2. 下のボタンで貼り付けて読み込む',
-    '2. 아래 버튼으로 붙여넣어 가져오기',
-  ],
-  'onboardStep3': [
-    '3. 回首页打开开关，允许 VPN',
-    '3. Turn on the switch and allow VPN',
-    '3. スイッチを入れてVPNを許可',
-    '3. 스위치를 켜고 VPN 허용',
-  ],
   'onboardPaste': [
     '粘贴订阅链接导入',
     'Paste subscription link to import',
     '購読リンクを貼り付けて読み込む',
     '구독 링크 붙여넣어 가져오기',
-  ],
-  'onboardDetected': [
-    '检测到剪贴板里有链接，点上面按钮导入',
-    'Link found in clipboard — tap above to import',
-    'クリップボードにリンクがあります',
-    '클립보드에 링크가 있습니다',
   ],
   'onboardNote': [
     '导入后国内直连、国外走代理、自动选最快节点都已配好，不用改设置。',
@@ -1355,7 +1346,14 @@ const _str = <String, List<String>>{
   'portsLabel': ['端口 %s', 'Port %s', 'ポート %s', '포트 %s'],
 };
 
-String t(String key) => _str[key]?[_lang()] ?? key;
+/// 测试版 flavor（com.jamie.prowl.test）一处状态，
+/// 快照 isTestBuild 喂入；应用名/关于/更新区都读它。
+bool _isTestBuild = false;
+
+String t(String key) {
+  if (key == 'appName' && _isTestBuild) key = 'appNameTest';
+  return _str[key]?[_lang()] ?? key;
+}
 
 // ---- 状态 ----
 
@@ -1730,6 +1728,10 @@ Future<void> _startUpdateDownload(BuildContext context) async {
 
 /// 手动检查：有新版弹窗口，已最新明确提示，失败给 Release 入口。
 Future<void> _manualCheckUpdate(BuildContext context) async {
+  if (_isTestBuild) {
+    _toast(context, t('testNoUpdate'));
+    return;
+  }
   _toast(context, t('checkingUpdate'));
   Object? r;
   try {
@@ -1814,7 +1816,10 @@ Future<void> _refresh() async {
   try {
     final r = await _methods.invokeMethod<Map<dynamic, dynamic>>('getSnapshot');
     // 合并进现有快照：单飞构建可能回增量图，大块不能丢
-    if (r != null) _snap.value = Snap()..m = mergeSnapMap(_snap.value.m, r);
+    if (r != null) {
+      _snap.value = Snap()..m = mergeSnapMap(_snap.value.m, r);
+      _isTestBuild = _snap.value.boolean('isTestBuild');
+    }
   } catch (_) {}
 }
 
@@ -2226,28 +2231,25 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
 
   bool _firstGuideShown = false;
 
-  /// 初始化初次：复用设置引导页，打开即弹权限（全部开启同链路），
-  /// 只弹一次，标记落盘；老用户有配置不打扰。
+  /// 初次/无配置：冷启动直接显示设置引导页；已有配置不弹。
+  /// 每进程只推一次，返回后不反复弹；权限在引导页内真入口，
+  /// 不自动跳系统设置盖住引导按钮。
   void _maybeFirstGuide() {
     if (_firstGuideShown) return;
     final snap = _snap.value;
-    if (!snap.m.containsKey('guideSeen') || snap.boolean('guideSeen')) return;
+    if (!snap.m.containsKey('configs')) return;
     if (snap.list('configs').isNotEmpty) {
+      _firstGuideShown = true;
       _call('setPrefBool', {
         'key': 'guide_seen',
         'value': true,
       }).catchError((_) => null);
       return;
     }
-    _firstGuideShown = true;
-    _call('setPrefBool', {
-      'key': 'guide_seen',
-      'value': true,
-    }).catchError((_) => null);
     final ctx = _navKey.currentContext;
     if (ctx == null || !ctx.mounted) return;
+    _firstGuideShown = true;
     Navigator.push(ctx, _route(ctx, const GuidePage()));
-    _call('permAll').catchError((_) => null);
   }
 
   @override
@@ -2297,6 +2299,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
         final snap = Snap()
           ..m = mergeSnapMap(_snap.value.m, Map<dynamic, dynamic>.from(e));
         _sampleRates(snap);
+        _isTestBuild = snap.boolean('isTestBuild');
         _snap.value = snap;
         _maybeShowDeepLink(snap);
         if (!_deepDialogShowing &&
@@ -3643,6 +3646,62 @@ Future<T> _withImportProgress<T>(
     if (shown && context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
     }
+  }
+}
+
+/// 导入动作唯一一套：引导页与配置页共用，不各写一份。
+Future<void> importPasteAction(BuildContext context) async {
+  try {
+    final r = await _withImportProgress(
+      context,
+      () => _call('importClipboard'),
+    );
+    await _refresh();
+    if (context.mounted && r is String && r != 'cancelled') {
+      _toast(context, r);
+    }
+  } catch (e) {
+    if (context.mounted) _toast(context, '$e');
+  }
+}
+
+Future<void> importFileAction(BuildContext context) async {
+  try {
+    final r = await _call('pickFile');
+    await _refresh();
+    if (context.mounted && r is String && r != 'cancelled') {
+      _toast(context, r);
+    }
+  } catch (e) {
+    if (context.mounted) _toast(context, '$e');
+  }
+}
+
+Future<void> importLinkAction(BuildContext context) async {
+  final url = await _urlDialog(context);
+  if (url == null || url.isEmpty || !context.mounted) return;
+  try {
+    final r = await _withImportProgress(
+      context,
+      () => _call('importUrl', {'url': url}),
+    );
+    await _refresh();
+    if (context.mounted && r is String) _toast(context, r);
+  } catch (e) {
+    if (context.mounted) _toast(context, '$e');
+  }
+}
+
+Future<void> connectAction(BuildContext context) async {
+  try {
+    final r = await _call('toggleConnect');
+    await _refresh();
+    if (context.mounted && r == 'noConfig') {
+      _toast(context, t('guideImportFirst'));
+    }
+  } catch (e) {
+    if (context.mounted) _toast(context, '$e');
+    await _refresh();
   }
 }
 
@@ -6399,114 +6458,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _importPaste() async {
-    try {
-      final r = await _withImportProgress(
-        context,
-        () => _call('importClipboard'),
-      );
-      await _refresh();
-      if (mounted && r is String && r != 'cancelled') {
-        _toast(context, r);
-      }
-    } catch (e) {
-      if (mounted) _toast(context, '$e');
-    }
-  }
-
-  Future<void> _importFileHome() async {
-    try {
-      final r = await _call('pickFile');
-      await _refresh();
-      if (mounted && r is String && r != 'cancelled') {
-        _toast(context, r);
-      }
-    } catch (e) {
-      if (mounted) _toast(context, '$e');
-    }
-  }
-
-  Future<void> _importLinkHome() async {
-    final url = await _urlDialog(context);
-    if (url == null || url.isEmpty || !mounted) return;
-    try {
-      final r = await _withImportProgress(
-        context,
-        () => _call('importUrl', {'url': url}),
-      );
-      await _refresh();
-      if (mounted && r is String) _toast(context, r);
-    } catch (e) {
-      if (mounted) _toast(context, '$e');
-    }
-  }
-
-  /// 新手空状态：一屏三步，主按钮粘贴导入，次入口文件/链接。
-  /// 剪贴板有链接只提示，不自动导入。
-  Widget _onboardCard(BuildContext context, Snap snap) {
-    final cs = Theme.of(context).colorScheme;
-    Widget step(String text) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: const TextStyle(fontSize: 15)),
-    );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(_s16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              t('onboardTitle'),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: _s10),
-            step(t('onboardStep1')),
-            step(t('onboardStep2')),
-            step(t('onboardStep3')),
-            if (snap.boolean('clipboardHasLink'))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  t('onboardDetected'),
-                  style: TextStyle(fontSize: 13, color: cs.primary),
-                ),
-              ),
-            FilledButton.icon(
-              onPressed: _importPaste,
-              icon: _optIcon(Icons.content_paste, size: _iconRow),
-              label: Text(t('onboardPaste')),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _importFileHome,
-                    icon: _optIcon(Icons.folder_open_outlined, size: _iconRow),
-                    label: Text(t('importFile')),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _importLinkHome,
-                    icon: _optIcon(Icons.link, size: _iconRow),
-                    label: Text(t('importUrl')),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: _s10),
-            Text(
-              t('onboardNote'),
-              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   /// 连接失败说人话：按分类给下一步 + 一键动作真执行。
   Widget? _failCard(BuildContext context, Snap snap) {
     final kind = snap.str('lastErrorKind').isNotEmpty
@@ -6840,7 +6791,6 @@ class _HomePageState extends State<HomePage> {
         final children = <Widget>[
           for (final id in homeCardOrder)
             if (cardWidgets[id] != null) cardWidgets[id]!,
-          if (noConfig) _onboardCard(context, snap),
           ?failCard,
           ?keepAliveCard,
         ];
@@ -8386,19 +8336,19 @@ class _ConfigsPageState extends State<ConfigsPage> {
                           context,
                           icon: Icons.folder_open_outlined,
                           title: t('importFile'),
-                          onTap: () => _importKind(context, 'pickFile'),
+                          onTap: () => importFileAction(context),
                         ),
                         _row(
                           context,
                           icon: Icons.content_paste,
                           title: t('importClipboard'),
-                          onTap: () => _importKind(context, 'importClipboard'),
+                          onTap: () => importPasteAction(context),
                         ),
                         _row(
                           context,
                           icon: Icons.link,
                           title: t('importUrl'),
-                          onTap: () => _importUrl(context),
+                          onTap: () => importLinkAction(context),
                         ),
                       ]),
               ),
@@ -8616,32 +8566,6 @@ class _ConfigsPageState extends State<ConfigsPage> {
     );
   }
 
-  Future<void> _importKind(BuildContext context, String method) async {
-    try {
-      final r = await _call(method);
-      await _refresh();
-      if (context.mounted && r is String && r != 'cancelled') {
-        _toast(context, r);
-      }
-    } catch (e) {
-      if (context.mounted) _toast(context, '$e');
-    }
-  }
-
-  Future<void> _importUrl(BuildContext context) async {
-    final url = await _urlDialog(context);
-    if (url == null || url.isEmpty || !context.mounted) return;
-    try {
-      final r = await _withImportProgress(
-        context,
-        () => _call('importUrl', {'url': url}),
-      );
-      await _refresh();
-      if (context.mounted && r is String) _toast(context, r);
-    } catch (e) {
-      if (context.mounted) _toast(context, '$e');
-    }
-  }
 }
 
 /// 短时间：今天只显时分，今年显月-日 时分（秋风更新状态用）。
@@ -10924,61 +10848,6 @@ Future<void> _resetDefaults(BuildContext context) async {
 class GuidePage extends StatelessWidget {
   const GuidePage({super.key});
 
-  Future<void> _importPaste(BuildContext context) async {
-    try {
-      final r = await _withImportProgress(
-        context,
-        () => _call('importClipboard'),
-      );
-      await _refresh();
-      if (context.mounted && r is String && r != 'cancelled') {
-        _toast(context, r);
-      }
-    } catch (e) {
-      if (context.mounted) _toast(context, '$e');
-    }
-  }
-
-  Future<void> _importFile(BuildContext context) async {
-    try {
-      final r = await _call('pickFile');
-      await _refresh();
-      if (context.mounted && r is String && r != 'cancelled') {
-        _toast(context, r);
-      }
-    } catch (e) {
-      if (context.mounted) _toast(context, '$e');
-    }
-  }
-
-  Future<void> _importLink(BuildContext context) async {
-    final url = await _urlDialog(context);
-    if (url == null || url.isEmpty || !context.mounted) return;
-    try {
-      final r = await _withImportProgress(
-        context,
-        () => _call('importUrl', {'url': url}),
-      );
-      await _refresh();
-      if (context.mounted && r is String) _toast(context, r);
-    } catch (e) {
-      if (context.mounted) _toast(context, '$e');
-    }
-  }
-
-  Future<void> _connect(BuildContext context) async {
-    try {
-      final r = await _call('toggleConnect');
-      await _refresh();
-      if (context.mounted && r == 'noConfig') {
-        _toast(context, t('guideImportFirst'));
-      }
-    } catch (e) {
-      if (context.mounted) _toast(context, '$e');
-      await _refresh();
-    }
-  }
-
   Widget _stepNum(BuildContext context, int n) {
     final cs = Theme.of(context).colorScheme;
     return Container(
@@ -11030,7 +10899,7 @@ class GuidePage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     FilledButton.icon(
-                      onPressed: () => _importPaste(context),
+                      onPressed: () => importPasteAction(context),
                       icon: _optIcon(Icons.content_paste, size: _iconRow),
                       label: Text(t('onboardPaste')),
                     ),
@@ -11039,7 +10908,7 @@ class GuidePage extends StatelessWidget {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () => _importFile(context),
+                            onPressed: () => importFileAction(context),
                             icon: _optIcon(
                               Icons.folder_open_outlined,
                               size: _iconRow,
@@ -11050,7 +10919,7 @@ class GuidePage extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () => _importLink(context),
+                            onPressed: () => importLinkAction(context),
                             icon: _optIcon(Icons.link, size: _iconRow),
                             label: Text(t('importUrl')),
                           ),
@@ -11069,7 +10938,7 @@ class GuidePage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(_s16, 4, _s16, _s16),
                 child: FilledButton.icon(
-                  onPressed: on ? null : () => _connect(context),
+                  onPressed: on ? null : () => connectAction(context),
                   icon: _optIcon(
                     on ? Icons.check_circle_outline : Icons.power_settings_new,
                     size: _iconRow,
@@ -14331,6 +14200,7 @@ class AboutPage extends StatelessWidget {
                   children: [
                     for (final label in [
                       'v${snap.str('versionName')}',
+                      if (snap.boolean('isTestBuild')) t('testBuild'),
                       'GPL-3.0',
                     ]) ...[
                       Container(
@@ -14366,11 +14236,14 @@ class AboutPage extends StatelessWidget {
                 ),
                 const SizedBox(height: _s16),
                 FilledButton.icon(
-                  onPressed: snap.str('updState') == 'checking'
+                  onPressed:
+                      snap.boolean('isTestBuild') ||
+                          snap.str('updState') == 'checking'
                       ? null
                       : () => _manualCheckUpdate(context),
                   icon: _optIcon(Icons.system_update_outlined, size: _iconRow),
                   label: Text(switch (snap.str('updState')) {
+                    _ when snap.boolean('isTestBuild') => t('testNoUpdate'),
                     'checking' => t('checkingUpdate'),
                     'available' ||
                     'ready' => '${t('newVersion')} ${snap.str('updTag')}',
@@ -14388,19 +14261,25 @@ class AboutPage extends StatelessWidget {
               icon: Icons.notifications_outlined,
               title: t('autoCheckUpdate'),
               subtitle: t('autoCheckUpdateSub'),
-              value: snap.boolOr('autoUpdate', true),
-              onChanged: (v) async {
-                await _call('setAutoUpdate', {
-                  'value': v,
-                }).catchError((_) => null);
-                await _refresh();
-              },
+              value: snap.boolean('isTestBuild')
+                  ? false
+                  : snap.boolOr('autoUpdate', true),
+              onChanged: snap.boolean('isTestBuild')
+                  ? null
+                  : (v) async {
+                      await _call('setAutoUpdate', {
+                        'value': v,
+                      }).catchError((_) => null);
+                      await _refresh();
+                    },
             ),
             _row(
               context,
               icon: Icons.rss_feed_outlined,
               title: t('updateChannel'),
-              value: t('channelStable'),
+              value: snap.boolean('isTestBuild')
+                  ? t('channelTest')
+                  : t('channelStable'),
             ),
           ], dividerIndent: _s16),
           section(t('moreSection')),
@@ -14480,7 +14359,9 @@ class AboutPage extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(_s16),
               child: Text(
-                t('aboutText'),
+                t(snap.boolean('isTestBuild')
+                    ? 'aboutTextTest'
+                    : 'aboutText'),
                 style: TextStyle(
                   fontSize: 13,
                   height: 1.6,

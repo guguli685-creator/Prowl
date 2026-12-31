@@ -466,9 +466,9 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             Box.step("mihomo-yaml-build");
             String secret = MihomoEngine.newSecret();
             int controllerPort = freeLoopbackPort();
-            MihomoYaml.Result built = MihomoYaml.build(
-                    this, content, meta.id, fd, secret,
-                    controllerPort);
+            MihomoYaml.Result built = ConfigCompiler.compileYaml(
+                    this, "mihomo", content, meta.id, fd, secret,
+                    controllerPort).yaml;
             CoreLog.log(this, "mihomo", "convert",
                     built.skippedNodes > 0 ? "warn" : "ok", -1,
                     "nodes=" + built.okNodes
@@ -623,8 +623,8 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                             + " protectHook=true"
                             + " ipv6=" + Prefs.tunIpv6(this));
             Box.step("concord-yaml-build");
-            MihomoYaml.Result built = MihomoYaml.build(
-                    this, content, meta.id, 0, "");
+            MihomoYaml.Result built = ConfigCompiler.compileYaml(
+                    this, "concord", content, meta.id, 0, "", 0).yaml;
             CoreLog.log(this, "concord", "convert",
                     built.skippedNodes > 0 ? "warn" : "ok", -1,
                     "nodes=" + built.okNodes
@@ -768,13 +768,38 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         String nodeDnsNetworkKey = "";
     }
 
+    /** 仅供规则集收集/域名收集的编译文本；失败回退原文，
+     *  不喂内核、不冒充运行配置。 */
+    private String compileTextForListing(String content,
+                                         String configId) {
+        try {
+            return ConfigCompiler.compileSingBox(
+                    this, content, configId).text;
+        } catch (Exception e) {
+            Box.appendLog("compile listing fallback: "
+                    + e.getClass().getSimpleName());
+            return content;
+        }
+    }
+
     private Prepared prepareRuntime(String content, String configId) {
         return prepareRuntime(content, configId, 0);
     }
 
     private Prepared prepareRuntime(String content, String configId,
                                     long nodeDnsWaitMs) {
-        String full = Store.buildRuntimeConfig(this, content);
+        // 配置编译器统一入口：生成/校验/快照/回滚（双渠道严格）。
+        // 无可用快照时抛错，启动/重载如实失败，
+        // 不拿坏配置裸奔。
+        String full;
+        try {
+            full = ConfigCompiler.compileSingBox(
+                    this, content, configId).text;
+        } catch (Exception e) {
+            Box.lastError = "配置编译失败";
+            Box.lastErrorDetail = "配置或覆写有误，已保留上一份可用配置";
+            throw new IllegalStateException("compile-failed", e);
+        }
         // 节点域名预解析：物理网络、并发有界、只取 IPv4；
         // 失败/超时不阻断启动，未解析的回退 local+ipv4_only，
         // 后台补齐后只热重载一次。日志只记计数。
@@ -900,7 +925,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                 if (cur == null) return;
                 String content = Store.read(this, cur.id);
                 if (content == null) return;
-                String full = Store.buildRuntimeConfig(this, content);
+                String full = compileTextForListing(content, cur.id);
                 Network physical = physicalNetwork();
                 String key = networkKey(physical);
                 NodeDns.Result result = NodeDns.prepare(
@@ -983,7 +1008,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                 java.util.List<RuleSets.RemoteSet> want =
                         new ArrayList<>(p.missing);
                 for (RuleSets.RemoteSet rs : RuleSets.collect(
-                        Store.buildRuntimeConfig(this, content))) {
+                        compileTextForListing(content, configId))) {
                     if (RuleSets.isDisabled(this, configId, rs)) {
                         continue;
                     }
@@ -1060,7 +1085,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                     Box.appendLog("clash provider refresh failed: "
                             + e.getClass().getSimpleName());
                 }
-                String full = Store.buildRuntimeConfig(this, content);
+                String full = compileTextForListing(content, cur.id);
                 java.util.List<RuleSets.RemoteSet> stale =
                         new ArrayList<>();
                 for (RuleSets.RemoteSet s : RuleSets.collect(full)) {

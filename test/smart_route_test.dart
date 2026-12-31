@@ -110,8 +110,8 @@ void main() {
     final vpn = File(
       'android/app/src/main/java/com/jamie/proxy/VpnSvc.java',
     ).readAsStringSync();
-    // Concord 与 mihomo 共用同一 YAML 生成
-    expect('MihomoYaml.build('.allMatches(vpn).length,
+    // Concord 与 mihomo 共用同一编译器入口生成 YAML
+    expect('ConfigCompiler.compileYaml('.allMatches(vpn).length,
         greaterThanOrEqualTo(2));
     // 智能：国内域名直连，GEOIP cn 只兜底纯 IP（no-resolve），
     // 国外域名解析到国内 CDN 不误判；内网直连

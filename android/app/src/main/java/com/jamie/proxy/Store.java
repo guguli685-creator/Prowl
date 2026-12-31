@@ -1830,7 +1830,7 @@ final class Store {
 
     /** 运行副本收尾统一过：jsdelivr 改写、直连解析、共享缓存、
      *  空 direct detour 清洗、selector default 失效修正。 */
-    private static String finalizeRuntime(JSONObject root) {
+    private static String finalizeRuntime(Context c, JSONObject root) {
         try {
             root.remove("_prowl"); // Prowl 元数据不喂内核
             JSONObject rt0 = root.optJSONObject("route");
@@ -1975,7 +1975,7 @@ final class Store {
                     for (int i = 0; i < rules.length(); i++) {
                         JSONObject r = rules.optJSONObject(i);
                         if (r != null && r.toString().contains(
-                                "com.jamie.prowl")
+                                c.getPackageName())
                                 && r.toString().contains("github.com")) {
                             exists = true;
                             break;
@@ -1984,7 +1984,8 @@ final class Store {
                     if (!exists) {
                         JSONObject upd = new JSONObject();
                         upd.put("package_name",
-                                new JSONArray().put("com.jamie.prowl"));
+                                new JSONArray().put(
+                                        c.getPackageName()));
                         upd.put("domain_suffix", new JSONArray()
                                 .put("github.com")
                                 .put("githubusercontent.com")
@@ -3707,6 +3708,12 @@ final class Store {
 
     /** 当前配置的有效基础内容：托管订阅=生成配置，其余原样。 */
     static synchronized String effectiveContent(Context c, String content) {
+        return effectiveContent(c, content, false);
+    }
+
+    /** strict=编译器路：托管生成失败抛错，不回退原配置假成功。 */
+    static synchronized String effectiveContent(Context c, String content,
+                                                boolean strict) {
         if (content == null) return null;
         ConfigMeta m = selected(c);
         if (m == null || m.rawMode) return content;
@@ -3719,7 +3726,7 @@ final class Store {
                 && managedCacheResult != null) {
             return managedCacheResult;
         }
-        String generated = generateManaged(c, content, m.id);
+        String generated = generateManaged(c, content, m.id, strict);
         managedCacheContent = content;
         managedCacheSig = sig;
         managedCacheResult = generated;
@@ -3900,10 +3907,18 @@ final class Store {
 
     static String generateManaged(Context c, String content,
                                   String configId) {
+        return generateManaged(c, content, configId, false);
+    }
+
+    static String generateManaged(Context c, String content,
+                                  String configId, boolean strict) {
         try {
             JSONObject src = new JSONObject(content);
             JSONArray srcOuts = src.optJSONArray("outbounds");
-            if (srcOuts == null) return content;
+            if (srcOuts == null) {
+                if (strict) throw new IllegalStateException("no-outbounds");
+                return content;
+            }
             // 只取真节点：真协议 outbound，信息假节点剔除
             JSONArray nodes = new JSONArray();
             List<String> nodeTags = new ArrayList<>();
@@ -3922,7 +3937,10 @@ final class Store {
                 nodes.put(new JSONObject(o.toString()));
                 nodeTags.add(tag);
             }
-            if (nodeTags.isEmpty()) return content;
+            if (nodeTags.isEmpty()) {
+                if (strict) throw new IllegalStateException("no-nodes");
+                return content;
+            }
             // 节点引用清洗：detour 只保留指向真节点的；
             // domain_resolver 指向订阅 DNS 一律剥（链上补 local）
             for (int i = 0; i < nodes.length(); i++) {
@@ -4317,6 +4335,11 @@ final class Store {
         } catch (Exception e) {
             Box.appendLog("managed generate failed: "
                     + e.getClass().getSimpleName());
+            if (strict) {
+                throw e instanceof IllegalStateException
+                        ? (IllegalStateException) e
+                        : new IllegalStateException("managed-generate", e);
+            }
             return content;
         }
     }
@@ -4401,6 +4424,14 @@ final class Store {
 
     static String buildRuntimeConfig(Context c, String content,
                                      boolean skipInjectedRuleSets) {
+        return buildRuntimeConfig(c, content, skipInjectedRuleSets, false);
+    }
+
+    /** strict=编译器路：生成失败抛错、跳过端口探测（确定性：
+     *  同输入同输出，不随环境占用变化）。 */
+    static String buildRuntimeConfig(Context c, String content,
+                                     boolean skipInjectedRuleSets,
+                                     boolean strict) {
         try {
             // Clash providers 元数据在原始存储配置里，先捕获
             // （托管生成也会携带，双保险）
@@ -4410,7 +4441,7 @@ final class Store {
                         .optJSONObject("_prowl");
             } catch (Exception ignored) { }
             // 托管订阅：基础内容换成我们生成的，同一条链继续
-            content = effectiveContent(c, content);
+            content = effectiveContent(c, content, strict);
             JSONObject root = new JSONObject(content);
             migrateLegacyDns(root);
             // 内核日志收至 warn：info 级逐连接日志在大下载时
@@ -4442,7 +4473,7 @@ final class Store {
             }
             // IPv6 开关一处管理：三模式/规则总开关关都走这里
             applyIpv6(root, Prefs.tunIpv6(c));
-            fixPortConflicts(root);
+            if (!strict) fixPortConflicts(root);
             // 测速地址设置真生效：写进运行副本全部 urltest 出口
             // （旧版只存偏好没写配置，改了等于没改）。interval
             // 缺失或超过 3 分钟收至 3m（主流档），自动选择不
@@ -4535,7 +4566,7 @@ final class Store {
                 // 降级：远程 rule_set 定义本身也会触发首下，
                 // 全局/直连模式同样剥掉，启动不被下载拖垮。
                 if (skipInjectedRuleSets) stripRemoteRuleSets(root);
-                return finalizeRuntime(root);
+                return finalizeRuntime(c, root);
             }
             // 智能模式基线归一（总开关开/关都先做，基线不被压掉）
             normalizeCnDirectRules(route);
@@ -4584,7 +4615,7 @@ final class Store {
                 if (selMeta == null || !selMeta.rawMode) {
                     ensureSmartFinal(root);
                 }
-                return finalizeRuntime(root);
+                return finalizeRuntime(c, root);
             }
             // 自定义路由注入（v0.42）：用户规则排内置模板之前，
             // 降级重试时整段跳过先保证启动。QUIC 预置紧随其后。
@@ -4689,8 +4720,13 @@ final class Store {
             // geolocation-!cn 等不是我们注入的，旧 skip 只跳注入
             // 项，第二次必挂同一错），后台重试完整配置补上。
             if (skipInjectedRuleSets) stripRemoteRuleSets(root);
-            return finalizeRuntime(root);
+            return finalizeRuntime(c, root);
         } catch (Exception e) {
+            if (strict) {
+                throw e instanceof IllegalStateException
+                        ? (IllegalStateException) e
+                        : new IllegalStateException("runtime-generate", e);
+            }
             return content;
         }
     }
