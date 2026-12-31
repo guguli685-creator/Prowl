@@ -435,6 +435,13 @@ public final class Prefs {
     public static void setInt(Context c, String key, int v) {
         sp(c).edit().putInt(key, v).apply();
     }
+    /** 首页卡片顺序：speed,live,control 逗号串，默认流量+活跃上开关下。 */
+    public static String cardOrder(Context c) {
+        return sp(c).getString("card_order", "speed,live,control");
+    }
+    public static void setCardOrder(Context c, String v) {
+        sp(c).edit().putString("card_order", v).apply();
+    }
 
     // ---- 代理模式：0 智能 / 1 全局 / 2 直连，一处状态多处联动。
     // 规则是隐藏逻辑（Jamie：难的东西不要留给用户）：智能模式

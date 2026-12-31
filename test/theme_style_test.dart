@@ -27,7 +27,7 @@ void main() {
     expect(dart, contains('Color(0xFFF2F3F5)'));
     expect(dart, contains('surfaceContainerLowest: Colors.white'));
     expect(dart, contains('bool _floatingNav(Snap snap)'));
-    expect(dart, contains('minHeight: fresh ? 46 : 36'));
+    expect(dart, contains('minHeight: compact ? 32 : (fresh ? 46 : 36)'));
     expect(dart, contains('Size(0, fresh ? 52 : 44)'));
   });
 }

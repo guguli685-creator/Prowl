@@ -74,8 +74,8 @@ void main() {
     expect(find.text('Fallback'), findsNothing);
     expect(find.textContaining('/'), findsNothing);
     expect(find.text('116 ms'), findsNWidgets(3));
-    // v0.76 去箭头：整行点按进组
-    expect(find.byIcon(Icons.chevron_right), findsNothing);
+    // v0.87 箭头表达：组行尾 chevron 提示可进入
+    expect(find.byIcon(Icons.chevron_right), findsWidgets);
     // 首页不再内嵌成员
     expect(find.byKey(const ValueKey('member-row-节点选择-JP01')), findsNothing);
     final titleSize = tester.getSize(

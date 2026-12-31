@@ -1282,6 +1282,17 @@ final class Box {
                             + ex.getMessage());
                 }
             }
+            // 自动落点落盘（v0.85）：没换也记上次落点，
+            // 冷启动/切回自动先显示它，不空选。
+            if (current != null && !current.isEmpty()
+                    && appContext != null) {
+                Store.ConfigMeta meta =
+                        Store.selected(appContext);
+                if (meta != null && !meta.rawMode) {
+                    Prefs.setManagedDefault(appContext,
+                            meta.id, g, current);
+                }
+            }
             Integer selDelay = current == null
                     ? null : delays.get(current);
             appendLog("auto re-evaluated"

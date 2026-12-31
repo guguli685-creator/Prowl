@@ -14,8 +14,8 @@ void main() {
     expect(find.byIcon(Icons.tune_outlined), findsOneWidget);
     expect(find.byIcon(Icons.block_outlined), findsOneWidget);
     expect(find.byIcon(Icons.route_outlined), findsOneWidget);
-    // v0.76 去箭头：整卡点按进详情
-    expect(find.byIcon(Icons.chevron_right), findsNothing);
+    // v0.87 箭头表达：分类卡尾 chevron 提示可进入
+    expect(find.byIcon(Icons.chevron_right), findsNWidgets(3));
   });
 
   testWidgets('tap category switch toggles only, does not open detail', (

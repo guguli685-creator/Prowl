@@ -733,6 +733,7 @@ public class MainActivity extends FlutterActivity {
         m.put("followSystemFont", Prefs.followSystemFont(this));
         m.put("animations", Prefs.animations(this));
         m.put("navStyle", Prefs.navStyle(this));
+        m.put("cardOrder", Prefs.cardOrder(this));
         m.put("navPage", Prefs.navPage(this));
         m.put("navShowText", Prefs.navShowText(this));
         m.put("navExpand", Prefs.navExpand(this));
@@ -1186,6 +1187,28 @@ public class MainActivity extends FlutterActivity {
                 }
                 pushSnapshot(true);
                 handler.postDelayed(() -> pushSnapshot(true), 300);
+                // 切回自动（v0.85）：先显示上次自动落点（已落盘
+                // 托管默认，不空选），再触发测速由程序筛最快，
+                // 整轮后 reselectAuto 更新落点并落盘。
+                boolean tagIsAuto = "自动选择".equals(tag);
+                if (!tagIsAuto && content != null) {
+                    for (Store.Group g
+                            : Store.displayGroups(this, content)) {
+                        if (g.tag.equals(tag)
+                                && ("urltest".equals(g.type)
+                                        || "urltest".equals(g.kind))) {
+                            tagIsAuto = true;
+                        }
+                    }
+                }
+                if (tagIsAuto && Box.state == Box.STARTED
+                        && Box.clientReady()) {
+                    KernelClient.command("urlTest", null,
+                            (ok, r, err) -> {
+                                if (ok) Box.delayKind = "proxy";
+                                pushSnapshot(true);
+                            });
+                }
                 result.success(true);
                 break;
             }
@@ -1592,6 +1615,11 @@ public class MainActivity extends FlutterActivity {
                 result.success(true);
                 break;
             }
+            case "setCardOrder":
+                Prefs.setCardOrder(this, call.<String>argument("value"));
+                pushSnapshot(true);
+                result.success(true);
+                break;
             case "setNavStyle":
                 Prefs.setInt(this, "nav_style", intArg(call, "value"));
                 pushSnapshot(true);

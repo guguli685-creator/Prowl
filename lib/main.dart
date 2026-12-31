@@ -226,7 +226,10 @@ Widget _optIcon(
   Color? color,
 }) {
   var scale = 1.0, dx = 0.0, dy = 0.0;
-  if (icon == Icons.expand_more || icon == Icons.keyboard_arrow_down) {
+  if (icon == Icons.chevron_right) {
+    scale = 1.1;
+    dx = 0.02;
+  } else if (icon == Icons.expand_more || icon == Icons.keyboard_arrow_down) {
     scale = 1.12;
     dy = 0.03;
   } else if (icon == Icons.expand_less || icon == Icons.keyboard_arrow_up) {
@@ -535,6 +538,7 @@ const _str = <String, List<String>>{
     '手書き設定用、そのまま実行',
     '수동 작성 설정용, 원본대로 실행',
   ],
+  'logs': ['日志', 'Logs', 'ログ', '로그'],
   'diagnosticLog': ['诊断日志', 'Diagnostic log', '診断ログ', '진단 로그'],
   'crashLog': ['崩溃日志', 'Crash log', 'クラッシュログ', '충돌 로그'],
   'crashLogSub': ['查看崩溃记录', 'View crash records', 'クラッシュ記録', '충돌 기록'],
@@ -841,6 +845,11 @@ const _str = <String, List<String>>{
   'navShowText': ['显示文字', 'Show labels', 'ラベルを表示', '텍스트 표시'],
   'navExpand': ['文字撑开', 'Expand selected label', '選択ラベルを展開', '선택 텍스트 펼치기'],
   'navShowItems': ['菜单栏显示', 'Nav bar items', 'バー項目', '메뉴바 항목'],
+  'cardOrder': ['卡片顺序', 'Card order', 'カード順', '카드 순서'],
+  'cardSpeed': ['流量', 'Traffic', '通信量', '트래픽'],
+  'cardLive': ['活跃 · 内存', 'Active · Memory', '接続 · メモリ', '활성 · 메모리'],
+  'cardControl': ['开关', 'Switch', 'スイッチ', '스위치'],
+  'cardReset': ['恢复默认顺序', 'Reset order', '既定に戻す', '기본 순서로'],
   'permBoot': [
     '开机自启（订阅更新）',
     'Boot (subscription update)',
@@ -1309,6 +1318,20 @@ bool _floatingNav(Snap snap) {
   final nav = snap.intOr('navStyle', -1);
   if (nav >= 0) return nav == 0;
   return snap.integer('themeStyle') == 1;
+}
+
+/// 首页卡片顺序：落盘串解析，缺项补齐、重项去重，
+/// 默认流量+活跃内存上、开关下。
+List<String> cardOrderOf(Snap snap) {
+  const all = ['speed', 'live', 'control'];
+  final out = <String>[];
+  for (final id in snap.str('cardOrder').split(',')) {
+    if (all.contains(id) && !out.contains(id)) out.add(id);
+  }
+  for (final id in all) {
+    if (!out.contains(id)) out.add(id);
+  }
+  return out;
 }
 
 /// 增量快照合并：原生大块字段（配置/分组/连接等）哈希未变
@@ -2685,6 +2708,44 @@ List<String> shortNodeNames(List<String> raws) {
   return out;
 }
 
+/// 手动/自动二选一显示（v0.85，用户建议）：选手动节点就
+/// 显示手动节点，选自动选择就显示 APP 自动选的落点，二者
+/// 不同时出现。沿组选中/item current 递归到真实节点，
+/// 自动落点随快照实时变（签名含 current，不陈旧）。
+String resolveDisplayNode(String selected, List<dynamic> groups) {
+  var cur = selected.trim();
+  final seen = <String>{};
+  while (cur.isNotEmpty && seen.add(cur)) {
+    String? next;
+    for (final g in groups) {
+      final gm = g as Map;
+      if ('${gm['tag']}' == cur) {
+        final sel = '${gm['selected'] ?? ''}'.trim();
+        if (sel.isNotEmpty) next = sel;
+      }
+      for (final item in (gm['items'] as List? ?? const [])) {
+        final im = item as Map;
+        if ('${im['tag']}' == cur) {
+          final c = '${im['current'] ?? ''}'.trim();
+          if (c.isNotEmpty) next = c;
+        }
+      }
+    }
+    if (next == null || next.isEmpty || next == cur) break;
+    cur = next;
+  }
+  return cur;
+}
+
+/// 首页出口显示名：exitNode 已递归到真实节点（自动落点/
+/// 手动节点），直连模式显示 DIRECT；为空回退 current 解析。
+String effectiveNodeName(String current, String exit, List<dynamic> groups) {
+  final e = exit.trim();
+  if (e.toLowerCase() == 'direct') return 'DIRECT';
+  if (e.isNotEmpty) return resolveDisplayNode(e, groups);
+  return resolveDisplayNode(current, groups);
+}
+
 /// 果冻弹簧（底栏长按放大/滑动形变）。
 /// 欠阻尼弹簧：松手回弹带过冲衰减，停稳后 ticker 停，不持续重绘。
 class JellySpring {
@@ -3284,51 +3345,51 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
             if (!didPop) _call('moveToBack').catchError((_) => null);
           },
           child: Scaffold(
-          // 悬浮栏：内容铺到栏下透过，外层全透明，只留胶囊本体
-          extendBody: floating,
-          body: SafeArea(
-            bottom: false,
-            child: IndexedStack(
-              index: index,
-              children: [
-                for (var i = 0; i < pages.length; i++)
-                  _TabTransition(
-                    active: i == index,
-                    direction: _tabDir,
-                    child: pages[i],
-                  ),
-              ],
+            // 悬浮栏：内容铺到栏下透过，外层全透明，只留胶囊本体
+            extendBody: floating,
+            body: SafeArea(
+              bottom: false,
+              child: IndexedStack(
+                index: index,
+                children: [
+                  for (var i = 0; i < pages.length; i++)
+                    _TabTransition(
+                      active: i == index,
+                      direction: _tabDir,
+                      child: pages[i],
+                    ),
+                ],
+              ),
             ),
-          ),
-          bottomNavigationBar: ValueListenableBuilder<Widget?>(
-            valueListenable: _bottomBarOverride,
-            builder: (context, override, _) {
-              final multi = _page == 1 && override != null;
-              // 多选栏与导航栏同位置替换：淡入+上移 8dp，不叠窗
-              return AnimatedSwitcher(
-                // 只留新子，旧新同栈叠加会重影
-                layoutBuilder: (current, previous) =>
-                    current ?? const SizedBox.shrink(),
-                duration: ProwlMotion.of(context, ProwlMotion.fast),
-                switchInCurve: ProwlMotion.emphasizedDecelerate,
-                switchOutCurve: ProwlMotion.emphasizedAccelerate,
-                transitionBuilder: (child, anim) => FadeTransition(
-                  opacity: anim,
-                  child: SlideTransition(
-                    position: Tween(
-                      begin: const Offset(0, 0.12),
-                      end: Offset.zero,
-                    ).animate(anim),
-                    child: child,
+            bottomNavigationBar: ValueListenableBuilder<Widget?>(
+              valueListenable: _bottomBarOverride,
+              builder: (context, override, _) {
+                final multi = _page == 1 && override != null;
+                // 多选栏与导航栏同位置替换：淡入+上移 8dp，不叠窗
+                return AnimatedSwitcher(
+                  // 只留新子，旧新同栈叠加会重影
+                  layoutBuilder: (current, previous) =>
+                      current ?? const SizedBox.shrink(),
+                  duration: ProwlMotion.of(context, ProwlMotion.fast),
+                  switchInCurve: ProwlMotion.emphasizedDecelerate,
+                  switchOutCurve: ProwlMotion.emphasizedAccelerate,
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: SlideTransition(
+                      position: Tween(
+                        begin: const Offset(0, 0.12),
+                        end: Offset.zero,
+                      ).animate(anim),
+                      child: child,
+                    ),
                   ),
-                ),
-                child: KeyedSubtree(
-                  key: ValueKey(multi ? 'multi-bar' : 'nav-bar'),
-                  child: multi ? override : _navBar(context, snap),
-                ),
-              );
-            },
-          ),
+                  child: KeyedSubtree(
+                    key: ValueKey(multi ? 'multi-bar' : 'nav-bar'),
+                    child: multi ? override : _navBar(context, snap),
+                  ),
+                );
+              },
+            ),
           ),
         );
       },
@@ -3461,6 +3522,7 @@ Widget segmentedCapsule<T>({
   required List<(T, String)> options,
   required T selected,
   required ValueChanged<T> onChanged,
+  bool compact = false,
 }) {
   return Builder(
     builder: (context) {
@@ -3469,7 +3531,7 @@ Widget segmentedCapsule<T>({
       final found = options.indexWhere((o) => o.$1 == selected);
       final sel = found < 0 ? 0 : found;
       return Container(
-        padding: EdgeInsets.all(fresh ? 5 : 4),
+        padding: EdgeInsets.all(compact ? 3 : (fresh ? 5 : 4)),
         decoration: BoxDecoration(
           color: cs.surfaceContainer,
           borderRadius: BorderRadius.circular(999),
@@ -3492,11 +3554,13 @@ Widget segmentedCapsule<T>({
                     ),
                     duration: ProwlMotion.of(context, ProwlMotion.base),
                     curve: ProwlMotion.spring,
+                    // 蓝底收小（v0.87 用户反馈）：上下左右各收一点，
+                    // 不占满整段，留白呼吸
                     builder: (context, pos, _) => Positioned(
-                      left: pos * segW,
-                      top: 0,
-                      bottom: 0,
-                      width: segW,
+                      left: pos * segW + (compact ? 2.5 : 3),
+                      top: compact ? 2.5 : 3,
+                      bottom: compact ? 2.5 : 3,
+                      width: segW - (compact ? 5 : 6),
                       child: Container(
                         key: const ValueKey('segmented-pill'),
                         decoration: BoxDecoration(
@@ -3523,13 +3587,13 @@ Widget segmentedCapsule<T>({
                                 highlightColor: Colors.transparent,
                                 child: ConstrainedBox(
                                   constraints: BoxConstraints(
-                                    minHeight: fresh ? 46 : 36,
+                                    minHeight: compact ? 32 : (fresh ? 46 : 36),
                                   ),
                                   child: Center(
                                     child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 8,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: compact ? 6 : 12,
+                                        vertical: compact ? 6 : 8,
                                       ),
                                       child: AnimatedDefaultTextStyle(
                                         duration: ProwlMotion.of(
@@ -3538,7 +3602,9 @@ Widget segmentedCapsule<T>({
                                         ),
                                         curve: ProwlMotion.emphasized,
                                         style: TextStyle(
-                                          fontSize: fresh ? 15 : 14,
+                                          fontSize: compact
+                                              ? 13.5
+                                              : (fresh ? 15 : 14),
                                           height: 1.2,
                                           fontWeight: i == sel
                                               ? FontWeight.w700
@@ -3573,21 +3639,25 @@ Widget segmentedCapsule<T>({
   );
 }
 
-/// 标准小开关（46x28），全站统一，不用默认大尺寸。
-Widget _switch({required bool value, required ValueChanged<bool>? onChanged}) =>
-    SizedBox(
-      width: 46,
-      height: 28,
-      child: FittedBox(
-        fit: BoxFit.contain,
-        alignment: Alignment.centerRight,
-        child: Switch(
-          value: value,
-          onChanged: onChanged,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-      ),
-    );
+/// 开关动态层次（v0.87）：主开关 64x38 最大，次要 54x33
+/// 不比主大；总开关关时次要置灰禁用（调用方 opacity+null）。
+Widget _switch({
+  required bool value,
+  required ValueChanged<bool>? onChanged,
+  bool main = false,
+}) => SizedBox(
+  width: main ? 64 : 54,
+  height: main ? 38 : 33,
+  child: FittedBox(
+    fit: BoxFit.contain,
+    alignment: Alignment.centerRight,
+    child: Switch(
+      value: value,
+      onChanged: onChanged,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+  ),
+);
 
 /// 多选勾圆（配置/自定义路由/分应用共用）：选中弹性缩放淡入。
 Widget _checkCircle(BuildContext context, bool picked) {
@@ -3611,6 +3681,15 @@ Widget _checkCircle(BuildContext context, bool picked) {
   );
 }
 
+/// 子菜单箭头（v0.87，Jamie 定）：有子页/子菜单的行尾
+/// 灰色 chevron 提示可进入，不用引导点。
+Widget guideArrow(BuildContext context) => _optIcon(
+  Icons.chevron_right,
+  key: const ValueKey('guide-chevron'),
+  size: 20,
+  color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+);
+
 Widget _row(
   BuildContext context, {
   Key? key,
@@ -3627,6 +3706,7 @@ Widget _row(
   bool strong = false,
   bool singleLine = false,
   bool danger = false,
+  bool guide = false,
 }) {
   final cs = Theme.of(context).colorScheme;
   final content = ConstrainedBox(
@@ -3756,6 +3836,7 @@ Widget _row(
             ),
           ],
           if (trailing != null) ...[const SizedBox(width: _s10), trailing],
+          if (guide) ...[const SizedBox(width: 8), guideArrow(context)],
         ],
       ),
     ),
@@ -4814,7 +4895,7 @@ class GroupListCard extends StatelessWidget {
   Widget _groupRow(BuildContext context, Map gm) {
     final cs = Theme.of(context).colorScheme;
     final tag = '${gm['tag']}';
-    final selected = '${gm['selected'] ?? ''}';
+    final selected = resolveDisplayNode('${gm['selected'] ?? ''}', groups);
     final delay = gm['delay'] as num?;
     // 化繁为简（v0.41，Jamie：表格不好看）：去掉首字块，
     // 只留组名+当前节点，右侧只留延迟+箭头；类型与可见
@@ -4876,6 +4957,8 @@ class GroupListCard extends StatelessWidget {
               ),
               child: Text(_delayLabel(delay), maxLines: 1, softWrap: false),
             ),
+            const SizedBox(width: 8),
+            guideArrow(context),
           ],
         ),
       ),
@@ -5078,7 +5161,7 @@ class _GroupSheetState extends State<GroupSheet> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${selected.toLowerCase() == 'direct' ? 'DIRECT' : shortNodeName(selected)}'
+                                    '${resolveDisplayNode(selected, data.groups).toLowerCase() == 'direct' ? 'DIRECT' : shortNodeName(resolveDisplayNode(selected, data.groups))}'
                                     ' · ${items.length}/$total'
                                     '${testProgressLabel(snap) == null ? '' : ' · ${testProgressLabel(snap)}'}',
                                     style: TextStyle(
@@ -5550,9 +5633,12 @@ Widget _speedCard(BuildContext context, Snap snap) {
   // 去技术标签段，一行省略号截断不折行。
   String pathLine() {
     if (snap.state != 2) return t('disconnected');
-    final exit = snap.str('exitNode').trim();
-    if (exit.isNotEmpty) return shortNodeName(exit);
-    return shortNodeName(snap.str('entryNode').trim());
+    final name = effectiveNodeName(
+      snap.str('currentNode'),
+      snap.str('exitNode'),
+      snap.list('groups'),
+    );
+    return name == 'DIRECT' ? name : shortNodeName(name);
   }
 
   Widget totalCol(String arrow, int bytes) => Expanded(
@@ -6374,9 +6460,14 @@ class _HomePageState extends State<HomePage> {
             : snap.state == 3
             ? t('stopping')
             : t('disconnected');
+        final effNode = effectiveNodeName(
+          snap.str('currentNode'),
+          snap.str('exitNode'),
+          snap.list('groups'),
+        );
         final node = snap.str('selectedConfigId').isEmpty
             ? t('noConfig')
-            : shortNodeName(snap.str('currentNode'));
+            : (effNode == 'DIRECT' ? effNode : shortNodeName(effNode));
         final modes = [t('modeRule'), t('modeGlobal'), t('modeDirect')];
         final curDelay = snap.m['currentDelay'] as num?;
         final topRows = <Widget>[
@@ -6388,16 +6479,59 @@ class _HomePageState extends State<HomePage> {
             strong: true,
             singleLine: true,
             selected: snap.on,
-            trailing: _switch(value: snap.on, onChanged: (_) => _toggle()),
+            trailing: _switch(
+              value: snap.on,
+              onChanged: (_) => _toggle(),
+              main: true,
+            ),
             onTap: _toggle,
           ),
-          _row(
-            context,
-            icon: Icons.explore_outlined,
-            title: t('globalRoute'),
-            value: modes[safeClampI(snap.integer('mode'), 0, 2)],
-            onTap: () =>
-                Navigator.push(context, _route(context, const ModePage())),
+          // 代理模式分段上首页行中（网友建议 v0.86）：
+          // 智能/全局/直连一步切换，不再绕子页。
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _s16, vertical: 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer
+                        .withValues(alpha: 0.75),
+                    borderRadius: BorderRadius.circular(_rChip - 2),
+                  ),
+                  child: Center(
+                    child: _optIcon(
+                      Icons.explore_outlined,
+                      size: _iconRow,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  t('globalRoute'),
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.25,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: segmentedCapsule<int>(
+                    compact: true,
+                    options: [for (var i = 0; i < 3; i++) (i, modes[i])],
+                    selected: safeClampI(snap.integer('mode'), 0, 2),
+                    onChanged: (v) async {
+                      await _call('setMode', {'value': v});
+                      await _refresh();
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
           _row(
             context,
@@ -6435,6 +6569,7 @@ class _HomePageState extends State<HomePage> {
               subtitle: t('currentConfig'),
               strong: true,
               singleLine: true,
+              guide: true,
               onTap: widget.onGoConfigs,
             ),
           );
@@ -6446,6 +6581,7 @@ class _HomePageState extends State<HomePage> {
               icon: Icons.bug_report_outlined,
               title: t('crashUnread'),
               subtitle: t('crashLogSub'),
+              guide: true,
               onTap: () => Navigator.push(
                 context,
                 _route(context, const CrashLogPage()),
@@ -6460,6 +6596,7 @@ class _HomePageState extends State<HomePage> {
               icon: Icons.folder_outlined,
               title: t('configs'),
               subtitle: t('noConfigFile'),
+              guide: true,
               onTap: widget.onGoConfigs,
             ),
           );
@@ -6467,8 +6604,11 @@ class _HomePageState extends State<HomePage> {
         final noConfig = snap.str('selectedConfigId').isEmpty;
         final failCard = _failCard(context, snap);
         final keepAliveCard = _keepAliveCard(context, snap);
-        final children = <Widget>[
-          RepaintBoundary(
+        final cardWidgets = <String, Widget>{
+          if (!noConfig)
+            'speed': RepaintBoundary(child: _speedCard(context, snap)),
+          if (!noConfig) 'live': _liveCards(context, snap),
+          'control': RepaintBoundary(
             child: Stack(
               children: [
                 _card(context, topRows),
@@ -6482,9 +6622,11 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ),
+        };
+        final children = <Widget>[
+          for (final id in cardOrderOf(snap))
+            if (cardWidgets[id] != null) cardWidgets[id]!,
           if (noConfig) _onboardCard(context, snap),
-          if (!noConfig) RepaintBoundary(child: _speedCard(context, snap)),
-          if (!noConfig) _liveCards(context, snap),
           ?failCard,
           ?keepAliveCard,
         ];
@@ -6559,9 +6701,8 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// 代理模式：三选一 + 绕过中国大陆开关（Jamie v0.41
-/// 加回，默认开；关=智能模式国内也走代理，全局/直连
-/// 不受影响）。其余规则仍隐藏逻辑，用户不管理。
+/// 代理模式三选一在首页行内分段（v0.86）；绕过中国
+/// 大陆在规则预置里。其余规则仍隐藏逻辑，用户不管理。
 /// 预置规则清单（key, 图标, 标题键, 说明键, 当前值）：
 /// 与原生模板同一状态，开关真生效。
 List<(String, IconData, String, String, bool)> _presetRules(Snap snap) {
@@ -6647,67 +6788,6 @@ List<Map<dynamic, dynamic>> _customRouteList(Snap snap) {
     }
   } catch (_) {}
   return const [];
-}
-
-class ModePage extends StatelessWidget {
-  const ModePage({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: _backButton(context),
-        title: Text(t('globalRoute')),
-        elevation: 0,
-      ),
-      body: ValueListenableBuilder<Snap>(
-        valueListenable: _snap,
-        builder: (context, snap, _) {
-          final modes = [t('modeRule'), t('modeGlobal'), t('modeDirect')];
-          final subs = [
-            t('modeSmartSub'),
-            t('modeGlobalSub'),
-            t('modeDirectSub'),
-          ];
-          final cur = safeClampI(snap.integer('mode'), 0, 2);
-          return _page([
-            _card(context, [
-              Padding(
-                padding: const EdgeInsets.all(_s10),
-                child: segmentedCapsule<int>(
-                  options: [for (var i = 0; i < 3; i++) (i, modes[i])],
-                  selected: cur,
-                  onChanged: (v) async {
-                    await _call('setMode', {'value': v});
-                    await _refresh();
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s10),
-                child: Text(
-                  subs[cur],
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ]),
-            _card(context, [
-              _row(
-                context,
-                icon: Icons.folder_outlined,
-                title: t('currentConfig'),
-                subtitle: snap.str('selectedConfigId').isEmpty
-                    ? t('noConfigFile')
-                    : snap.str('selectedConfigName'),
-              ),
-            ]),
-          ]);
-        },
-      ),
-    );
-  }
 }
 
 /// 规则页（底部导航独立一栏，v0.45 二级分类）：
@@ -6964,6 +7044,7 @@ class RulesPage extends StatelessWidget {
             value: catOn,
             onChanged: master ? onCatChanged : null,
           ),
+          guide: true,
           onTap: onTap,
         ),
       ]),
@@ -7026,6 +7107,7 @@ class RulesPage extends StatelessWidget {
               title: t('rulesMaster'),
               subtitle: t('rulesMasterSub'),
               value: master,
+              main: true,
               onChanged: (v) async {
                 try {
                   await _call('setRulesMaster', {'value': v});
@@ -8713,6 +8795,7 @@ class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
             icon: Icons.edit_outlined,
             title: t('editContent'),
             subtitle: t('subEditWarn'),
+            guide: true,
             onTap: () => Navigator.push(
               context,
               _route(context, ConfigEditorPage(config: c)),
@@ -9064,6 +9147,7 @@ class SettingsPage extends StatelessWidget {
               icon: Icons.swap_horiz,
               title: t('activity'),
               value: '${snap.integer('connectionsIn')} ${t('connections')}',
+              guide: true,
               onTap: () => Navigator.push(
                 context,
                 _route(context, const ActivityPage()),
@@ -9072,29 +9156,11 @@ class SettingsPage extends StatelessWidget {
             _row(
               context,
               icon: Icons.article_outlined,
-              title: t('diagnosticLog'),
+              title: t('logs'),
+              value: snap.boolean('crashUnread') ? t('crashUnread') : null,
+              guide: true,
               onTap: () =>
-                  Navigator.push(context, _route(context, const LogsPage())),
-            ),
-            _row(
-              context,
-              icon: Icons.bug_report_outlined,
-              title: t('crashLog'),
-              subtitle: snap.boolean('crashUnread') ? t('crashUnread') : null,
-              onTap: () => Navigator.push(
-                context,
-                _route(context, const CrashLogPage()),
-              ),
-            ),
-            _row(
-              context,
-              icon: Icons.developer_board_outlined,
-              title: t('coreLog'),
-              subtitle: t('coreLogSub'),
-              onTap: () => Navigator.push(
-                context,
-                _route(context, const CrashLogPage(core: true)),
-              ),
+                  Navigator.push(context, _route(context, const LogsHubPage())),
             ),
             _row(
               context,
@@ -9109,7 +9175,6 @@ class SettingsPage extends StatelessWidget {
               context,
               icon: Icons.verified_user_outlined,
               title: t('insecureTls'),
-              subtitle: t('insecureTlsSub'),
               trailing: _switch(
                 value: snap.boolean('insecureTls'),
                 onChanged: (v) async {
@@ -9127,6 +9192,7 @@ class SettingsPage extends StatelessWidget {
               icon: Icons.apps_outlined,
               title: t('perAppBypass'),
               value: '${snap.list('bypassApps').length}',
+              guide: true,
               onTap: () =>
                   Navigator.push(context, _route(context, const PerAppPage())),
             ),
@@ -9134,6 +9200,7 @@ class SettingsPage extends StatelessWidget {
               context,
               icon: Icons.cloud_sync_outlined,
               title: t('nodeSub'),
+              guide: true,
               onTap: () =>
                   Navigator.push(context, _route(context, const NodeSubPage())),
             ),
@@ -9144,10 +9211,10 @@ class SettingsPage extends StatelessWidget {
               context,
               icon: Icons.hub_outlined,
               title: t('tunSettings'),
-              subtitle: t('tunSub'),
               value: snap.str('tunStack').isEmpty
                   ? 'mixed'
                   : snap.str('tunStack'),
+              guide: true,
               onTap: () =>
                   Navigator.push(context, _route(context, const TunPage())),
             ),
@@ -9155,7 +9222,7 @@ class SettingsPage extends StatelessWidget {
               context,
               icon: Icons.developer_board_outlined,
               title: t('kernel'),
-              subtitle: () {
+              value: () {
                 final name = currentKernelName(
                   snap.list('kernels'),
                   snap.str('kernelId'),
@@ -9163,6 +9230,7 @@ class SettingsPage extends StatelessWidget {
                 return name.isEmpty ? '—' : name;
               }(),
               singleLine: true,
+              guide: true,
               onTap: () =>
                   Navigator.push(context, _route(context, const KernelPage())),
             ),
@@ -9173,6 +9241,7 @@ class SettingsPage extends StatelessWidget {
               context,
               icon: Icons.palette_outlined,
               title: t('appearance'),
+              guide: true,
               onTap: () => Navigator.push(
                 context,
                 _route(context, const AppearancePage()),
@@ -9184,6 +9253,7 @@ class SettingsPage extends StatelessWidget {
               title: t('permissions'),
               value:
                   '${snap.list('permissions').where((e) => (e as Map)['granted'] == true).length}/${snap.list('permissions').length}',
+              guide: true,
               onTap: () => Navigator.push(
                 context,
                 _route(context, const PermissionsPage()),
@@ -9209,6 +9279,7 @@ class SettingsPage extends StatelessWidget {
               ),
               title: t('about'),
               value: snap.str('versionName'),
+              guide: true,
               onTap: () =>
                   Navigator.push(context, _route(context, const AboutPage())),
             ),
@@ -9218,7 +9289,6 @@ class SettingsPage extends StatelessWidget {
               context,
               icon: Icons.restart_alt,
               title: t('resetDefaults'),
-              subtitle: t('resetDefaultsSub'),
               onTap: () => _resetDefaults(context),
             ),
           ]),
@@ -10510,6 +10580,51 @@ Future<void> _resetDefaults(BuildContext context) async {
   }
 }
 
+/// 日志二级页（v0.87）：诊断/崩溃/核心归一类，箭头表达、无描述。
+class LogsHubPage extends StatelessWidget {
+  const LogsHubPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: _backButton(context),
+        title: Text(t('logs')),
+        elevation: 0,
+      ),
+      body: _page([
+        _card(context, [
+          _row(
+            context,
+            icon: Icons.article_outlined,
+            title: t('diagnosticLog'),
+            guide: true,
+            onTap: () =>
+                Navigator.push(context, _route(context, const LogsPage())),
+          ),
+          _row(
+            context,
+            icon: Icons.bug_report_outlined,
+            title: t('crashLog'),
+            guide: true,
+            onTap: () =>
+                Navigator.push(context, _route(context, const CrashLogPage())),
+          ),
+          _row(
+            context,
+            icon: Icons.developer_board_outlined,
+            title: t('coreLog'),
+            guide: true,
+            onTap: () => Navigator.push(
+              context,
+              _route(context, const CrashLogPage(core: true)),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
 class LogsPage extends StatefulWidget {
   const LogsPage({super.key});
   @override
@@ -10773,12 +10888,13 @@ Widget _switchRow(
   String? subtitle,
   required bool value,
   required ValueChanged<bool>? onChanged,
+  bool main = false,
 }) => _row(
   context,
   icon: icon,
   title: title,
   subtitle: subtitle,
-  trailing: _switch(value: value, onChanged: onChanged),
+  trailing: _switch(value: value, onChanged: onChanged, main: main),
 );
 
 /// 外观套件整套（照 Lumen/Keyo）：预览卡、动态色彩、四象限预设+
@@ -11019,6 +11135,119 @@ class AppearancePage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  /// 卡片顺序：拖拽排序首页卡片，上方迷你预览实时跟随
+  /// （所见即所得），落盘恢复，一键重置默认。
+  Widget _cardOrderSection(BuildContext context, Snap snap, ColorScheme cs) {
+    final order = cardOrderOf(snap);
+    final labels = {
+      'speed': t('cardSpeed'),
+      'live': t('cardLive'),
+      'control': t('cardControl'),
+    };
+    final icons = {
+      'speed': Icons.swap_vert,
+      'live': Icons.memory_outlined,
+      'control': Icons.power_settings_new,
+    };
+    Future<void> save(List<String> next) async {
+      try {
+        await _call('setCardOrder', {'value': next.join(',')});
+        await _refresh();
+      } catch (e) {
+        if (context.mounted) _toast(context, '$e');
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _section(context, t('cardOrder')),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(_s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 迷你预览：按当前顺序实时排布
+                for (var i = 0; i < order.length; i++) ...[
+                  if (i > 0) const SizedBox(height: _s6),
+                  Container(
+                    height: order[i] == 'speed' ? 44 : 32,
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(_rInner),
+                    ),
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.symmetric(horizontal: _s10),
+                    child: Text(
+                      labels[order[i]]!,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: _s10),
+                ReorderableListView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  onReorderItem: (oldIndex, newIndex) {
+                    final next = [...order];
+                    next.insert(newIndex, next.removeAt(oldIndex));
+                    save(next);
+                  },
+                  children: [
+                    for (var i = 0; i < order.length; i++)
+                      ReorderableDragStartListener(
+                        key: ValueKey(order[i]),
+                        index: i,
+                        child: Container(
+                          height: 48,
+                          alignment: Alignment.center,
+                          child: Row(
+                            children: [
+                              _optIcon(
+                                icons[order[i]]!,
+                                size: _iconRow,
+                                color: cs.primary,
+                              ),
+                              const SizedBox(width: _s10),
+                              Expanded(
+                                child: Text(
+                                  labels[order[i]]!,
+                                  maxLines: 1,
+                                  style: const TextStyle(fontSize: 15),
+                                ),
+                              ),
+                              _optIcon(
+                                Icons.drag_handle,
+                                size: _iconRow,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => save(const ['speed', 'live', 'control']),
+                    child: Text(t('cardReset')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -11618,6 +11847,7 @@ class AppearancePage extends StatelessWidget {
               ),
             ]),
             _previewCard(context, snap, cs, iconColor, navStyle),
+            _cardOrderSection(context, snap, cs),
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
