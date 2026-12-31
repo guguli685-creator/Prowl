@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
-<meta name="description" content="Prowl — a clean, open-source proxy client for Android. Import a subscription, tap once, and smart routing handles the rest." />
+<meta name="description" content="Prowl — 一款简洁的开源 Android 代理客户端。导入订阅，点一下连接，智能分流处理好其余一切。" />
 <link rel="icon" href="data:," />
-<title>Prowl — Tap once. You're through.</title>
+<title>Prowl — 点一下，就通了。</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -19,7 +19,7 @@
     --ease:cubic-bezier(.22,1,.36,1);
     --bottom-gap:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
-  *{box-sizing:border-box;margin:0;padding:0}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body{
     font-family:"Archivo",-apple-system,"PingFang SC","Microsoft YaHei","Hiragino Sans",sans-serif;
@@ -29,7 +29,20 @@
   }
   a{color:inherit;text-decoration:none}
   button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-  ::selection{background:var(--blue);color:#fff}
+  /* No system blue tap/focus/selection wash on any interactive element.
+     Touch and mouse clicks keep the element's own background; only keyboard
+     focus gets a neutral grey outline. */
+  a,button{
+    -webkit-tap-highlight-color:transparent;
+    -webkit-touch-callout:none;
+    -webkit-user-select:none;user-select:none;
+    outline:none;
+  }
+  a:focus,button:focus{outline:none}
+  a:focus-visible,button:focus-visible{outline:2px solid #6f6f76;outline-offset:3px}
+  a:active,button:active{-webkit-tap-highlight-color:transparent}
+  ::selection{background:#dcdce2;color:var(--ink)}
+  a::selection,button::selection,a *::selection,button *::selection{background:transparent;color:inherit}
 
   /* ---------- top bar ---------- */
   .topbar{
@@ -52,7 +65,10 @@
     transition:background .3s,color .3s;min-height:40px;display:inline-flex;align-items:center;
   }
   .topnav a:hover{background:var(--pill)}
-  .topnav a.active{background:var(--ink);color:#fff}
+  .topnav a:active,.topnav a:focus{background:transparent}
+  .topnav a.active,.topnav a.active:hover,.topnav a.active:active,.topnav a.active:focus{background:var(--ink);color:#fff}
+  .brand:active,.brand:focus,.footer-links a:active,.footer-links a:focus,
+  .menu-meta a:active,.menu-meta a:focus,.hero-badge:active,.hero-badge:focus{background:transparent}
   .top-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
   .btn{
     display:inline-flex;align-items:center;justify-content:center;gap:9px;
@@ -63,21 +79,29 @@
   .btn:active{transform:scale(.965)}
   .btn-black{background:var(--ink);color:#fff}
   .btn-black:hover{background:#232328;transform:translateY(-1px);box-shadow:0 14px 30px -14px rgba(0,0,0,.45)}
+  .btn-black:active,.btn-black:focus{background:var(--ink)}
   .btn-gray{background:var(--pill);color:var(--ink)}
   .btn-gray:hover{background:var(--pill-hover);transform:translateY(-1px)}
+  .btn-gray:active,.btn-gray:focus{background:var(--pill)}
   .btn-top{padding:11px 20px;font-size:15px;min-height:44px}
   .btn-hero{padding:17px 30px;font-size:17px;min-height:56px}
   .btn .arr{transition:transform .35s var(--ease)}
   .btn:hover .arr{transform:translateX(3px)}
   .btn:hover .arr-down{transform:translateY(2px)}
 
+  /* The hamburger never takes a background wash — transparent in every
+     state (hover / active / focus / after click), press scale only. */
   .burger{
     width:48px;height:48px;border-radius:999px;display:grid;place-items:center;
-    transition:background .3s,transform .35s var(--ease);flex:none;
+    background:transparent;flex:none;
+    -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+    -webkit-user-select:none;user-select:none;outline:none;
+    transition:transform .35s var(--ease);
   }
-  .burger:hover{background:var(--pill)}
+  .burger:hover,.burger:active,.burger:focus{background:transparent;outline:none}
+  .burger:focus-visible{background:transparent;outline:2px solid #6f6f76;outline-offset:2px}
   .burger:active{transform:scale(.94)}
-  .burger-lines{width:24px;height:16px;position:relative}
+  .burger-lines{width:24px;height:16px;position:relative;pointer-events:none;-webkit-user-select:none;user-select:none}
   .burger-lines span{
     position:absolute;left:0;width:100%;height:2.4px;border-radius:2px;background:var(--ink);
     transition:transform .5s var(--ease),opacity .3s,top .5s var(--ease);
@@ -112,7 +136,8 @@
     transition:background .3s,transform .45s var(--ease);
   }
   .menu-close:hover{background:var(--pill-hover)}
-  .menu-close:active{transform:scale(.94)}
+  .menu-close:active,.menu-close:focus{background:var(--pill);transform:scale(.94)}
+  .menu-close:focus-visible{background:var(--pill);outline:2px solid #6f6f76;outline-offset:2px}
   .menu-close svg{width:20px;height:20px;display:block}
   .menu-inner{
     flex:1;min-height:0;width:100%;max-width:1280px;margin:0 auto;overflow-y:auto;
@@ -129,6 +154,8 @@
     transition:opacity .55s var(--ease),transform .55s var(--ease),color .25s;
   }
   .menu-links a:hover,.menu-links button:hover{color:var(--blue)}
+  .menu-links a:active,.menu-links button:active,
+  .menu-links a:focus,.menu-links button:focus{background:transparent}
   .menu-links .idx{font-size:14px;font-weight:600;color:var(--faint);letter-spacing:.04em;flex:none}
   body.menu-open .menu-links>*{opacity:1;transform:none}
   body.menu-open .menu-links>*:nth-child(1){transition-delay:.06s}
@@ -147,9 +174,15 @@
     transition:background .3s,transform .35s var(--ease);
   }
   .lang-opt:hover{background:var(--pill-hover)}
-  .lang-opt:active{transform:scale(.98)}
+  .lang-opt:active,.lang-opt:focus{background:var(--stage);transform:scale(.98)}
+  .lang-opt:focus-visible{outline:2px solid #6f6f76;outline-offset:2px}
   .lang-opt .check{width:22px;height:22px;border-radius:999px;background:var(--blue);color:#fff;display:grid;place-items:center;opacity:0;transform:scale(.5);transition:opacity .3s,transform .4s var(--ease)}
-  .lang-opt[aria-checked="true"]{background:var(--blue-soft)}
+  /* Current language keeps its designed pale-blue card in every state —
+     a tap never flashes a different (system) blue over it. */
+  .lang-opt[aria-checked="true"],
+  .lang-opt[aria-checked="true"]:hover,
+  .lang-opt[aria-checked="true"]:active,
+  .lang-opt[aria-checked="true"]:focus{background:var(--blue-soft)}
   .lang-opt[aria-checked="true"] .check{opacity:1;transform:scale(1)}
   .menu-meta{color:var(--gray);font-size:15px;line-height:1.65}
   .menu-meta a{font-weight:600;color:var(--ink);border-bottom:1.5px solid var(--line);transition:border-color .3s}
@@ -185,8 +218,10 @@
   .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:38px}
   .btn-blue{background:var(--blue);color:#fff}
   .btn-blue:hover{background:#1f5bf0;transform:translateY(-1px);box-shadow:0 16px 32px -14px rgba(47,107,255,.55)}
+  .btn-blue:active,.btn-blue:focus{background:var(--blue)}
   .btn-outline{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px #dddde3}
   .btn-outline:hover{box-shadow:inset 0 0 0 1.5px var(--ink);transform:translateY(-1px)}
+  .btn-outline:active,.btn-outline:focus{background:#fff}
   .hero-meta{margin-top:26px;font-size:14px;color:var(--faint);font-weight:500;display:flex;flex-wrap:wrap;gap:8px 18px}
   .hero-meta span{display:inline-flex;align-items:center;gap:6px}
 
@@ -235,8 +270,8 @@
     transition:background .35s,color .35s,transform .35s var(--ease);
   }
   .hc-core:hover{background:rgba(255,255,255,.16)}
-  .hc-core:active{transform:scale(.96)}
-  .hc-core.active{background:#fff;color:var(--ink)}
+  .hc-core:active,.hc-core:focus{background:rgba(255,255,255,.08);transform:scale(.96)}
+  .hc-core.active,.hc-core.active:hover,.hc-core.active:active,.hc-core.active:focus{background:#fff;color:var(--ink)}
   .hc-note{margin-top:16px;color:#9a9aa6;font-size:14px;line-height:1.55;font-weight:500;min-height:22px;transition:opacity .3s}
   @media(max-width:960px){
     .hero{grid-template-columns:1fr;gap:48px}
@@ -367,8 +402,10 @@
   .dl-cta{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:40px}
   .btn-white{background:#fff;color:var(--ink)}
   .btn-white:hover{transform:translateY(-1px);box-shadow:0 16px 34px -14px rgba(255,255,255,.4)}
+  .btn-white:active,.btn-white:focus{background:#fff}
   .btn-ghost{background:rgba(255,255,255,.12);color:#fff}
   .btn-ghost:hover{background:rgba(255,255,255,.2);transform:translateY(-1px)}
+  .btn-ghost:active,.btn-ghost:focus{background:rgba(255,255,255,.12)}
   .dl-meta{margin-top:30px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px 20px;color:#8e8e99;font-size:14px;font-weight:500}
   .checksum{
     margin:26px auto 0;display:inline-flex;align-items:center;gap:12px;max-width:100%;
@@ -381,7 +418,7 @@
     font-family:"Archivo",sans-serif;font-weight:600;font-size:13px;transition:background .3s,transform .3s var(--ease);flex:none;
   }
   .checksum button:hover{background:rgba(255,255,255,.24)}
-  .checksum button:active{transform:scale(.95)}
+  .checksum button:active,.checksum button:focus{background:rgba(255,255,255,.14);transform:scale(.95)}
 
   /* footer */
   footer{border-top:1px solid var(--line)}
@@ -425,7 +462,10 @@
   }
   .bb-item svg{width:clamp(15px,4.4vw,17px);height:clamp(15px,4.4vw,17px);flex:none}
   html[lang="ja"] .bb-item{font-size:clamp(10px,2.95vw,11.5px);gap:3px;padding-inline:7px}
+  .bb-item{background:transparent}
   .bb-item.active{color:#fff}
+  .bb-item:hover,.bb-item:active,.bb-item:focus{background:transparent}
+  .bb-item:focus-visible{outline:2px solid #6f6f76;outline-offset:-2px}
   .bb-item:active{transform:scale(.96)}
   @media(max-width:860px){
     .topnav{display:none}
@@ -456,22 +496,22 @@
 <!-- ===== top bar ===== -->
 <header class="topbar" id="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="#home" aria-label="Prowl home">
+    <a class="brand" href="#home" aria-label="Prowl 首页">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2f6bff"/><g fill="#fff"><path d="M18 26 15 13l12 7zM46 26l3-13-12 7z"/><ellipse cx="32" cy="37" rx="16" ry="13.5"/></g><g fill="#2f6bff"><circle cx="26" cy="36" r="2.3"/><circle cx="38" cy="36" r="2.3"/></g><path d="M29.5 42.5q2.5 2 5 0" stroke="#2f6bff" stroke-width="2.2" fill="none" stroke-linecap="round"/><g stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M9 31a9 9 0 0 0 0 12M55 31a9 9 0 0 1 0 12"/></g></svg>
       Prowl
     </a>
-    <nav class="topnav" aria-label="Primary">
-      <a href="#features" data-spy="features" data-i18n="navFeatures">Features</a>
-      <a href="#cores" data-spy="cores" data-i18n="navCores">Cores</a>
-      <a href="#download" data-spy="download" data-i18n="navDownload">Download</a>
+    <nav class="topnav" aria-label="主导航">
+      <a href="#features" data-spy="features" data-i18n="navFeatures">功能</a>
+      <a href="#cores" data-spy="cores" data-i18n="navCores">内核</a>
+      <a href="#download" data-spy="download" data-i18n="navDownload">下载</a>
       <a href="https://github.com/guguli685-creator/Prowl" target="_blank" rel="noopener">GitHub</a>
     </nav>
     <div class="top-actions">
       <a class="btn btn-black btn-top" href="https://github.com/guguli685-creator/Prowl/releases/download/v1.00/Prowl-v1.00.apk">
-        <span data-i18n="download">Download</span>
+        <span data-i18n="download">下载</span>
         <svg class="arr arr-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13m0 0 6-6m-6 6-6-6"/></svg>
       </a>
-      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+      <button class="burger" id="burger" aria-label="打开菜单" aria-expanded="false" aria-controls="menu">
         <span class="burger-lines"><span></span><span></span><span></span></span>
       </button>
     </div>
@@ -481,25 +521,25 @@
 <!-- ===== menu overlay ===== -->
 <div class="menu" id="menu" aria-hidden="true">
   <div class="menu-head">
-    <button class="menu-close" id="menuClose" type="button" aria-label="Close menu">
+    <button class="menu-close" id="menuClose" type="button" aria-label="关闭菜单">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
   <div class="menu-inner">
-    <nav class="menu-links" aria-label="Menu">
-      <a href="#home" data-menu-link><span class="idx">01</span><span data-i18n="navHome">Home</span></a>
-      <a href="#features" data-menu-link><span class="idx">02</span><span data-i18n="navFeatures">Features</span></a>
-      <a href="#cores" data-menu-link><span class="idx">03</span><span data-i18n="navCores">Cores</span></a>
-      <a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.00/Prowl-v1.00.apk"><span class="idx">04</span><span data-i18n="navDownload">Download</span></a>
+    <nav class="menu-links" aria-label="菜单">
+      <a href="#home" data-menu-link><span class="idx">01</span><span data-i18n="navHome">首页</span></a>
+      <a href="#features" data-menu-link><span class="idx">02</span><span data-i18n="navFeatures">功能</span></a>
+      <a href="#cores" data-menu-link><span class="idx">03</span><span data-i18n="navCores">内核</span></a>
+      <a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.00/Prowl-v1.00.apk"><span class="idx">04</span><span data-i18n="navDownload">下载</span></a>
       <a href="https://github.com/guguli685-creator/Prowl" target="_blank" rel="noopener"><span class="idx">05</span><span>GitHub</span></a>
     </nav>
     <div class="menu-side">
-      <p class="menu-label" data-i18n="language">Language</p>
-      <div class="lang-list" role="radiogroup" aria-label="Language">
-        <button class="lang-opt" role="radio" aria-checked="true" data-lang="en">English
+      <p class="menu-label" data-i18n="language">语言</p>
+      <div class="lang-list" role="radiogroup" aria-label="语言">
+        <button class="lang-opt" role="radio" aria-checked="false" data-lang="en">English
           <span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5.5 5.5L20 6.5"/></svg></span>
         </button>
-        <button class="lang-opt" role="radio" aria-checked="false" data-lang="zh">简体中文
+        <button class="lang-opt" role="radio" aria-checked="true" data-lang="zh">简体中文
           <span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5.5 5.5L20 6.5"/></svg></span>
         </button>
         <button class="lang-opt" role="radio" aria-checked="false" data-lang="ja">日本語
@@ -507,7 +547,7 @@
         </button>
       </div>
       <p class="menu-meta">
-        <span data-i18n="menuMeta">Prowl v1.00 · Android arm64 · Open source under GPL-3.0.</span><br />
+        <span data-i18n="menuMeta">Prowl v1.00 · Android arm64 · GPL-3.0 开源。</span><br />
         <a href="https://github.com/guguli685-creator/Prowl" target="_blank" rel="noopener">github.com/guguli685-creator/Prowl</a><br />
         <a href="https://t.me/ProwlSuWanqing" target="_blank" rel="noopener">t.me/ProwlSuWanqing</a>
       </p>
@@ -520,23 +560,23 @@
   <div class="hero">
     <div class="hero-copy">
       <a class="hero-badge rise rise-1" href="https://github.com/guguli685-creator/Prowl/releases/download/v1.00/Prowl-v1.00.apk">
-        <span class="dot"></span><span data-i18n="badge">Prowl v1.00 is now available</span>
+        <span class="dot"></span><span data-i18n="badge">Prowl v1.00 已发布</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></svg>
       </a>
-      <h1 class="rise rise-2" id="headline"></h1>
-      <p class="hero-sub rise rise-3" data-i18n="heroSub">Prowl is a clean, open-source proxy client for Android. Import a subscription, tap connect — smart routing quietly handles the rest.</p>
+      <h1 class="rise rise-2" id="headline">点一下，<br />就<em>通了</em>。</h1>
+      <p class="hero-sub rise rise-3" data-i18n="heroSub">Prowl 是一款简洁的开源 Android 代理客户端。导入订阅，点一下连接 — 智能分流悄悄处理好其余一切。</p>
       <div class="hero-cta rise rise-4">
         <a class="btn btn-blue btn-hero" href="https://github.com/guguli685-creator/Prowl/releases/download/v1.00/Prowl-v1.00.apk">
-          <span data-i18n="downloadProwl">Download Prowl</span>
+          <span data-i18n="downloadProwl">下载 Prowl</span>
           <svg class="arr arr-down" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13m0 0 6-6m-6 6-6-6"/></svg>
         </a>
         <a class="btn btn-outline btn-hero" href="https://github.com/guguli685-creator/Prowl" target="_blank" rel="noopener">
-          <span data-i18n="openSource">Open source</span>
+          <span data-i18n="openSource">开源仓库</span>
           <svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></svg>
         </a>
       </div>
       <div class="hero-meta rise rise-5">
-        <span>v1.00</span><span>Android arm64</span><span data-i18n="metaFree">Free &amp; open source</span><span data-i18n="metaNoAds">No ads · No accounts</span>
+        <span>v1.00</span><span>Android arm64</span><span data-i18n="metaFree">免费开源</span><span data-i18n="metaNoAds">无广告 · 无账号</span>
       </div>
     </div>
 
@@ -544,17 +584,17 @@
       <div class="hc-top">
         <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2f6bff"/><g fill="#fff"><path d="M18 26 15 13l12 7zM46 26l3-13-12 7z"/><ellipse cx="32" cy="37" rx="16" ry="13.5"/></g><g fill="#2f6bff"><circle cx="26" cy="36" r="2.3"/><circle cx="38" cy="36" r="2.3"/></g><path d="M29.5 42.5q2.5 2 5 0" stroke="#2f6bff" stroke-width="2.2" fill="none" stroke-linecap="round"/><g stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M9 31a9 9 0 0 0 0 12M55 31a9 9 0 0 1 0 12"/></g></svg>
         <span><b>Prowl</b><small>v1.00 · Android</small></span>
-        <span class="hc-status" data-i18n="phoneConnected">Connected</span>
+        <span class="hc-status" data-i18n="phoneConnected">已连接</span>
       </div>
       <div class="hc-route" aria-hidden="true">
         <div class="hc-node">
           <span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 5h3"/></svg></span>
-          <span data-i18n="routeYou">Your phone</span>
+          <span data-i18n="routeYou">你的手机</span>
         </div>
         <div class="hc-link"></div>
         <div class="hc-node mid">
           <span class="orb"><svg viewBox="0 0 64 64"><g fill="#fff"><path d="M18 26 15 13l12 7zM46 26l3-13-12 7z"/><ellipse cx="32" cy="37" rx="16" ry="13.5"/></g><g fill="#2f6bff"><circle cx="26" cy="36" r="2.3"/><circle cx="38" cy="36" r="2.3"/></g><path d="M29.5 42.5q2.5 2 5 0" stroke="#2f6bff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></span>
-          <span>Prowl</span><small data-i18n="modeSmart">Smart</small>
+          <span>Prowl</span><small data-i18n="modeSmart">智能</small>
         </div>
         <div class="hc-link"></div>
         <div class="hc-node">
@@ -563,8 +603,8 @@
         </div>
       </div>
       <div class="hc-divider"></div>
-      <p class="hc-core-label" data-i18n="coreLabel">Core</p>
-      <div class="hc-cores" role="radiogroup" aria-label="Core">
+      <p class="hc-core-label" data-i18n="coreLabel">内核</p>
+      <div class="hc-cores" role="radiogroup" aria-label="内核">
         <button class="hc-core active" type="button" role="radio" aria-checked="true" data-core="0">sing-box</button>
         <button class="hc-core" type="button" role="radio" aria-checked="false" data-core="1">mihomo</button>
         <button class="hc-core" type="button" role="radio" aria-checked="false" data-core="2">Concord</button>
@@ -576,20 +616,20 @@
   <!-- ===== stage ===== -->
   <div class="stage-wrap reveal">
     <div class="stage" id="stage">
-      <h2 data-i18n="stageTitle">Everything you need. Nothing you don’t.</h2>
-      <p data-i18n="stageSub">No ads, no sign-ups, no clutter. Groups are recognised automatically from your config — just pick a node and go.</p>
+      <h2 data-i18n="stageTitle">需要的都有，多余的一样没有。</h2>
+      <p data-i18n="stageSub">没有广告、没有注册、没有堆料。分组从配置里自动识别 — 选个节点就能出发。</p>
 
       <div class="chip chip-a" data-parallax="-26">
         <span class="cicon" style="background:#e8efff;color:#2f6bff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg></span>
-        <span><span data-i18n="chipAuto">Auto best node</span><small data-i18n="chipAutoSub">Retested every 3 minutes</small></span>
+        <span><span data-i18n="chipAuto">自动选择最快节点</span><small data-i18n="chipAutoSub">每 3 分钟重新测速</small></span>
       </div>
       <div class="chip chip-b" data-parallax="30">
         <span class="cicon" style="background:#e4f6ec;color:#1da85c"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span>
-        <span><span data-i18n="chipSmart">Smart routing</span><small data-i18n="chipSmartSub">Domestic direct, rest proxied</small></span>
+        <span><span data-i18n="chipSmart">智能分流</span><small data-i18n="chipSmartSub">国内直连，其余走代理</small></span>
       </div>
       <div class="chip chip-c" data-parallax="-18">
         <span class="cicon" style="background:#f0f0f2;color:#0a0a0b"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></span>
-        <span><span data-i18n="chipCores">Three cores built in</span><small>sing-box · mihomo · Concord</small></span>
+        <span><span data-i18n="chipCores">三核全内置</span><small>sing-box · mihomo · Concord</small></span>
       </div>
 
       <div class="phone-zone">
@@ -597,15 +637,15 @@
           <div class="phone-notch"></div>
           <div class="phone-status">
             <span class="picon"><svg viewBox="0 0 64 64"><g fill="#fff"><path d="M18 26 15 13l12 7zM46 26l3-13-12 7z"/><ellipse cx="32" cy="37" rx="16" ry="13.5"/></g><g fill="#2f6bff"><circle cx="26" cy="36" r="2.3"/><circle cx="38" cy="36" r="2.3"/></g><path d="M29.5 42.5q2.5 2 5 0" stroke="#2f6bff" stroke-width="2.2" fill="none" stroke-linecap="round"/><g stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M9 31a9 9 0 0 0 0 12M55 31a9 9 0 0 1 0 12"/></g></svg></span>
-            <span><b>Prowl</b><small data-i18n="phoneConnected">Connected</small></span>
+            <span><b>Prowl</b><small data-i18n="phoneConnected">已连接</small></span>
             <span class="phone-speed">↓ <b id="speedDown">12.4 MB/s</b><br />↑ <b id="speedUp">1.8 MB/s</b></span>
           </div>
           <div class="dots" id="dots"></div>
           <div class="mode-row" id="modeRow">
             <span class="mode-thumb" id="modeThumb"></span>
-            <span class="on" data-i18n="modeSmart">Smart</span>
-            <span data-i18n="modeGlobal">Global</span>
-            <span data-i18n="modeDirect">Direct</span>
+            <span class="on" data-i18n="modeSmart">智能</span>
+            <span data-i18n="modeGlobal">全局</span>
+            <span data-i18n="modeDirect">直连</span>
           </div>
           <div class="node-list">
             <div class="node sel"><span class="flag">🇯🇵</span>Japan 02<small>VLESS</small><span class="ms">69 ms</span></div>
@@ -621,39 +661,39 @@
   <!-- ===== features ===== -->
   <section id="features">
     <div class="sec-head reveal">
-      <h2 data-i18n="featTitle">Designed to disappear.</h2>
-      <p data-i18n="featSub">The hard parts are handled for you. Defaults just work — depth is there when you want it.</p>
+      <h2 data-i18n="featTitle">为消失而设计。</h2>
+      <p data-i18n="featSub">难的部分都替你处理好了。默认开箱即用 — 想深入时，深度也都在。</p>
     </div>
     <div class="feat-list">
       <div class="feat reveal">
         <span class="ficon" style="background:#e8efff;color:#2f6bff"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></span>
-        <h3 data-i18n="f1t">Three cores, one switch</h3>
-        <p data-i18n="f1p">sing-box, mihomo and Concord are built in — pick one in Settings, or import your own custom core package. If a core fails, Prowl falls back automatically.</p>
+        <h3 data-i18n="f1t">三核内置，一键切换</h3>
+        <p data-i18n="f1p">sing-box、mihomo、Concord 全部内置，在设置里选一个即可，也能导入自定义内核包。某个内核失败时，Prowl 会自动回退。</p>
       </div>
       <div class="feat reveal">
         <span class="ficon" style="background:#e4f6ec;color:#1da85c"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.7 3.9 9S14.6 18.4 12 21c-2.6-2.6-3.9-5.7-3.9-9S9.4 5.6 12 3Z"/></svg></span>
-        <h3 data-i18n="f2t">Smart, Global, Direct</h3>
-        <p data-i18n="f2p">Three modes, nothing more. Smart keeps domestic traffic direct and proxies the rest — no rule-wrangling required.</p>
+        <h3 data-i18n="f2t">智能、全局、直连</h3>
+        <p data-i18n="f2p">只有三种模式，不多不少。智能模式让国内流量直连、其余走代理 — 不用跟规则较劲。</p>
       </div>
       <div class="feat reveal">
         <span class="ficon" style="background:#fff3e0;color:#e08a00"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg></span>
-        <h3 data-i18n="f3t">Auto best, always fresh</h3>
-        <p data-i18n="f3p">Latency is retested in the background and the fastest node is picked for you — without ever stealing a choice you made yourself.</p>
+        <h3 data-i18n="f3t">自动最优，始终新鲜</h3>
+        <p data-i18n="f3p">后台持续重新测速，自动挑最快的节点 — 但绝不抢走你手动做的选择。</p>
       </div>
       <div class="feat reveal">
         <span class="ficon" style="background:#f3e8ff;color:#7c3aed"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span>
-        <h3 data-i18n="f4t">Per-app proxy scope</h3>
-        <p data-i18n="f4p">Choose exactly which apps go through the proxy and which stay direct. Changes apply live, no reconnect needed.</p>
+        <h3 data-i18n="f4t">按应用决定代理范围</h3>
+        <p data-i18n="f4p">精确选择哪些应用走代理、哪些直连。修改实时生效，不用重连。</p>
       </div>
       <div class="feat reveal">
         <span class="ficon" style="background:#ffe9ec;color:#e11d48"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-7 4 14L16 12h5"/></svg></span>
-        <h3 data-i18n="f5t">Live activity &amp; DNS</h3>
-        <p data-i18n="f5p">See every connection and DNS query in real time — which app, which route, how much traffic. Nothing hidden.</p>
+        <h3 data-i18n="f5t">实时活动与 DNS</h3>
+        <p data-i18n="f5p">每条连接、每个 DNS 查询都实时可见 — 哪个应用、走哪条路、多少流量，毫无隐藏。</p>
       </div>
       <div class="feat reveal">
         <span class="ficon" style="background:#e0f2f7;color:#0891b2"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span>
-        <h3 data-i18n="f6t">Rules that reload hot</h3>
-        <p data-i18n="f6p">Built-in rules, ad-blocking rules and your own imports — one master switch, applied instantly across every node.</p>
+        <h3 data-i18n="f6t">规则热重载</h3>
+        <p data-i18n="f6p">内置规则、广告规则、自定义导入 — 一个总开关，翻动即对所有节点生效。</p>
       </div>
     </div>
   </section>
@@ -661,27 +701,27 @@
   <!-- ===== cores ===== -->
   <section id="cores">
     <div class="sec-head center reveal">
-      <h2 data-i18n="coresTitle">Pick your engine.</h2>
-      <p data-i18n="coresSub">Each core runs in its own process, fully decoupled. Switch any time — your configs and nodes stay put.</p>
+      <h2 data-i18n="coresTitle">选你的引擎。</h2>
+      <p data-i18n="coresSub">每个内核都在独立进程里运行，完全解耦。随时切换 — 配置和节点原地不动。</p>
     </div>
     <div class="core-grid">
       <article class="core reveal">
         <span class="cmark" style="background:#0a0a0b;color:#fff">sb</span>
         <h3>sing-box</h3>
-        <p data-i18n="core1p">The dependable default. Broad protocol support and rock-solid TUN handling out of the box.</p>
-        <span class="ctag" data-i18n="core1tag">Default</span>
+        <p data-i18n="core1p">可靠的默认选择。协议支持广泛，TUN 处理开箱即稳。</p>
+        <span class="ctag" data-i18n="core1tag">默认</span>
       </article>
       <article class="core reveal reveal-d1">
         <span class="cmark" style="background:#2f6bff;color:#fff">mh</span>
         <h3>mihomo</h3>
-        <p data-i18n="core2p">The Clash-family engine, for configs and rule sets built around the mihomo ecosystem.</p>
-        <span class="ctag" data-i18n="core2tag">Clash compatible</span>
+        <p data-i18n="core2p">Clash 家族引擎，适合围绕 mihomo 生态构建的配置与规则集。</p>
+        <span class="ctag" data-i18n="core2tag">Clash 兼容</span>
       </article>
       <article class="core reveal reveal-d2">
         <span class="cmark" style="background:#fff;color:#0a0a0b;box-shadow:inset 0 0 0 1.5px #e2e2e8">Cc</span>
         <h3>Concord</h3>
-        <p data-i18n="core3p">A lean, fast core with snappy event push — the one that keeps downloads flying.</p>
-        <span class="ctag" data-i18n="core3tag">Light &amp; fast</span>
+        <p data-i18n="core3p">轻量快速，事件推送利落 — 让下载一路飞驰的那个。</p>
+        <span class="ctag" data-i18n="core3tag">轻快</span>
       </article>
     </div>
   </section>
@@ -689,23 +729,23 @@
   <!-- ===== steps ===== -->
   <section id="start">
     <div class="sec-head reveal">
-      <h2 data-i18n="stepsTitle">Connected in under a minute.</h2>
+      <h2 data-i18n="stepsTitle">一分钟内连上。</h2>
     </div>
     <div class="steps">
       <article class="step reveal">
         <span class="num">01</span>
-        <h3 data-i18n="s1t">Import</h3>
-        <p data-i18n="s1p">Paste a subscription link or import a config file. Groups and nodes are recognised automatically.</p>
+        <h3 data-i18n="s1t">导入</h3>
+        <p data-i18n="s1p">粘贴订阅链接或导入配置文件，分组和节点自动识别。</p>
       </article>
       <article class="step reveal reveal-d1">
         <span class="num">02</span>
-        <h3 data-i18n="s2t">Choose</h3>
-        <p data-i18n="s2p">Tap a group, pick a node — or let Auto best choose the fastest one for you.</p>
+        <h3 data-i18n="s2t">选择</h3>
+        <p data-i18n="s2p">点开分组选个节点 — 或者让自动选择替你挑最快的。</p>
       </article>
       <article class="step reveal reveal-d2">
         <span class="num">03</span>
-        <h3 data-i18n="s3t">Connect</h3>
-        <p data-i18n="s3p">One tap. Smart routing, live speeds and per-app scope all take care of themselves.</p>
+        <h3 data-i18n="s3t">连接</h3>
+        <p data-i18n="s3p">点一下。智能分流、实时速度、按应用范围，全部自己照顾自己。</p>
       </article>
     </div>
   </section>
@@ -714,11 +754,11 @@
   <section class="download" id="download">
     <div class="dl-card reveal">
       <svg class="cat-big" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2f6bff"/><g fill="#fff"><path d="M18 26 15 13l12 7zM46 26l3-13-12 7z"/><ellipse cx="32" cy="37" rx="16" ry="13.5"/></g><g fill="#2f6bff"><circle cx="26" cy="36" r="2.3"/><circle cx="38" cy="36" r="2.3"/></g><path d="M29.5 42.5q2.5 2 5 0" stroke="#2f6bff" stroke-width="2.2" fill="none" stroke-linecap="round"/><g stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M9 31a9 9 0 0 0 0 12M55 31a9 9 0 0 1 0 12"/></g></svg>
-      <h2 data-i18n="dlTitle">Take Prowl with you.</h2>
-      <p data-i18n="dlSub">Free and open source. Download the APK directly, or browse the source and build it yourself.</p>
+      <h2 data-i18n="dlTitle">把 Prowl 带走。</h2>
+      <p data-i18n="dlSub">免费开源。直接下载 APK，或者浏览源码自己构建。</p>
       <div class="dl-cta">
         <a class="btn btn-white btn-hero" href="https://github.com/guguli685-creator/Prowl/releases/download/v1.00/Prowl-v1.00.apk">
-          <span data-i18n="downloadProwl">Download Prowl</span>
+          <span data-i18n="downloadProwl">下载 Prowl</span>
           <svg class="arr arr-down" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13m0 0 6-6m-6 6-6-6"/></svg>
         </a>
         <a class="btn btn-ghost btn-hero" href="https://github.com/guguli685-creator/Prowl" target="_blank" rel="noopener">
@@ -734,7 +774,7 @@
       <div>
         <span class="checksum">
           <code>md5&nbsp; af668aa89d6655a886133327be29d04d</code>
-          <button id="copyMd5" type="button" data-i18n="copy">Copy</button>
+          <button id="copyMd5" type="button" data-i18n="copy">复制</button>
         </span>
       </div>
     </div>
@@ -748,36 +788,36 @@
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2f6bff"/><g fill="#fff"><path d="M18 26 15 13l12 7zM46 26l3-13-12 7z"/><ellipse cx="32" cy="37" rx="16" ry="13.5"/></g><g fill="#2f6bff"><circle cx="26" cy="36" r="2.3"/><circle cx="38" cy="36" r="2.3"/></g><path d="M29.5 42.5q2.5 2 5 0" stroke="#2f6bff" stroke-width="2.2" fill="none" stroke-linecap="round"/><g stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M9 31a9 9 0 0 0 0 12M55 31a9 9 0 0 1 0 12"/></g></svg>
       Prowl
     </a>
-    <nav class="footer-links" aria-label="Footer">
-      <a href="#features" data-i18n="navFeatures">Features</a>
-      <a href="#cores" data-i18n="navCores">Cores</a>
-      <a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.00/Prowl-v1.00.apk" data-i18n="navDownload">Download</a>
+    <nav class="footer-links" aria-label="页脚">
+      <a href="#features" data-i18n="navFeatures">功能</a>
+      <a href="#cores" data-i18n="navCores">内核</a>
+      <a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.00/Prowl-v1.00.apk" data-i18n="navDownload">下载</a>
       <a href="https://github.com/guguli685-creator/Prowl" target="_blank" rel="noopener">GitHub</a>
       <a href="https://t.me/ProwlSuWanqing" target="_blank" rel="noopener">Telegram</a>
     </nav>
-    <p class="footer-note"><span data-i18n="footerNote">By Su Wanqing · Open source under GPL-3.0</span><br />© 2026 Prowl</p>
+    <p class="footer-note"><span data-i18n="footerNote">作者 Su Wanqing · GPL-3.0 开源</span><br />© 2026 Prowl</p>
   </div>
 </footer>
 
 <!-- ===== mobile bottom bar ===== -->
-<nav class="bottombar" aria-label="Quick navigation">
+<nav class="bottombar" aria-label="快捷导航">
   <div class="bottombar-track" id="bbTrack">
     <span class="bottombar-thumb" id="bbThumb"></span>
     <a class="bb-item active" href="#home" data-bb="home">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 11 8-7 8 7v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20v-9Z"/><path d="M9.5 21v-6h5v6"/></svg>
-      <span data-i18n="navHome">Home</span>
+      <span data-i18n="navHome">首页</span>
     </a>
     <a class="bb-item" href="#features" data-bb="features">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3Z"/><path d="M19 16.5l.8 2.2 2.2.8-2.2.8L19 22.5l-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></svg>
-      <span data-i18n="navFeatures">Features</span>
+      <span data-i18n="navFeatures">功能</span>
     </a>
     <a class="bb-item" href="#download" data-bb="download">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 5-5m-5 5-5-5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13A1.5 1.5 0 0 0 20 19.5V17"/></svg>
-      <span data-i18n="navDownload">Download</span>
+      <span data-i18n="navDownload">下载</span>
     </a>
     <button class="bb-item" id="bbMenu" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      <span data-i18n="navMenu">Menu</span>
+      <span data-i18n="navMenu">菜单</span>
     </button>
   </div>
 </nav>
@@ -791,6 +831,7 @@
 
   var I18N = {
     en:{
+      title:"Prowl — Tap once. You're through.",openMenu:"Open menu",closeMenu:"Close menu",
       headline:"Tap once.<br />You're <em>through</em>.",
       navHome:"Home",navFeatures:"Features",navCores:"Cores",navDownload:"Download",navMenu:"Menu",
       download:"Download",downloadProwl:"Download Prowl",openSource:"Open source",
@@ -829,6 +870,7 @@
       footerNote:"By Su Wanqing · Open source under GPL-3.0"
     },
     zh:{
+      title:"Prowl — 点一下，就通了。",openMenu:"打开菜单",closeMenu:"关闭菜单",
       headline:"点一下，<br />就<em>通了</em>。",
       navHome:"首页",navFeatures:"功能",navCores:"内核",navDownload:"下载",navMenu:"菜单",
       download:"下载",downloadProwl:"下载 Prowl",openSource:"开源仓库",
@@ -867,6 +909,7 @@
       footerNote:"作者 Su Wanqing · GPL-3.0 开源"
     },
     ja:{
+      title:"Prowl — タップひとつで、つながる。",openMenu:"メニューを開く",closeMenu:"メニューを閉じる",
       headline:"タップひとつで、<br /><em>つながる</em>。",
       navHome:"ホーム",navFeatures:"機能",navCores:"コア",navDownload:"ダウンロード",navMenu:"メニュー",
       download:"ダウンロード",downloadProwl:"Prowl をダウンロード",openSource:"オープンソース",
@@ -906,12 +949,13 @@
     }
   };
 
-  var lang = "en";
+  var lang = "zh";
   var headline = document.getElementById("headline");
   function applyLang(next){
     lang = next;
     var dict = I18N[lang];
     document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+    document.title = dict.title;
     headline.innerHTML = dict.headline;
     document.querySelectorAll("[data-i18n]").forEach(function(el){
       var key = el.getAttribute("data-i18n");
@@ -921,6 +965,13 @@
     document.querySelectorAll(".lang-opt").forEach(function(btn){
       btn.setAttribute("aria-checked", btn.getAttribute("data-lang") === lang ? "true" : "false");
     });
+    if(typeof burger !== "undefined" && burger){
+      burger.setAttribute("aria-label",
+        document.body.classList.contains("menu-open") ? dict.closeMenu : dict.openMenu);
+    }
+    if(typeof menuClose !== "undefined" && menuClose){
+      menuClose.setAttribute("aria-label", dict.closeMenu);
+    }
     requestAnimationFrame(moveThumb);
   }
   document.querySelectorAll(".lang-opt").forEach(function(btn){
@@ -957,7 +1008,7 @@
     if(!open && menu.contains(document.activeElement)) burger.focus({preventScroll:true});
     document.body.classList.toggle("menu-open", open);
     burger.setAttribute("aria-expanded", open ? "true" : "false");
-    burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    burger.setAttribute("aria-label", open ? I18N[lang].closeMenu : I18N[lang].openMenu);
     menu.setAttribute("aria-hidden", open ? "false" : "true");
     if(open) menuClose.focus({preventScroll:true});
   }
@@ -1114,7 +1165,7 @@
     } else { done(); }
   });
 
-  applyLang("en");
+  applyLang("zh");
   moveThumb();
   window.addEventListener("load", moveThumb);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(moveThumb);
