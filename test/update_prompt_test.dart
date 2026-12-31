@@ -154,4 +154,75 @@ void main() {
       isFalse,
     );
   });
+
+  group('点下载到安装链路（旧 available 快照不关进度窗）', () {
+    test('刚点下载快照还是 available：等，不关窗', () {
+      expect(
+        updateDownloadAction(
+          state: 'available',
+          seenDownloading: false,
+          cancelRequested: false,
+        ),
+        'wait',
+      );
+    });
+
+    test('下载中：等；下完 ready：进安装', () {
+      expect(
+        updateDownloadAction(
+          state: 'downloading',
+          seenDownloading: true,
+          cancelRequested: false,
+        ),
+        'wait',
+      );
+      expect(
+        updateDownloadAction(
+          state: 'ready',
+          seenDownloading: true,
+          cancelRequested: false,
+        ),
+        'install',
+      );
+      // 缓存包瞬间 ready 也进安装
+      expect(
+        updateDownloadAction(
+          state: 'ready',
+          seenDownloading: false,
+          cancelRequested: false,
+        ),
+        'install',
+      );
+    });
+
+    test('用户取消后回到 available：关窗', () {
+      expect(
+        updateDownloadAction(
+          state: 'available',
+          seenDownloading: true,
+          cancelRequested: true,
+        ),
+        'close',
+      );
+    });
+
+    test('失败只认真下载过之后的 error，旧 error 不误关', () {
+      expect(
+        updateDownloadAction(
+          state: 'error',
+          seenDownloading: true,
+          cancelRequested: false,
+        ),
+        'error',
+      );
+      expect(
+        updateDownloadAction(
+          state: 'error',
+          seenDownloading: false,
+          cancelRequested: false,
+        ),
+        'wait',
+      );
+    });
+  });
 }

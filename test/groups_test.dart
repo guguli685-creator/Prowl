@@ -22,7 +22,11 @@ void main() {
       {'tag': '自动选择', 'type': 'urltest', 'delay': 116, 'current': 'JP01'},
       {'tag': 'direct', 'type': 'direct', 'delay': 180},
       {'tag': 'JP01', 'type': 'vless', 'delay': 116},
-      {'tag': 'Very Long Node Name For Wrapping 01', 'type': 'vless', 'delay': 200},
+      {
+        'tag': 'Very Long Node Name For Wrapping 01',
+        'type': 'vless',
+        'delay': 200,
+      },
       {'tag': 'DEAD01', 'type': 'vless', 'delay': -1},
     ]),
     _group('AI服务', 'selector', 'US01', [
@@ -70,7 +74,8 @@ void main() {
     expect(find.text('Fallback'), findsNothing);
     expect(find.textContaining('/'), findsNothing);
     expect(find.text('116 ms'), findsNWidgets(3));
-    expect(find.byIcon(Icons.chevron_right), findsNWidgets(3));
+    // v0.76 去箭头：整行点按进组
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
     // 首页不再内嵌成员
     expect(find.byKey(const ValueKey('member-row-节点选择-JP01')), findsNothing);
     final titleSize = tester.getSize(
@@ -88,16 +93,11 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final snap = Snap()
-      ..m = {
-        'groups': groups,
-        'hideTimeout': true,
-        'sortByDelay': true,
-      };
+      ..m = {'groups': groups, 'hideTimeout': true, 'sortByDelay': true};
     String? selectedGroup;
     String? selectedTag;
     var sortToggled = false;
     var hideToggled = false;
-    var tested = false;
     String? favToggled;
     await tester.pumpWidget(
       MaterialApp(
@@ -111,7 +111,6 @@ void main() {
             },
             onToggleSort: () => sortToggled = true,
             onToggleHide: () => hideToggled = true,
-            onTest: () => tested = true,
             onToggleFavorite: (t) => favToggled = t,
           ),
         ),
@@ -120,39 +119,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('sheet-title')), findsOneWidget);
-    expect(find.text('Selector'), findsOneWidget);
+    expect(find.text('Selector'), findsNothing);
     // 成员在窗口内，超时节点被隐藏并有计数行
-    expect(
-      find.byKey(const ValueKey('member-row-节点选择-JP01')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('member-row-节点选择-DEAD01')),
-      findsNothing,
-    );
+    expect(find.byKey(const ValueKey('member-row-节点选择-JP01')), findsOneWidget);
+    expect(find.byKey(const ValueKey('member-row-节点选择-DEAD01')), findsNothing);
     expect(find.byKey(const ValueKey('sheet-hidden')), findsOneWidget);
-    // 排序/测速图标真触发
+    // 测速已删；搜索/排序/反灰小眼睛保留且真触发
+    expect(find.byKey(const ValueKey('sheet-search')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sheet-test')), findsNothing);
+    expect(find.byKey(const ValueKey('sheet-hide')), findsOneWidget);
+    expect(find.text('1 timed-out nodes'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('sheet-sort')));
     expect(sortToggled, isTrue);
     await tester.tap(find.byKey(const ValueKey('sheet-hide')));
     expect(hideToggled, isTrue);
-    await tester.tap(find.byKey(const ValueKey('sheet-test')));
-    expect(tested, isTrue);
     // 点节点真切换，勾立即更新
     await tester.tap(find.byKey(const ValueKey('member-row-节点选择-JP01')));
     await tester.pump();
     expect(selectedGroup, '节点选择');
     expect(selectedTag, 'JP01');
     // 长按节点弹收藏菜单，点收藏真触发
-    await tester.longPress(
-      find.byKey(const ValueKey('member-row-节点选择-JP01')),
-    );
+    await tester.longPress(find.byKey(const ValueKey('member-row-节点选择-JP01')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('favorite-toggle')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('favorite-toggle')));
     await tester.pumpAndSettle();
     expect(favToggled, 'JP01');
-    // 展开隐藏超时
+    // 展开超时分类卡，卡内全是超时节点
     await tester.tap(find.byKey(const ValueKey('sheet-hidden')));
     await tester.pumpAndSettle();
     expect(

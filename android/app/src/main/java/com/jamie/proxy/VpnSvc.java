@@ -74,6 +74,9 @@ public class VpnSvc extends VpnService implements PlatformInterface,
 
     private CommandServer server;
     private ParcelFileDescriptor tunFd;
+    /** 当前运行内核是否为 mihomo（:kernel 进程内一处状态）。 */
+    private volatile boolean mihomoActive = false;
+    private volatile boolean concordActive = false;
     private ConnectivityManager connectivity;
     private volatile Network defaultNetwork;
     private InterfaceUpdateListener ifaceListener;
@@ -138,6 +141,8 @@ public class VpnSvc extends VpnService implements PlatformInterface,
     private int onStartCommandInner(Intent intent) {
         String action = intent == null ? ACTION_START : intent.getAction();
         if (ACTION_STOP.equals(action)) {
+            Box.desiredOn = 0;
+            Box.manualControl = true;
             stopBox();
             return START_NOT_STICKY;
         }
@@ -160,6 +165,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             }
             return START_NOT_STICKY;
         }
+        Box.desiredOn = 1;
         if (Box.state == Box.STARTED || Box.state == Box.STARTING
                 || Box.state == Box.STOPPING) {
             return START_NOT_STICKY;
@@ -174,15 +180,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             startForeground(NOTIF_ID, buildNotification());
         }
         Box.step("foreground-started");
-        new Thread(this::startBox, "box-start").start();
-        // 看门狗：连接中超过 30 秒没起来就报错停下，不无限转圈。
-        new Thread(() -> {
-            try { Thread.sleep(30_000); } catch (InterruptedException e) { return; }
-            if (Box.state == Box.STARTING) {
-                Box.appendLog("start watchdog timeout");
-                fail("启动超时，请看诊断日志");
-            }
-        }, "box-watchdog").start();
+        startKernelThread();
         return START_NOT_STICKY;
     }
 
@@ -192,6 +190,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
 
     @Override public void onRevoke() {
         Box.appendLog("VPN permission revoked by system");
+        Box.desiredOn = 0;
         stopBox();
     }
 
@@ -203,8 +202,82 @@ public class VpnSvc extends VpnService implements PlatformInterface,
 
     // ---- 内核启停 ----
 
+    private void startKernelThread() {
+        new Thread(this::startBox, "box-start").start();
+        // 看门狗：连接中超过 30 秒没起来就报错停下，不无限转圈。
+        new Thread(() -> {
+            try { Thread.sleep(30_000); } catch (InterruptedException e) { return; }
+            if (Box.state == Box.STARTING && Box.desiredOn != 0) {
+                Box.appendLog("start watchdog timeout kernel="
+                        + Kernels.currentId(VpnSvc.this));
+                App.appendCrash(VpnSvc.this, "start-watchdog",
+                        "kernel", Kernels.currentId(VpnSvc.this));
+                fail("启动超时，请看诊断日志");
+            }
+        }, "box-watchdog").start();
+    }
+
+    /** 启动中途用户改关：检查点中止，不等整链跑完。 */
+    private boolean abortIfDesiredOff() {
+        if (Box.desiredOn != 0) return false;
+        Box.appendLog("start aborted: user desired off");
+        try { stopBoxInternal(); } catch (Throwable ignored) { }
+        Box.disconnectClient();
+        Box.setState(Box.STOPPED, null);
+        try { stopForeground(STOP_FOREGROUND_REMOVE); }
+        catch (Throwable ignored) { }
+        try { stopSelf(); } catch (Throwable ignored) { }
+        return true;
+    }
+
     private synchronized void startBox() {
         Box.step("start-box");
+        String baseEngine = Kernels.baseEngineId(this);
+        long startT0 = System.currentTimeMillis();
+        CoreLog.log(this, baseEngine, "start", "begin", -1,
+                "selected=" + Kernels.currentId(this)
+                        + " actual=" + baseEngine);
+        if (Kernels.MIHOMO.equals(baseEngine)
+                || Kernels.CONCORD.equals(baseEngine)) {
+            boolean ok = Kernels.CONCORD.equals(baseEngine)
+                    ? startConcord() : startMihomo();
+            CoreLog.log(this, baseEngine, "start",
+                    ok ? "ok" : "fail",
+                    System.currentTimeMillis() - startT0,
+                    ok ? "" : String.valueOf(
+                            Box.lastErrorDetail));
+            if (ok) return;
+            // 失败自动回退 sing-box 并提示（不假装切成功）
+            Prefs.sp(this).edit()
+                    .putString("kernelId", Kernels.SING_BOX)
+                    .commit();
+            Box.appendLog(baseEngine
+                    + " start failed, fallback sing-box");
+            CoreLog.log(this, baseEngine, "fallback",
+                    "sing-box", -1,
+                    String.valueOf(Box.lastErrorDetail));
+            App.appendCrash(this, baseEngine + "-fallback",
+                    "kernel",
+                    String.valueOf(Box.lastErrorDetail));
+            // mihomo Go runtime 已加载：同进程再载 libbox
+            // 必崩（check-config go.log 实证）。重启进程
+            // 回退 sing-box，主进程见标志自动重连。
+            // 真因落盘：杀进程后主进程读回显示，不被
+            // 「内核已退出」覆盖（真机视频）。
+            Prefs.sp(this).edit().putBoolean(
+                    "kernelRestartReconnect", true)
+                    .putString("kernelFallbackError",
+                            Box.lastError == null ? ""
+                                    : Box.lastError)
+                    .putString("kernelFallbackDetail",
+                            Box.lastErrorDetail == null ? ""
+                                    : Box.lastErrorDetail)
+                    .commit();
+            Box.appendLog("fallback via kernel process restart");
+            android.os.Process.killProcess(
+                    android.os.Process.myPid());
+            return;
+        }
         try {
             Box.step("libbox-setup");
             if (!App.ensureLibbox(this)) {
@@ -238,6 +311,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                         prepared.missing, 5000, 8000);
                 prepared = prepareRuntime(content, meta.id, 1000);
             }
+            if (abortIfDesiredOff()) return;
             Box.step("check-config");
             Libbox.checkConfig(prepared.runtime);
             Box.step("check-config-ok");
@@ -266,6 +340,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                 Box.lastErrorDetail = null;
                 Box.lastErrorKind = "";
             }
+            if (abortIfDesiredOff()) return;
             Box.setState(Box.STARTED, null);
             Box.connectClient(this);
             updateNotification(true);
@@ -278,6 +353,265 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             Log.e("proxy", "start failed", e);
             fail(friendlyError(e));
         }
+    }
+
+    /** mihomo 启动：建 TUN（protect 钩子防回环，CMFA
+     *  DefaultSocketHook 同路；自身包名排除双保险）
+     *  -> YAML 直喂 -> 桥启动。
+     *  失败返回 false 由 startBox 回退 sing-box。 */
+    private boolean startMihomo() {
+        try {
+            Box.step("mihomo-start");
+            Store.ConfigMeta meta = Store.selected(this);
+            if (meta == null) {
+                fail(Prefs.t(this, "noConfig"));
+                return true;
+            }
+            String content = Store.read(this, meta.id);
+            if (content == null || content.trim().isEmpty()) {
+                fail(Prefs.t(this, "noConfig"));
+                return true;
+            }
+            startDefaultNetworkMonitor();
+            if (prepare(this) != null) {
+                throw new Exception("android: missing vpn permission");
+            }
+            MihomoNative.host = fd -> protect(fd);
+            MihomoNative.protectOk.set(0);
+            MihomoNative.protectFail.set(0);
+            // v0.74 直调 TUN 口径（ClashH 已验证配置）：
+            // MTU 1400、172.19.0.1/30、DNS 下一址
+            // 172.19.0.2，与 FakeIP 池不重叠。只影响
+            // mihomo 路，Prefs 的 mtu/stack 仍归
+            // sing-box/Concord，不动用户设置。
+            Builder builder = new Builder()
+                    .setSession(Prefs.t(this, "appName"))
+                    .setMtu(1400);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                builder.setMetered(false);
+            }
+            builder.addAddress("172.19.0.1", 30);
+            builder.addRoute("0.0.0.0", 0);
+            if (Prefs.tunIpv6(this)) {
+                builder.addAddress("fdfe:dcba:9876::1", 126);
+                builder.addRoute("::", 0);
+            }
+            builder.addDnsServer("172.19.0.2");
+            int scope = Prefs.proxyScopeMode(this);
+            if (scope == 1) {
+                for (String pkg : Prefs.bypassApps(this)) {
+                    if (pkg.equals(getPackageName())) continue;
+                    try { builder.addAllowedApplication(pkg); }
+                    catch (PackageManager.NameNotFoundException
+                            ignored) { }
+                }
+            } else {
+                // 自身流量不进 TUN：内核出站防回环；更新走
+                // 直连+镜像兜底（已有通道）。
+                try {
+                    builder.addDisallowedApplication(
+                            getPackageName());
+                } catch (PackageManager.NameNotFoundException
+                        ignored) { }
+                if (scope == 2) {
+                    for (String pkg : Prefs.bypassApps(this)) {
+                        if (pkg.equals(getPackageName())) continue;
+                        try {
+                            builder.addDisallowedApplication(pkg);
+                        } catch (PackageManager
+                                .NameNotFoundException ignored) { }
+                    }
+                }
+            }
+            ParcelFileDescriptor pfd = builder.establish();
+            if (pfd == null) {
+                throw new Exception(
+                        "android: vpn not prepared or revoked");
+            }
+            int fd = pfd.detachFd();
+            CoreLog.log(this, "mihomo", "tun-establish", "ok",
+                    -1, "fd=" + fd + " addr=172.19.0.1/30"
+                            + " route=0.0.0.0/0 dns=172.19.0.2"
+                            + " mtu=1400 stack=gVisor direct=true"
+                            + " ein=false"
+                            + " scope=" + scope
+                            + " selfExcluded=" + (scope != 1)
+                            + " protectHook=true"
+                            + " ipv6=" + Prefs.tunIpv6(this));
+            Box.step("mihomo-yaml-build");
+            String secret = MihomoEngine.newSecret();
+            MihomoYaml.Result built = MihomoYaml.build(
+                    this, content, meta.id, fd, secret);
+            if (built.skippedNodes > 0) {
+                Box.appendLog("mihomo skipped unsupported nodes: "
+                        + built.skippedNodes);
+            }
+            String err = MihomoEngine.start(
+                    this, built.yaml, built.entryGroup, secret,
+                    built.selections, fd);
+            if (err != null) {
+                try {
+                    android.os.ParcelFileDescriptor
+                            .adoptFd(fd).close();
+                } catch (Throwable ignored) { }
+                Box.lastError = "mihomo 启动失败，已回退 sing-box";
+                Box.lastErrorDetail = err;
+                Box.appendLog("mihomo start error: " + err);
+                return false;
+            }
+            mihomoActive = true;
+            Box.step("mihomo-started");
+            if (abortIfDesiredOff()) return true;
+            Box.setState(Box.STARTED, null);
+            updateNotification(true);
+            return true;
+        } catch (Throwable e) {
+            Log.e("proxy", "mihomo start failed", e);
+            Box.lastError = "mihomo 启动失败，已回退 sing-box";
+            Box.lastErrorDetail = friendlyError(e);
+            Box.appendLog("mihomo start exception: " + e);
+            try { MihomoEngine.stop(); } catch (Throwable ignored) { }
+            mihomoActive = false;
+            return false;
+        }
+    }
+
+    /** Concord 启动：建 TUN（protect 回调防回环，自身流量
+     *  进 TUN 由内核 protect 出站）-> YAML 直喂 -> RPC。
+     *  失败返回 false 由 startBox 回退 sing-box。 */
+    private boolean startConcord() {
+        try {
+            Box.step("concord-start");
+            Store.ConfigMeta meta = Store.selected(this);
+            if (meta == null) {
+                fail(Prefs.t(this, "noConfig"));
+                return true;
+            }
+            String content = Store.read(this, meta.id);
+            if (content == null || content.trim().isEmpty()) {
+                fail(Prefs.t(this, "noConfig"));
+                return true;
+            }
+            startDefaultNetworkMonitor();
+            if (prepare(this) != null) {
+                throw new Exception("android: missing vpn permission");
+            }
+            ConcordNative.host = new ConcordNative.Host() {
+                @Override public boolean protectFd(int fd) {
+                    return protect(fd);
+                }
+                @Override public int resolveUid(int protocol,
+                        String source, String target) {
+                    try {
+                        if (connectivity == null) return -1;
+                        int uid = connectivity
+                                .getConnectionOwnerUid(protocol,
+                                        parseAddr(source),
+                                        parseAddr(target));
+                        return uid == android.os.Process.INVALID_UID
+                                ? -1 : uid;
+                    } catch (Throwable e) {
+                        return -1;
+                    }
+                }
+                @Override public String resolvePackage(int uid) {
+                    try {
+                        String[] pkgs = getPackageManager()
+                                .getPackagesForUid(uid);
+                        return pkgs != null && pkgs.length > 0
+                                ? pkgs[0] : "";
+                    } catch (Throwable e) {
+                        return "";
+                    }
+                }
+            };
+            Builder builder = new Builder()
+                    .setSession(Prefs.t(this, "appName"))
+                    .setMtu(Prefs.tunMtu(this));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                builder.setMetered(false);
+            }
+            builder.addAddress("172.19.0.1", 30);
+            builder.addRoute("0.0.0.0", 0);
+            if (Prefs.tunIpv6(this)) {
+                builder.addAddress("fdfe:dcba:9876::1", 126);
+                builder.addRoute("::", 0);
+            }
+            // Concord 上游 vpn_options 测试口径：地址
+            // 172.19.0.1/30 的 DNS 劫持址是下一址
+            // 172.19.0.2；旧版给 198.18.0.2 与接口
+            // 网段错位，DNS 劫持对不上。
+            builder.addDnsServer("172.19.0.2");
+            int scope = Prefs.proxyScopeMode(this);
+            if (scope == 1) {
+                for (String pkg : Prefs.bypassApps(this)) {
+                    try { builder.addAllowedApplication(pkg); }
+                    catch (PackageManager.NameNotFoundException
+                            ignored) { }
+                }
+            } else if (scope == 2) {
+                for (String pkg : Prefs.bypassApps(this)) {
+                    if (pkg.equals(getPackageName())) continue;
+                    try {
+                        builder.addDisallowedApplication(pkg);
+                    } catch (PackageManager
+                            .NameNotFoundException ignored) { }
+                }
+            }
+            ParcelFileDescriptor pfd = builder.establish();
+            if (pfd == null) {
+                throw new Exception(
+                        "android: vpn not prepared or revoked");
+            }
+            int fd = pfd.detachFd();
+            CoreLog.log(this, "concord", "tun-establish", "ok",
+                    -1, "fd=" + fd + " addr=172.19.0.1/30"
+                            + " route=0.0.0.0/0 dns=172.19.0.2"
+                            + " mtu=" + Prefs.tunMtu(this)
+                            + " scope=" + scope
+                            + " ipv6=" + Prefs.tunIpv6(this));
+            Box.step("concord-yaml-build");
+            MihomoYaml.Result built = MihomoYaml.build(
+                    this, content, meta.id, 0, "");
+            if (built.skippedNodes > 0) {
+                Box.appendLog("concord skipped unsupported nodes: "
+                        + built.skippedNodes);
+            }
+            String err = ConcordEngine.start(this, built.yaml,
+                    built.entryGroup, fd, Prefs.tunMtu(this),
+                    Prefs.tunIpv6(this), meta.id,
+                    built.selections);
+            if (err != null) {
+                Box.lastError = "Concord 启动失败，已回退 sing-box";
+                Box.lastErrorDetail = err;
+                Box.appendLog("concord start error: " + err);
+                return false;
+            }
+            concordActive = true;
+            Box.step("concord-started");
+            if (abortIfDesiredOff()) return true;
+            Box.setState(Box.STARTED, null);
+            updateNotification(true);
+            return true;
+        } catch (Throwable e) {
+            Log.e("proxy", "concord start failed", e);
+            Box.lastError = "Concord 启动失败，已回退 sing-box";
+            Box.lastErrorDetail = friendlyError(e);
+            Box.appendLog("concord start exception: " + e);
+            try { ConcordEngine.stop(); } catch (Throwable ignored) { }
+            concordActive = false;
+            return false;
+        }
+    }
+
+    private static InetSocketAddress parseAddr(String hostPort) {
+        int at = hostPort.lastIndexOf(':');
+        String host = hostPort.substring(0, at);
+        int port = Integer.parseInt(hostPort.substring(at + 1));
+        if (host.startsWith("[")) {
+            host = host.substring(1, host.length() - 1);
+        }
+        return new InetSocketAddress(host, port);
     }
 
     /** 受控重连：停内核+TUN 后按已保存设置（代理范围/TUN
@@ -301,9 +635,16 @@ public class VpnSvc extends VpnService implements PlatformInterface,
     }
 
     private synchronized void reloadBox() {
+        if (mihomoActive || concordActive) {
+            // mihomo 配置变更走受控重连（TUN fd 已交内核，
+            // 热重载需重建 TUN 才完整生效）。
+            reconnectBox();
+            return;
+        }
         Store.ConfigMeta meta = Store.selected(this);
         if (meta == null) {
             // 配置删光了：停掉内核，不许继续跑已删除的配置
+            Box.desiredOn = 0;
             stopBox();
             return;
         }
@@ -770,6 +1111,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
     }
 
     private void fail(String message) {
+        Box.desiredOn = 0;
         Box.appendLog("start failed: " + message);
         // 启动失败也进崩溃日志并提示未读，界面报错不退桌面。
         App.appendCrash(this, "start-failed", "vpn", String.valueOf(message));
@@ -786,9 +1128,18 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             stopBoxInternal();
             Box.disconnectClient();
             if (Box.state == Box.STOPPING) {
-                Box.setState(Box.STOPPED, null);
-                stopForeground(STOP_FOREGROUND_REMOVE);
-                stopSelf();
+                if (Box.desiredOn == 1) {
+                    // 停止中用户又点开：停完自动重启，
+                    // 最终状态以最后一次操作为准。
+                    Box.appendLog("restart after stop: desired on");
+                    Box.setState(Box.STARTING, null);
+                    updateNotification(true);
+                    startKernelThread();
+                } else {
+                    Box.setState(Box.STOPPED, null);
+                    stopForeground(STOP_FOREGROUND_REMOVE);
+                    stopSelf();
+                }
             }
         }, "box-stop").start();
     }
@@ -799,6 +1150,14 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         ruleSetUpdateGen++;
         degradedConfigId = null;
         stopDefaultNetworkMonitor();
+        if (mihomoActive) {
+            try { MihomoEngine.stop(); } catch (Throwable ignored) { }
+            mihomoActive = false;
+        }
+        if (concordActive) {
+            try { ConcordEngine.stop(); } catch (Throwable ignored) { }
+            concordActive = false;
+        }
         // 先关内核服务，再关 TUN fd（顺序反了内核还在用 fd）
         if (server != null) {
             try { server.closeService(); } catch (Throwable ignored) { }
@@ -1404,6 +1763,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
     // ---- CommandServerHandler ----
 
     @Override public void serviceStop() {
+        Box.desiredOn = 0;
         stopBox();
     }
 

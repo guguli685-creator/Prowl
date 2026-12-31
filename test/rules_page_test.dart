@@ -14,6 +14,23 @@ void main() {
     expect(find.byIcon(Icons.tune_outlined), findsOneWidget);
     expect(find.byIcon(Icons.block_outlined), findsOneWidget);
     expect(find.byIcon(Icons.route_outlined), findsOneWidget);
+    // v0.76 去箭头：整卡点按进详情
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
+  });
+
+  testWidgets('tap category switch toggles only, does not open detail', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: RulesPage())),
+    );
+    await tester.pump();
+    // 第二个开关是内置规则整类开关
+    await tester.tap(find.byType(Switch).at(1));
+    await tester.pumpAndSettle();
+    // 还在规则页（4 开关），没进详情（10 开关）
+    expect(find.byType(Switch), findsNWidgets(4));
+    expect(find.byIcon(Icons.tune_outlined), findsOneWidget);
   });
 
   testWidgets('tap builtin card opens all preset switches, back returns', (

@@ -46,6 +46,15 @@ final class Update {
             "https://github.com/guguli685-creator/Prowl/releases/download/";
     static final String RELEASES_PAGE =
             "https://github.com/guguli685-creator/Prowl/releases";
+    // 更新通道不依赖当前分流模式：已连接时运行副本有
+    // 本应用 github 域名经代理入口规则（Store.finalizeRuntime）；
+    // 未连接/直连模式 GitHub 不通时按序换镜像直链兜底
+    // （2026-12 国内实测可用，校验 sha/包名/签名不变）。
+    static final String[] MIRRORS = {
+            "https://gh-proxy.com/",
+            "https://ghproxy.imciel.com/",
+            "https://tvv.tw/",
+    };
 
     // 状态机：idle/checking/latest/available/downloading/ready/error
     static volatile String state = "idle";
@@ -182,18 +191,65 @@ final class Update {
         }, "update-check").start();
     }
 
-    /** 不跟随重定向请求 releases/latest，从 Location 解析 tag。 */
+    /**
+     * 查最新 tag 多通道：GitHub 直达（已连接时经代理入口规则
+     * 走代理）失败自动换镜像直链，逐个试到拿到 tag。
+     * 每通道手动跟重定向链，任一跳 Location 含 tag 即得。
+     */
     private static String fetchLatestTag() throws Exception {
-        HttpURLConnection conn = open(LATEST_PAGE);
-        try {
-            conn.setInstanceFollowRedirects(false);
-            int code = conn.getResponseCode();
-            if (code < 300 || code >= 400)
-                throw new Exception("HTTP " + code);
-            return parseTag(conn.getHeaderField("Location"));
-        } finally {
-            conn.disconnect();
+        Exception last = null;
+        java.util.List<String> channels = new java.util.ArrayList<>();
+        channels.add(LATEST_PAGE);
+        for (String m : MIRRORS) channels.add(m + LATEST_PAGE);
+        for (String url : channels) {
+            try {
+                String tag = fetchTagFrom(url);
+                if (!tag.isEmpty()) {
+                    Box.appendLog("update check channel ok: "
+                            + channelName(url));
+                    return tag;
+                }
+                last = new Exception("no tag: " + channelName(url));
+            } catch (Exception e) {
+                last = e;
+                Box.appendLog("update check channel fail "
+                        + channelName(url) + ": " + e);
+            }
         }
+        throw last == null ? new Exception("no channel") : last;
+    }
+
+    private static String channelName(String url) {
+        try {
+            return new URL(url).getHost();
+        } catch (Exception e) {
+            return "unknown";
+        }
+    }
+
+    private static String fetchTagFrom(String start) throws Exception {
+        String url = start;
+        for (int hop = 0; hop < 6; hop++) {
+            String tag = parseTag(url);
+            if (!tag.isEmpty()) return tag;
+            HttpURLConnection conn = open(url);
+            try {
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(10000);
+                conn.setInstanceFollowRedirects(false);
+                int code = conn.getResponseCode();
+                String loc = conn.getHeaderField("Location");
+                tag = parseTag(loc);
+                if (!tag.isEmpty()) return tag;
+                if (code < 300 || code >= 400 || loc == null
+                        || loc.isEmpty())
+                    throw new Exception("HTTP " + code);
+                url = new URL(new URL(url), loc).toString();
+            } finally {
+                conn.disconnect();
+            }
+        }
+        return "";
     }
 
     /** .../releases/tag/v0.46 -> v0.46；异常一律返回空不崩。 */
@@ -268,9 +324,19 @@ final class Update {
         return new File(dir, "Prowl-" + safe + ".apk");
     }
 
-    /** 下载新版 APK，进度经 listener 推快照；取消真取消。 */
-    static void download(Context c) {
-        if ("downloading".equals(state) || apkUrl.isEmpty()) return;
+    /**
+     * 下载新版 APK，进度经 listener 推快照；取消真取消。
+     * 返回 started/downloading/noUrl，Dart 据此立刻反馈，
+     * 不许点了没反应（旧版静默 return 是断点之一）。
+     */
+    static String download(Context c) {
+        Box.appendLog("update download click state=" + state
+                + " tag=" + tag);
+        if ("downloading".equals(state)) return "downloading";
+        if (apkUrl.isEmpty()) {
+            Box.appendLog("update download noUrl");
+            return "noUrl";
+        }
         state = "downloading";
         error = "";
         progress = 0;
@@ -278,6 +344,7 @@ final class Update {
         total = 0;
         cancelDownload = false;
         changed();
+        Box.appendLog("update download start " + apkUrl);
         new Thread(() -> {
             HttpURLConnection conn = null;
             File target = apkFile(c);
@@ -285,51 +352,88 @@ final class Update {
                     target.getName() + ".part");
             try {
                 if (target.isFile() && verify(c, target)) {
+                    Box.appendLog("update download cached ready");
                     state = "ready";
                     progress = 100;
                     changed();
                     return;
                 }
-                conn = open(apkUrl);
-                activeConn = conn;
-                int code = conn.getResponseCode();
-                if (code != 200) throw new Exception("HTTP " + code);
-                total = conn.getContentLengthLong();
-                MessageDigest md = MessageDigest.getInstance("SHA-256");
-                long lastPush = 0;
-                try (InputStream in = conn.getInputStream();
-                        FileOutputStream out = new FileOutputStream(part)) {
-                    byte[] buf = new byte[32768];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        if (cancelDownload) {
-                            part.delete();
-                            state = "available";
-                            progress = 0;
-                            downloaded = 0;
-                            changed();
-                            return;
+                // 多通道：GitHub 直链（已连接经代理入口）失败
+                // 自动换镜像直链，逐个试；校验不变。
+                java.util.List<String> channels =
+                        new java.util.ArrayList<>();
+                channels.add(apkUrl);
+                for (String m : MIRRORS) channels.add(m + apkUrl);
+                Exception lastFail = null;
+                boolean got = false;
+                for (String url : channels) {
+                    if (cancelDownload) break;
+                    try {
+                        progress = 0;
+                        downloaded = 0;
+                        total = 0;
+                        changed();
+                        conn = open(url);
+                        activeConn = conn;
+                        int code = conn.getResponseCode();
+                        if (code != 200)
+                            throw new Exception("HTTP " + code);
+                        total = conn.getContentLengthLong();
+                        MessageDigest md =
+                                MessageDigest.getInstance("SHA-256");
+                        long lastPush = 0;
+                        try (InputStream in = conn.getInputStream();
+                                FileOutputStream out =
+                                        new FileOutputStream(part)) {
+                            byte[] buf = new byte[32768];
+                            int n;
+                            while ((n = in.read(buf)) > 0) {
+                                if (cancelDownload) break;
+                                out.write(buf, 0, n);
+                                md.update(buf, 0, n);
+                                downloaded += n;
+                                if (downloaded > 128L * 1024 * 1024)
+                                    throw new Exception("file too large");
+                                if (total > 0) progress =
+                                        (int) (downloaded * 100 / total);
+                                long now = System.currentTimeMillis();
+                                if (now - lastPush > 300) {
+                                    lastPush = now;
+                                    changed();
+                                }
+                            }
                         }
-                        out.write(buf, 0, n);
-                        md.update(buf, 0, n);
-                        downloaded += n;
-                        if (downloaded > 128L * 1024 * 1024)
-                            throw new Exception("file too large");
-                        if (total > 0)
-                            progress = (int) (downloaded * 100 / total);
-                        long now = System.currentTimeMillis();
-                        if (now - lastPush > 300) {
-                            lastPush = now;
-                            changed();
-                        }
+                        if (cancelDownload) break;
+                        if (downloaded == 0)
+                            throw new Exception("empty file");
+                        if (!digest.isEmpty() && !digest.equalsIgnoreCase(
+                                hex(md.digest())))
+                            throw new Exception("sha256 mismatch");
+                        got = true;
+                        Box.appendLog("update download channel ok: "
+                                + channelName(url));
+                        break;
+                    } catch (Exception e) {
+                        lastFail = e;
+                        part.delete();
+                        Box.appendLog("update download channel fail "
+                                + channelName(url) + ": " + e);
+                    } finally {
+                        activeConn = null;
+                        if (conn != null) conn.disconnect();
+                        conn = null;
                     }
                 }
-                if (downloaded == 0) throw new Exception("empty file");
-                if (!digest.isEmpty()
-                        && !digest.equalsIgnoreCase(hex(md.digest()))) {
+                if (cancelDownload) {
                     part.delete();
-                    throw new Exception("sha256 mismatch");
+                    state = "available";
+                    progress = 0;
+                    downloaded = 0;
+                    changed();
+                    return;
                 }
+                if (!got) throw lastFail == null
+                        ? new Exception("no channel") : lastFail;
                 if (target.exists()) target.delete();
                 if (!part.renameTo(target))
                     throw new Exception("rename failed");
@@ -339,6 +443,8 @@ final class Update {
                 }
                 progress = 100;
                 state = "ready";
+                Box.appendLog("update download done verified bytes="
+                        + downloaded);
             } catch (Exception e) {
                 if (cancelDownload) {
                     part.delete();
@@ -356,9 +462,11 @@ final class Update {
                 changed();
             }
         }, "update-download").start();
+        return "started";
     }
 
     static void cancel() {
+        Box.appendLog("update download cancel");
         cancelDownload = true;
         HttpURLConnection conn = activeConn;
         if (conn != null) conn.disconnect();
@@ -405,7 +513,11 @@ final class Update {
     /** 拉起系统安装；无安装权限先跳系统授权页。返回状态串。 */
     static String install(Context c) {
         File apk = apkFile(c);
-        if (!apk.isFile() || !verify(c, apk)) return "notReady";
+        Box.appendLog("update install click exists=" + apk.isFile());
+        if (!apk.isFile() || !verify(c, apk)) {
+            Box.appendLog("update install notReady verify failed");
+            return "notReady";
+        }
         if (Build.VERSION.SDK_INT >= 26
                 && !c.getPackageManager().canRequestPackageInstalls()) {
             Intent it = new Intent(
@@ -413,6 +525,7 @@ final class Update {
                     Uri.parse("package:" + c.getPackageName()));
             it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             c.startActivity(it);
+            Box.appendLog("update install needPermission");
             return "needPermission";
         }
         Uri uri = FileProvider.getUriForFile(c,
@@ -423,6 +536,7 @@ final class Update {
         it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_GRANT_READ_URI_PERMISSION);
         c.startActivity(it);
+        Box.appendLog("update install launched");
         return "installing";
     }
 

@@ -27,8 +27,13 @@ public final class Prefs {
     /** 默认蓝（小火箭式蓝顶栏 #1B6EF3），Jamie 2026-12-27 定。 */
     public static final int DEFAULT_ACCENT = 0xFF1B6EF3;
 
+    @SuppressWarnings("deprecation") // MODE_MULTI_PROCESS:
+    // 内核进程读主进程写的偏好，靠它查文件 mtime 重载；
+    // 官方弃用但 AOSP 仍生效，配合 flush() 同步落盘。
     public static SharedPreferences sp(Context c) {
-        SharedPreferences sp = c.getSharedPreferences("proxy", Context.MODE_PRIVATE);
+        SharedPreferences sp = c.getSharedPreferences("proxy",
+                Context.MODE_PRIVATE
+                        | Context.MODE_MULTI_PROCESS);
         // v0.10 一次性迁移：旧版动态色/自定义色残留把界面染成绿粉，
         // 强制重置蓝白；标记防重复，之后用户在设置里改的尊重。
         if (!sp.getBoolean("appearanceResetV11", false)) {
@@ -88,6 +93,15 @@ public final class Prefs {
     public static int themePref(Context c) { return sp(c).getInt("theme", 0); }
     public static void setThemePref(Context c, int v) {
         sp(c).edit().putInt("theme", v).apply();
+    }
+
+    /** 主题风格：0 经典 / 1 清爽（浅灰底白卡蓝强调），
+     *  与明暗三档独立，一处状态。 */
+    public static int themeStyle(Context c) {
+        return sp(c).getInt("theme_style", 0);
+    }
+    public static void setThemeStyle(Context c, int v) {
+        sp(c).edit().putInt("theme_style", v).apply();
     }
 
     public static boolean isDark(Context c) {
@@ -404,8 +418,8 @@ public final class Prefs {
     public static boolean animations(Context c) {
         return sp(c).getBoolean("animations", true);
     }
-    /** 菜单栏样式：0 悬浮栏 / 1 底部栏。 */
-    public static int navStyle(Context c) { return sp(c).getInt("nav_style", 1); }
+    /** 菜单栏样式：0 悬浮栏 / 1 底部栏 / -1 未选（跟风格默认）。 */
+    public static int navStyle(Context c) { return sp(c).getInt("nav_style", -1); }
     public static boolean navShowText(Context c) {
         return sp(c).getBoolean("nav_show_text", true);
     }
@@ -527,9 +541,9 @@ public final class Prefs {
     public static void setInsecureTls(Context c, boolean v) {
         sp(c).edit().putBoolean("insecure_tls", v).apply();
     }
-    /** 隐藏无延迟/超时节点，默认关。 */
+    /** 隐藏无延迟/超时节点，默认开（设置开关一处状态）。 */
     public static boolean hideTimeout(Context c) {
-        return sp(c).getBoolean("hide_timeout", false);
+        return sp(c).getBoolean("hide_timeout", true);
     }
     public static void setHideTimeout(Context c, boolean v) {
         sp(c).edit().putBoolean("hide_timeout", v).apply();
@@ -572,6 +586,41 @@ public final class Prefs {
                 .commit();
         return now;
     }
+    /** 节点备注：按配置+节点名持久化，订阅更新保留
+     *  （同收藏键路），空备注删键不占位。卡片不显示，
+     *  点进节点子页面才显示（Jamie 2026-12-30）。 */
+    public static java.util.Map<String, String> nodeRemarks(
+            Context c, String configId) {
+        java.util.Map<String, String> out =
+                new java.util.LinkedHashMap<>();
+        if (configId == null || configId.isEmpty()) return out;
+        String raw = sp(c).getString("remarks_" + configId, "");
+        if (raw == null || raw.isEmpty()) return out;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(raw);
+            java.util.Iterator<String> keys = o.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                String v = o.optString(k, "");
+                if (!v.isEmpty()) out.put(k, v);
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+    public static void setNodeRemark(Context c, String configId,
+                                     String tag, String remark) {
+        java.util.Map<String, String> map =
+                nodeRemarks(c, configId);
+        String v = remark == null ? "" : remark.trim();
+        if (v.isEmpty()) map.remove(tag); else map.put(tag, v);
+        org.json.JSONObject o = new org.json.JSONObject();
+        try {
+            for (java.util.Map.Entry<String, String> e
+                    : map.entrySet()) o.put(e.getKey(), e.getValue());
+        } catch (Exception ignored) {}
+        sp(c).edit().putString("remarks_" + configId,
+                o.toString()).commit();
+    }
     /** 分应用绕过包名集合。 */
     public static Set<String> bypassApps(Context c) {
         return new HashSet<>(sp(c).getStringSet("bypass_apps",
@@ -580,10 +629,23 @@ public final class Prefs {
     public static void setBypassApps(Context c, Set<String> pkgs) {
         sp(c).edit().putStringSet("bypass_apps", new HashSet<>(pkgs)).apply();
     }
-    // ---- TUN 设置：默认 gvisor/9000/严格路由开/自动路由开 ----
+    // ---- TUN 设置：默认 mixed/9000/严格路由开/自动路由开 ----
+    // mixed=sing-box 与 FlClash/mihomo 主流默认（TCP 走系统栈
+    // 内核级吞吐、UDP 走 gvisor）；旧版强制 gvisor 全用户态
+    // 逐包处理，大下载吞吐明显吃亏。存过 gvisor 的老用户
+    // 一次性迁移到 mixed（TUN 页仍可手动改回，改后不再迁）。
     public static String tunStack(Context c) {
-        String v = sp(c).getString("tun_stack", "gvisor");
-        return "system".equals(v) || "mixed".equals(v) ? v : "gvisor";
+        android.content.SharedPreferences s = sp(c);
+        if (!s.getBoolean("tun_stack_mixed_migrated", false)) {
+            android.content.SharedPreferences.Editor e = s.edit()
+                    .putBoolean("tun_stack_mixed_migrated", true);
+            if ("gvisor".equals(s.getString("tun_stack", null))) {
+                e.putString("tun_stack", "mixed");
+            }
+            e.apply();
+        }
+        String v = s.getString("tun_stack", "mixed");
+        return "system".equals(v) || "gvisor".equals(v) ? v : "mixed";
     }
     public static int tunMtu(Context c) {
         int v = sp(c).getInt("tun_mtu", 9000);
@@ -595,12 +657,20 @@ public final class Prefs {
     public static boolean tunAutoRoute(Context c) {
         return sp(c).getBoolean("tun_auto_route", true);
     }
+    /** IPv6 开关：默认关，与现状一致（TUN 只有 inet4）。
+     *  开=完整 IPv6（TUN v6 地址+::/0 路由+AAAA FakeIP），
+     *  关=只走 IPv4 且 DNS 不返回 AAAA 防泄漏。 */
+    public static boolean tunIpv6(Context c) {
+        return sp(c).getBoolean("tun_ipv6", false);
+    }
     public static void setTun(Context c, String stack, int mtu,
-                              boolean strict, boolean autoRoute) {
+                              boolean strict, boolean autoRoute,
+                              boolean ipv6) {
         sp(c).edit().putString("tun_stack", stack)
                 .putInt("tun_mtu", mtu)
                 .putBoolean("tun_strict", strict)
-                .putBoolean("tun_auto_route", autoRoute).apply();
+                .putBoolean("tun_auto_route", autoRoute)
+                .putBoolean("tun_ipv6", ipv6).apply();
     }
     // ---- 覆写：托管服务 + 自定义 JSON 深合并 ----
     public static String overrideMode(Context c) {
@@ -717,13 +787,14 @@ public final class Prefs {
         sp(c).edit().putInt("sub_auto_hours", v).apply();
     }
     public static String testUrl(Context c) {
-        // 默认测速地址换 Cloudflare：gstatic 直连/部分节点慢，
-        // direct 都测出 462ms 虚高。用户改过的不覆盖；存的
-        // 正是旧默认值的按默认迁移。
+        // 与 FlClash/mihomo 同口径：默认测速地址 gstatic
+        // generate_204（内核单节点 urlTest 固定此地址，
+        // HEAD 经代理真实延迟）。旧 Cloudflare 默认迁移回
+        // gstatic，用户自定义其它地址不覆盖。
         String v = sp(c).getString("test_url", null);
         if (v == null || v.isEmpty()
-                || "https://www.gstatic.com/generate_204".equals(v)) {
-            return "https://cp.cloudflare.com/generate_204";
+                || "https://cp.cloudflare.com/generate_204".equals(v)) {
+            return "https://www.gstatic.com/generate_204";
         }
         return v;
     }
@@ -871,12 +942,27 @@ public final class Prefs {
      * （清托管与旧地区默认选择，回到自动选择）。不碰配置/订阅/
      * 链接、外观语言主题、代理范围选择。
      */
+    /** 同步落盘：跨进程前调用，内核进程读到的必是最新。 */
+    public static void flush(Context c) {
+        try { sp(c).edit().commit(); } catch (Throwable ignored) { }
+    }
+
+    /** 内核一键重置：回 sing-box 默认、清内核相关设置，
+     *  不删订阅/节点/规则数据。自定义包下期在此清目录。 */
+    public static void resetKernel(Context c) {
+        CustomKernels.clearAll(c);
+        sp(c).edit()
+                .putString("kernelId", "sing-box")
+                .remove("customKernels")
+                .commit();
+    }
+
     public static void resetDefaults(Context c) {
         sp(c).edit()
                 .putInt("mode", 0)
                 .remove("region_groups")
                 .putBoolean("sort_by_delay", true)
-                .putBoolean("hide_timeout", false)
+                .putBoolean("hide_timeout", true)
                 .putBoolean("bypass_cn", true)
                 .remove("test_url")
                 .putString("managed_defaults", "{}")

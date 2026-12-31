@@ -24,7 +24,12 @@ void main() {
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.byIcon(Icons.add), findsOneWidget);
+    expect(find.byKey(const ValueKey('custom-empty')), findsOneWidget);
+    expect(find.byKey(const ValueKey('custom-add')), findsOneWidget);
+    expect(find.byKey(const ValueKey('custom-more')), findsOneWidget);
+    expect(find.byIcon(Icons.file_download_outlined), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('custom-more')));
+    await tester.pumpAndSettle();
     expect(find.byIcon(Icons.file_download_outlined), findsOneWidget);
     expect(find.byIcon(Icons.file_upload_outlined), findsOneWidget);
   });

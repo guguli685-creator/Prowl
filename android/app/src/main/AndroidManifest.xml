@@ -334,6 +334,7 @@
 
         <service
             android:name=".VpnSvc"
+            android:process=":kernel"
             android:exported="true"
             android:permission="android.permission.BIND_VPN_SERVICE"
             android:foregroundServiceType="systemExempted">
@@ -344,6 +345,12 @@
                 android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON"
                 android:value="true" />
         </service>
+
+        <!-- 内核桥：:kernel 进程 Messenger IPC，主进程指挥/订阅 -->
+        <service
+            android:name=".KernelBridgeService"
+            android:process=":kernel"
+            android:exported="false" />
 
         <!-- 快捷设置磁贴：真开关连接 -->
         <service

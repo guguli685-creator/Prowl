@@ -10,6 +10,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.util.Base64;
+import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.net.VpnService;
 import android.os.Build;
@@ -29,6 +30,8 @@ import androidx.core.view.WindowCompat;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -41,10 +44,6 @@ import io.flutter.embedding.engine.FlutterEngine;
 import io.flutter.plugin.common.EventChannel;
 import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
-import io.nekohasekai.libbox.Connection;
-import io.nekohasekai.libbox.Libbox;
-import io.nekohasekai.libbox.ProcessInfo;
-import io.nekohasekai.libbox.StringIterator;
 
 /**
  * Flutter 桥接：界面在 Dart，原生真链路（App/Box/Store/Prefs/VpnSvc）
@@ -59,6 +58,7 @@ public class MainActivity extends FlutterActivity {
     private static final int REQ_ROUTE_FILE = 1004;
     private static final int REQ_ROUTE_EXPORT = 1005;
     private static final int REQ_AWA_FILE = 1006;
+    private static final int REQ_KERNEL_FILE = 1007;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private EventChannel.EventSink sink;
@@ -101,6 +101,7 @@ public class MainActivity extends FlutterActivity {
     private MethodChannel.Result pendingImportResult;
     private MethodChannel.Result pendingRouteResult;
     private MethodChannel.Result pendingAwaResult;
+    private MethodChannel.Result pendingKernelResult;
 
     private final Box.Listener boxListener = () -> pushSnapshot(false);
     // 一键导入深链待确认：订阅地址只存原生内存，不进快照/日志，
@@ -117,6 +118,7 @@ public class MainActivity extends FlutterActivity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         handleDeepLink(getIntent());
+        KernelClient.bind(this);
         SubUpdateReceiver.scheduleAll(this);
         // 延迟旧真值先显，新测回填替换，不开页大片测速中
         if (Box.delays.isEmpty()) {
@@ -142,13 +144,15 @@ public class MainActivity extends FlutterActivity {
                 && Store.selected(this) != null) {
             launchAutoTried = true;
             handler.postDelayed(() -> {
-                if (Box.state == Box.STOPPED) {
+                // 自动连接不抢手动：用户已操作过就让位，
+                // 不许 600ms 后把用户刚关的又打开。
+                if (!Box.manualControl && Box.state == Box.STOPPED) {
                     toggleConnect(new MethodChannel.Result() {
                         @Override public void success(Object r) { }
                         @Override public void error(String c,
                                 String m, Object d) { }
                         @Override public void notImplemented() { }
-                    });
+                    }, false);
                 }
             }, 600);
         }
@@ -260,6 +264,7 @@ public class MainActivity extends FlutterActivity {
 
     @Override protected void onDestroy() {
         Box.removeListener(boxListener);
+        KernelClient.unbind(this);
         super.onDestroy();
     }
 
@@ -289,10 +294,23 @@ public class MainActivity extends FlutterActivity {
         return v instanceof Number ? ((Number) v).intValue() : 0;
     }
 
+    private boolean pushTrailingScheduled = false;
+
     private void pushSnapshot(boolean force) {
         if (sink == null || !foreground) return;
         long now = System.currentTimeMillis();
-        if (!force && now - lastPushAt < 300) return;
+        if (!force && now - lastPushAt < 120) {
+            // trailing 节流：窗口内事件不丢，窗口末补推一发
+            // （旧版直接 return 丢推，要等下一轮 1s 状态才刷新）
+            if (!pushTrailingScheduled) {
+                pushTrailingScheduled = true;
+                handler.postDelayed(() -> {
+                    pushTrailingScheduled = false;
+                    pushSnapshot(false);
+                }, 120 - (now - lastPushAt));
+            }
+            return;
+        }
         lastPushAt = now;
         // 剪贴板只在主线程读（3 秒缓存），构建线程只读缓存值
         clipboardHasLink();
@@ -352,6 +370,7 @@ public class MainActivity extends FlutterActivity {
     private Map<String, Object> snapshot(boolean full) {
         Map<String, Object> m = new HashMap<>();
         m.put("state", Box.state);
+        m.put("desiredOn", Box.desiredOn);
         m.put("lastError", Box.lastError);
         m.put("lastErrorDetail", Box.lastErrorDetail);
         m.put("lastErrorKind", Box.lastErrorKind);
@@ -555,30 +574,55 @@ public class MainActivity extends FlutterActivity {
         m.put("testTotal", Box.testProgressTotal);
         m.put("delayAnomaly", Box.delayAnomaly);
 
+        // 活动读连接账本（内核进程事件直推 snapshot+增量，
+        // 主进程不碰 libbox Connection 对象）
         List<Map<String, Object>> conns = new ArrayList<>();
-        // Box.connections 是写方整体替换的不可变快照引用：先取本地引用
-        // 再遍历，回调线程更新连接表不会让这里 CME（旧版锁 connections
-        // 本身、写方却在 connMap 锁下 clear/addAll，锁的不是同一把）。
-        List<Connection> connSnapshot = Box.connections;
-        for (Connection c : connSnapshot) {
-            Map<String, Object> cm = new HashMap<>();
-            String dest = c.getDomain();
-            if (dest == null || dest.isEmpty()) dest = c.getDestination();
-            cm.put("destination", dest == null ? "" : dest);
-            cm.put("outbound", c.getOutbound() == null ? "" : c.getOutbound());
-            cm.put("rule", c.getRule() == null ? "" : c.getRule());
-            cm.put("network", c.getNetwork() == null ? "" : c.getNetwork());
-            java.util.concurrent.atomic.AtomicLongArray traffic =
-                    Box.connTraffic.get(c.getID());
-            cm.put("uplinkTotal", traffic != null ? traffic.get(0)
-                    : c.getUplinkTotal());
-            cm.put("downlinkTotal", traffic != null ? traffic.get(1)
-                    : c.getDownlinkTotal());
-            String[] app = appInfo(c);
+        int iconTotal = 0, iconPkg = 0, iconUid = 0,
+                iconHit = 0, iconOwner = 0;
+        for (Map<String, Object> rec
+                : ConnectionLedger.records()) {
+            Map<String, Object> cm = new HashMap<>(rec);
+            String pkg = String.valueOf(
+                    cm.getOrDefault("appPackage", ""));
+            Object uidObj = cm.get("uid");
+            long uid = uidObj instanceof Number
+                    ? ((Number) uidObj).longValue() : 0;
+            iconTotal++;
+            if (!pkg.isEmpty() && !"null".equals(pkg)) iconPkg++;
+            if (uid > 0) iconUid++;
+            // 内核进程识别在真机常给空包名/uid（find_process
+            // 回调时连接已关或源址对不上）。主进程按四元组
+            // 用 getConnectionOwnerUid 再反查一次兜底，
+            // 只查未关闭连接，结果按四元组缓存。
+            if ((pkg.isEmpty() || "null".equals(pkg)) && uid <= 0) {
+                long owner = resolveOwnerUid(cm);
+                if (owner > 0) {
+                    uid = owner;
+                    iconOwner++;
+                    cm.put("uid", uid);
+                }
+            }
+            // 内核给的常是进程名（com.x.y:persistent / .sandbox），
+            // 直接查包失败图标全占位。归一化：去冒号后缀、逐段
+            // 缩短试查；仍不行用 uid 反查包名兜底。
+            String[] app = resolveApp(pkg, uid);
+            if (!app[2].isEmpty()) iconHit++;
             cm.put("appPackage", app[0]);
             cm.put("appName", app[1]);
             cm.put("appIcon", app[2]);
             conns.add(cm);
+        }
+        // 图标探针：首轮 + 每 60 秒一行核心日志，
+        // total/pkg/uid/owner/icon 五数定位断在哪层。
+        long nowMs = System.currentTimeMillis();
+        if (iconTotal > 0 && nowMs - lastIconProbeAt > 60_000) {
+            lastIconProbeAt = nowMs;
+            CoreLog.log(this, "-", "app-icon",
+                    iconHit > 0 ? "ok" : "fail", -1,
+                    "total=" + iconTotal + " pkg=" + iconPkg
+                            + " uid=" + iconUid
+                            + " owner=" + iconOwner
+                            + " icon=" + iconHit);
         }
         m.put("connections", conns);
 
@@ -615,11 +659,14 @@ public class MainActivity extends FlutterActivity {
         m.put("updSnoozed", Update.snoozedToday(this));
         m.put("updCanInstall", Update.canInstall(this));
         m.put("theme", Prefs.themePref(this));
+        m.put("themeStyle", Prefs.themeStyle(this));
         m.put("language", Prefs.languagePref(this));
         m.put("insecureTls", Prefs.insecureTls(this));
         m.put("hideTimeout", Prefs.hideTimeout(this));
         m.put("sortByDelay", Prefs.sortByDelay(this));
         m.put("favoriteNodes", Prefs.favoriteNodes(this,
+                meta == null ? "" : meta.id));
+        m.put("nodeRemarks", Prefs.nodeRemarks(this,
                 meta == null ? "" : meta.id));
         m.put("menuCollapsed", Prefs.menuCollapsed(this));
         m.put("expandedGroup", expandedGroup);
@@ -633,6 +680,7 @@ public class MainActivity extends FlutterActivity {
         m.put("tunMtu", Prefs.tunMtu(this));
         m.put("tunStrict", Prefs.tunStrict(this));
         m.put("tunAutoRoute", Prefs.tunAutoRoute(this));
+        m.put("tunIpv6", Prefs.tunIpv6(this));
         m.put("dynamicColor", Prefs.dynamicColor(this));
         m.put("customColor", Prefs.customColor(this));
         m.put("accent", Prefs.accent(this));
@@ -655,6 +703,10 @@ public class MainActivity extends FlutterActivity {
         m.put("navShowConfigs", Prefs.navShow(this, "nav_show_configs"));
         m.put("navShowRules", Prefs.navShow(this, "nav_show_rules"));
         m.put("coreVersion", App.coreVersion(this));
+        m.put("kernelId", Kernels.currentId(this));
+        m.put("kernels", Kernels.snapshotList(this));
+        m.put("kernelCapabilities",
+                Kernels.currentCapabilities(this));
         m.put("versionName", App.versionName(this));
         m.put("permissions", permissions());
         // 新手开箱状态：保活/自启/剪贴板检测（只给布尔，
@@ -679,35 +731,18 @@ public class MainActivity extends FlutterActivity {
             }
         }
         m.put("_full", full);
-        return m;
+        // codec 边界总闸：快照任意嵌套 JSONObject/JSONArray
+        // 全转 Map/List（Concord timing 崩溃循环根因），
+        // getSnapshot 与事件推送共用此出口。
+        @SuppressWarnings("unchecked")
+        Map<String, Object> safe = (Map<String, Object>)
+                ConnectionLedger.codecSafe(m);
+        return safe;
     }
 
     /** package -> [package, 应用名, 图标 PNG base64]，缓存避免每秒快照重解。 */
     private static final Map<String, String[]> appCache =
             new java.util.concurrent.ConcurrentHashMap<>();
-
-    private String[] appInfo(Connection c) {
-        String pkg = "";
-        try {
-            ProcessInfo pi = c.getProcessInfo();
-            if (pi != null) {
-                StringIterator it = pi.packageNames();
-                if (it != null && it.hasNext()) pkg = it.next();
-                if ((pkg == null || pkg.isEmpty()) && pi.getUserID() > 0) {
-                    String[] pkgs = getPackageManager()
-                            .getPackagesForUid(pi.getUserID());
-                    if (pkgs != null && pkgs.length > 0) pkg = pkgs[0];
-                }
-                if ((pkg == null || pkg.isEmpty())
-                        && pi.getUserName() != null
-                        && pi.getUserName().contains(".")) {
-                    pkg = pi.getUserName();
-                }
-            }
-        } catch (Throwable ignored) { }
-        if (pkg == null || pkg.isEmpty()) return new String[]{"", "", ""};
-        return appInfoByPackage(pkg);
-    }
 
     private String[] appInfoByPackage(String pkg) {
         synchronized (appCache) {
@@ -731,11 +766,106 @@ public class MainActivity extends FlutterActivity {
             icon = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
         } catch (Throwable ignored) { }
         String[] out = new String[]{pkg, name, icon};
-        synchronized (appCache) {
-            if (appCache.size() >= 64) appCache.clear();
-            appCache.put(pkg, out);
+        // 失败不缓存：权限/包可见性恢复后下轮自愈，
+        // 旧版空图标缓存到进程死。
+        if (!icon.isEmpty()) {
+            synchronized (appCache) {
+                if (appCache.size() >= 128) appCache.clear();
+                appCache.put(pkg, out);
+            }
         }
         return out;
+    }
+
+    private static long lastIconProbeAt = 0;
+    private static final Map<String, Long> ownerCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static InetSocketAddress parseAddrPort(String v) {
+        if (v == null) return null;
+        String t = v.trim();
+        int colon = t.lastIndexOf(':');
+        if (colon <= 0) return null;
+        String host = t.substring(0, colon)
+                .replace("[", "").replace("]", "");
+        try {
+            int port = Integer.parseInt(t.substring(colon + 1));
+            return new InetSocketAddress(
+                    InetAddress.getByName(host), port);
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    /** 四元组反查连接所属 uid（内核没给包名/uid 时兜底）。 */
+    private long resolveOwnerUid(Map<String, Object> cm) {
+        Object closed = cm.get("closedAt");
+        if (closed instanceof Number
+                && ((Number) closed).longValue() > 0) return 0;
+        String src = String.valueOf(cm.getOrDefault("source", ""));
+        String dst = String.valueOf(cm.getOrDefault("destAddr", ""));
+        String net = String.valueOf(cm.getOrDefault("network", ""));
+        if (src.isEmpty() || dst.isEmpty()) return 0;
+        String key = net + "|" + src + "|" + dst;
+        Long hit = ownerCache.get(key);
+        if (hit != null) return hit;
+        long uid = 0;
+        try {
+            ConnectivityManager cmgr = (ConnectivityManager)
+                    getSystemService(CONNECTIVITY_SERVICE);
+            InetSocketAddress s = parseAddrPort(src);
+            InetSocketAddress d = parseAddrPort(dst);
+            if (cmgr != null && s != null && d != null
+                    && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                int proto = "udp".equalsIgnoreCase(net) ? 17 : 6;
+                int u = cmgr.getConnectionOwnerUid(proto, s, d);
+                if (u != android.os.Process.INVALID_UID && u > 0) {
+                    uid = u;
+                }
+            }
+        } catch (Throwable ignored) { }
+        if (uid > 0) {
+            if (ownerCache.size() >= 256) ownerCache.clear();
+            ownerCache.put(key, uid);
+        }
+        return uid;
+    }
+
+    /** 进程名/包名/uid 三路归一化到真包名+图标。 */
+    private String[] resolveApp(String raw, long uid) {
+        String pkg = raw == null ? "" : raw.trim();
+        int colon = pkg.indexOf(':');
+        if (colon > 0) pkg = pkg.substring(0, colon);
+        // 逐段缩短：com.a.b.c -> com.a.b -> com.a
+        String cand = pkg;
+        while (cand.contains(".")) {
+            String[] app = appInfoByPackage(cand);
+            if (!app[2].isEmpty()) return app;
+            cand = cand.substring(0, cand.lastIndexOf('.'));
+        }
+        if (uid > 0) {
+            try {
+                String[] pkgs = getPackageManager()
+                        .getPackagesForUid((int) uid);
+                if (pkgs != null) {
+                    // 共享 uid 多包：优先与进程名前缀一致的，
+                    // 否则第一个有图标的。
+                    String[] first = null;
+                    for (String p : pkgs) {
+                        String[] app = appInfoByPackage(p);
+                        if (app[2].isEmpty()) continue;
+                        if (first == null) first = app;
+                        if (!pkg.isEmpty()
+                                && (pkg.startsWith(p)
+                                || p.startsWith(pkg))) {
+                            return app;
+                        }
+                    }
+                    if (first != null) return first;
+                }
+            } catch (Throwable ignored) { }
+        }
+        return new String[]{pkg, "", ""};
     }
 
     private List<Map<String, Object>> installedApps() {
@@ -866,6 +996,23 @@ public class MainActivity extends FlutterActivity {
                 result.success(true);
                 break;
             }
+            case "getCoreLog":
+                result.success(CoreLog.tail(this));
+                break;
+            case "copyCoreLog": {
+                ClipboardManager cm3 = (ClipboardManager)
+                        getSystemService(CLIPBOARD_SERVICE);
+                if (cm3 != null) {
+                    cm3.setPrimaryClip(ClipData.newPlainText("core",
+                            CoreLog.tail(this)));
+                }
+                result.success(true);
+                break;
+            }
+            case "clearCoreLog":
+                CoreLog.clear(this);
+                result.success(true);
+                break;
             case "clearCrashLog":
                 App.clearCrashLog(this);
                 App.markCrashSeen(this);
@@ -929,10 +1076,28 @@ public class MainActivity extends FlutterActivity {
                             "该组由测速自动选择，无法手动切换", null);
                     break;
                 }
-                if (Box.state == Box.STARTED
-                        && !Box.selectOutbound(targetGroup, tag)) {
-                    result.error("select", t("selectFailed"), null);
-                    break;
+                if (Box.state == Box.STARTED) {
+                    // 乐观更新镜像，内核回推真值对齐
+                    Box.groupSelected.put(targetGroup, tag);
+                    try {
+                        org.json.JSONObject args =
+                                new org.json.JSONObject();
+                        args.put("group", targetGroup);
+                        args.put("tag", tag);
+                        KernelClient.command("select", args,
+                                (ok, r, err) -> {
+                                    if (!ok) {
+                                        Box.appendLog(
+                                                "select failed: "
+                                                        + err);
+                                    }
+                                    pushSnapshot(true);
+                                });
+                    } catch (Throwable e) {
+                        result.error("select",
+                                t("selectFailed"), null);
+                        break;
+                    }
                 }
                 Box.groupSelected.put(targetGroup, tag);
                 if (meta != null) {
@@ -951,24 +1116,34 @@ public class MainActivity extends FlutterActivity {
             }
             case "testDelay": {
                 Store.ConfigMeta meta = Store.selected(this);
-                String content = meta == null ? null
-                        : Store.read(this, meta.id);
-                if (content == null) {
+                if (meta == null) {
                     result.error("noConfig", t("noConfig"), null);
                     break;
                 }
-                // 已连接优先 libbox urlTest 代理延迟；
-                // 未连接走独立 TCP 连接计时，不写死必须启动服务。
-                if (Box.state == Box.STARTED && Box.clientReady()) {
-                    if (Box.urlTestAll(Store.testItems(this, content))) {
-                        Box.delayKind = "proxy";
-                        result.success("proxy");
-                        break;
+                // 已连接经内核 urlTest 代理延迟；未连接 TCP。
+                // 两路都经 IPC 在内核进程跑，主进程不加载 libbox。
+                boolean[] replied = {false};
+                if (Box.state == Box.STARTED
+                        && Box.clientReady()) {
+                    KernelClient.command("urlTest", null,
+                            (ok, r, err) -> handler.post(() -> {
+                                if (replied[0]) return;
+                                if (ok) {
+                                    replied[0] = true;
+                                    Box.delayKind = "proxy";
+                                    result.success("proxy");
+                                } else {
+                                    tcpTestViaKernel(result,
+                                            replied);
+                                }
+                            }));
+                } else {
+                    if (Box.state == Box.STARTED) {
+                        KernelClient.command("connectClient",
+                                null, null);
                     }
+                    tcpTestViaKernel(result, replied);
                 }
-                if (Box.state == Box.STARTED) Box.connectClient(this);
-                if (Box.tcpTest(content)) result.success("tcp");
-                else result.error("noNodes", t("noNodes"), null);
                 break;
             }
             case "resetDefaults": {
@@ -1178,8 +1353,7 @@ public class MainActivity extends FlutterActivity {
             }
             case "downloadUpdate":
                 Update.listener = () -> pushSnapshot(true);
-                Update.download(this);
-                result.success(true);
+                result.success(Update.download(this));
                 break;
             case "cancelUpdate":
                 Update.cancel();
@@ -1285,7 +1459,8 @@ public class MainActivity extends FlutterActivity {
             case "clearLogs":
                 App.clearCrashLog(this);
                 Box.clearLogsLocal();
-                Box.clearLogsRemote();
+                KernelClient.command("clearRemoteLogs",
+                        null, null);
                 result.success(true);
                 break;
             case "copyLogs": {
@@ -1305,6 +1480,11 @@ public class MainActivity extends FlutterActivity {
                 break;
             case "setTheme":
                 Prefs.setThemePref(this, intArg(call, "value"));
+                pushSnapshot(true);
+                result.success(true);
+                break;
+            case "setThemeStyle":
+                Prefs.setThemeStyle(this, intArg(call, "value"));
                 pushSnapshot(true);
                 result.success(true);
                 break;
@@ -1536,10 +1716,25 @@ public class MainActivity extends FlutterActivity {
                 result.success(now);
                 break;
             }
+            case "setNodeRemark": {
+                Store.ConfigMeta rmMeta = Store.selected(this);
+                String rmTag = call.argument("tag");
+                if (rmMeta == null || rmTag == null
+                        || rmTag.isEmpty()) {
+                    result.error("remark", "no config", null);
+                    break;
+                }
+                Prefs.setNodeRemark(this, rmMeta.id, rmTag,
+                        call.argument("remark"));
+                pushSnapshot(true);
+                result.success(true);
+                break;
+            }
             case "getInstalledApps": {
                 new Thread(() -> {
                     List<Map<String, Object>> apps = installedApps();
-                    handler.post(() -> result.success(apps));
+                    handler.post(() -> result.success(
+                            ConnectionLedger.codecSafe(apps)));
                 }, "apps-list").start();
                 break;
             }
@@ -1598,14 +1793,15 @@ public class MainActivity extends FlutterActivity {
                 String stack = call.<String>argument("stack");
                 int mtu = intArg(call, "mtu");
                 if (!"gvisor".equals(stack) && !"system".equals(stack)
-                        && !"mixed".equals(stack)) stack = "gvisor";
+                        && !"mixed".equals(stack)) stack = "mixed";
                 if (mtu < 576 || mtu > 65535) {
                     result.error("tun", "MTU 576-65535", null);
                     break;
                 }
                 Prefs.setTun(this, stack, mtu,
                         Boolean.TRUE.equals(call.<Boolean>argument("strict")),
-                        Boolean.TRUE.equals(call.<Boolean>argument("autoRoute")));
+                        Boolean.TRUE.equals(call.<Boolean>argument("autoRoute")),
+                        Boolean.TRUE.equals(call.<Boolean>argument("ipv6")));
                 String applied = applyReconnectChange();
                 pushSnapshot(true);
                 result.success(applied);
@@ -1644,12 +1840,107 @@ public class MainActivity extends FlutterActivity {
                 }
                 break;
             }
+            case "kernelSelect": {
+                String id = call.<String>argument("id");
+                org.json.JSONObject customItem =
+                        CustomKernels.find(this, id);
+                boolean selectable = Kernels.SING_BOX.equals(id)
+                        || Kernels.MIHOMO.equals(id)
+                        || Kernels.CONCORD.equals(id)
+                        || customItem != null;
+                if (selectable) {
+                    String prevBase = Kernels.baseEngineId(this);
+                    boolean wasOnSel = Box.state == Box.STARTED
+                            || Box.state == Box.STARTING;
+                    CoreLog.log(this, id, "select", "info", -1,
+                            "from=" + prevBase + " wasOn=" + wasOnSel
+                                    + " state=" + Box.state);
+                    Prefs.sp(this).edit()
+                            .putString("kernelId", id).commit();
+                    String nextBase = Kernels.baseEngineId(this);
+                    if (!prevBase.equals(nextBase)) {
+                        // 双 Go runtime 同进程必崩（check-config
+                        // 阶段 go.log 实证）：换引擎必须重启
+                        // :kernel 进程，已连接自动重连。
+                        boolean wasOn = Box.state == Box.STARTED
+                                || Box.state == Box.STARTING;
+                        KernelClient.restartKernelProcess(this, wasOn);
+                    } else {
+                        applyReconnectChange();
+                    }
+                    pushSnapshot(true);
+                    result.success(true);
+                } else {
+                    result.error("kernel",
+                            t("kernelComing"), null);
+                }
+                break;
+            }
+            case "kernelImport": {
+                pendingKernelResult = result;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                try {
+                    startActivityForResult(intent, REQ_KERNEL_FILE);
+                } catch (Exception e) {
+                    pendingKernelResult = null;
+                    result.error("pick",
+                            String.valueOf(e.getMessage()), null);
+                }
+                break;
+            }
+            case "kernelDelete": {
+                List<String> ids = call.argument("ids");
+                // 删当前启用先切回 sing-box 再删
+                if (ids != null && ids.contains(
+                        Kernels.currentId(this))) {
+                    Prefs.sp(this).edit()
+                            .putString("kernelId", Kernels.SING_BOX)
+                            .commit();
+                    applyReconnectChange();
+                }
+                int removed = CustomKernels.delete(this, ids);
+                pushSnapshot(true);
+                if (removed > 0) result.success("已删除 " + removed);
+                else result.error("kernel",
+                        "内置内核不可删除", null);
+                break;
+            }
+            case "kernelReset":
+                Prefs.resetKernel(this);
+                pushSnapshot(true);
+                result.success(true);
+                break;
             default:
                 result.notImplemented();
         }
     }
 
+    private void syncDesiredToKernel(boolean manual) {
+        try {
+            org.json.JSONObject args =
+                    new org.json.JSONObject();
+            args.put("desired", Box.desiredOn);
+            args.put("manual", manual);
+            KernelClient.command("setDesired", args, null);
+        } catch (Throwable ignored) { }
+    }
+
+    private void tcpTestViaKernel(
+            MethodChannel.Result result, boolean[] replied) {
+        KernelClient.command("tcpTest", null,
+                (ok, r, err) -> handler.post(() -> {
+                    if (replied[0]) return;
+                    replied[0] = true;
+                    if (ok) result.success("tcp");
+                    else result.error("noNodes",
+                            t("noNodes"), null);
+                }));
+    }
+
     private void applyRuntimeChange() {
+        Prefs.flush(this);
         if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
             Intent intent = new Intent(this, VpnSvc.class)
                     .setAction(VpnSvc.ACTION_RELOAD);
@@ -1660,6 +1951,7 @@ public class MainActivity extends FlutterActivity {
     /** 需重建 TUN 才生效的设置（代理范围/TUN 参数）统一走
      *  受控重连：已连接立即重连生效，未连接只保存。 */
     private String applyReconnectChange() {
+        Prefs.flush(this);
         if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
             Intent intent = new Intent(this, VpnSvc.class)
                     .setAction(VpnSvc.ACTION_RECONNECT);
@@ -1670,19 +1962,50 @@ public class MainActivity extends FlutterActivity {
     }
 
     private void toggleConnect(MethodChannel.Result result) {
-        Box.step("toggle-connect state=" + Box.state);
-        if (Box.state == Box.STOPPING) {
-            result.success("stopping");
-            return;
-        }
-        if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
-            Intent intent = new Intent(this, VpnSvc.class)
-                    .setAction(VpnSvc.ACTION_STOP);
-            startService(intent);
+        toggleConnect(result, true);
+    }
+
+    private void toggleConnect(MethodChannel.Result result,
+                               boolean manual) {
+        Box.step("toggle-connect state=" + Box.state
+                + " desired=" + Box.desiredOn
+                + " manual=" + manual);
+        if (manual) Box.manualControl = true;
+        // 期望状态翻转：STOPPING 中点按不被吞，记期望开，
+        // 停完自动再起；STARTING 中点按记期望关，启动链
+        // 检查点中止。最终以最后一次操作为准。
+        boolean wantOn = Box.desiredOn >= 0
+                ? Box.desiredOn == 0
+                : !(Box.state == Box.STARTED
+                        || Box.state == Box.STARTING);
+        if (!manual) wantOn = true;
+        Box.desiredOn = wantOn ? 1 : 0;
+        Box.desiredLocalAt = System.currentTimeMillis();
+        CoreLog.log(this, Kernels.baseEngineId(this),
+                "toggle", wantOn ? "on" : "off", -1,
+                "state=" + Box.state);
+        syncDesiredToKernel(manual);
+        if (!wantOn) {
+            if (Box.state == Box.STARTED
+                    || Box.state == Box.STARTING) {
+                Intent intent = new Intent(this, VpnSvc.class)
+                        .setAction(VpnSvc.ACTION_STOP);
+                startService(intent);
+            }
             result.success("stopped");
             return;
         }
+        if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
+            result.success("started");
+            return;
+        }
+        if (Box.state == Box.STOPPING) {
+            // 已记期望开，VpnSvc 停完自动重启，不吞点按
+            result.success("starting");
+            return;
+        }
         if (Store.selected(this) == null) {
+            Box.desiredOn = 0;
             result.success("noConfig");
             return;
         }
@@ -1698,6 +2021,7 @@ public class MainActivity extends FlutterActivity {
             }
         } catch (Throwable e) {
             pendingVpnResult = null;
+            Box.desiredOn = 0;
             Box.appendLog("toggle connect failed: " + e);
             Box.setState(Box.STOPPED, String.valueOf(e));
             result.error("start", String.valueOf(e), null);
@@ -1917,11 +2241,8 @@ public class MainActivity extends FlutterActivity {
         new Thread(() -> {
             String error = null;
             try {
-                if (!App.ensureLibbox(this)) {
-                    error = "libbox: " + App.libboxError();
-                } else {
-                    Libbox.checkConfig(Store.ensureTunInbound(content));
-                }
+                error = KernelClient.checkConfigSync(this,
+                        Store.ensureTunInbound(content));
             } catch (Throwable e) {
                 error = e.getMessage() == null
                         ? String.valueOf(e) : e.getMessage();
@@ -1995,11 +2316,8 @@ public class MainActivity extends FlutterActivity {
             List<String> warnings = new ArrayList<>();
             try {
                 content = SubParser.convert(this, raw, warnings);
-                if (!App.ensureLibbox(this)) {
-                    error = "libbox: " + App.libboxError();
-                } else {
-                    Libbox.checkConfig(Store.ensureTunInbound(content));
-                }
+                error = KernelClient.checkConfigSync(this,
+                        Store.ensureTunInbound(content));
             } catch (Throwable e) {
                 error = e.getMessage() == null
                         ? String.valueOf(e) : e.getMessage();
@@ -2065,12 +2383,9 @@ public class MainActivity extends FlutterActivity {
                 // JSON 直用；Base64 节点串/Clash YAML 同样可导入
                 converted = SubParser.convert(this, content,
                         warnings);
-                if (!App.ensureLibbox(this)) {
-                    error = "libbox: " + App.libboxError();
-                } else {
-                    // 无 TUN 自动补入站再校验，不拒绝配置
-                    Libbox.checkConfig(Store.ensureTunInbound(converted));
-                }
+                // 无 TUN 自动补入站再校验，不拒绝配置
+                error = KernelClient.checkConfigSync(this,
+                        Store.ensureTunInbound(converted));
             } catch (Throwable e) {
                 error = String.valueOf(e.getMessage());
             }
@@ -2106,7 +2421,10 @@ public class MainActivity extends FlutterActivity {
             MethodChannel.Result r = pendingVpnResult;
             pendingVpnResult = null;
             Box.step("vpn-grant-result " + resultCode);
-            if (resultCode == RESULT_OK) {
+            if (resultCode == RESULT_OK && Box.desiredOn == 0) {
+                // 授权弹窗期间用户已改主意关：不启动
+                if (r != null) r.success("stopped");
+            } else if (resultCode == RESULT_OK) {
                 try {
                     startVpn();
                     if (r != null) r.success("started");
@@ -2238,6 +2556,31 @@ public class MainActivity extends FlutterActivity {
                             e.getMessage(), null));
                 }
             }, "custom-route-file").start();
+        } else if (requestCode == REQ_KERNEL_FILE) {
+            MethodChannel.Result r = pendingKernelResult;
+            pendingKernelResult = null;
+            if (r == null) return;
+            if (resultCode != RESULT_OK || data == null
+                    || data.getData() == null) {
+                r.success("cancelled");
+                return;
+            }
+            Uri uri = data.getData();
+            new Thread(() -> {
+                try (InputStream in = getContentResolver()
+                        .openInputStream(uri)) {
+                    org.json.JSONObject item =
+                            CustomKernels.importPack(this, in);
+                    handler.post(() -> {
+                        pushSnapshot(true);
+                        r.success("已导入 "
+                                + item.optString("name"));
+                    });
+                } catch (Exception e) {
+                    handler.post(() -> r.error("kernel_import",
+                            String.valueOf(e.getMessage()), null));
+                }
+            }, "import-kernel-file").start();
         } else if (requestCode == REQ_AWA_FILE) {
             MethodChannel.Result r = pendingAwaResult;
             pendingAwaResult = null;

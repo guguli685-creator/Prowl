@@ -4,17 +4,17 @@
 
 # Prowl
 
-**干净的 sing-box 代理客户端 · 信号与守护猫**
+**干净的代理客户端 · 信号与守护猫**
 
 无广告、无统计、无账号、不内嵌节点。难的东西不留给用户：
 默认规则开箱即用，新手粘贴订阅链接、打开开关就能用；想调的人有看得懂的规则页。
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v0.58-E91E63)
+![Version](https://img.shields.io/badge/version-v0.77-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
-![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.12-16283C)
+![Kernel](https://img.shields.io/badge/kernel-sing--box%20%2B%20mihomo%20%2B%20Concord-16283C)
 
 </div>
 
@@ -22,7 +22,7 @@
 
 <table width="100%">
 <tr><th align="left">平台</th><th align="left">直链</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.58/Prowl-v0.58.apk">Prowl-v0.58.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.77/Prowl-v0.77.apk">Prowl-v0.77.apk</a></td></tr>
 </table>
 
 覆盖安装保留数据 · 包名 `com.jamie.proxy` · minSdk 29 · 作者 Su Wanqing
@@ -70,7 +70,8 @@ Telegram 备份频道：[t.me/ProwlSuWanqing](https://t.me/ProwlSuWanqing)，Git
 | **分应用范围** | 选哪些应用绕过代理，保存后自动重新连接立即生效，不用手动重启 |
 | **TUN 设置** | 协议栈（gVisor / system / mixed）、MTU、严格路由、自动路由，默认最优，特殊网络才需要动 |
 | **自动连接** | 一个开关：开机或打开应用时自动连上；保活引导（电池白名单 / 自启动） |
-| **设置套件** | 语言（跟随系统 / 简体中文 / English / 日本語 / 한국어）、主题（跟随系统 / 浅色 / 深色）、动态颜色、全局自定义色盘、权限页（全部声明权限的真实状态）、图标颜色跟随（背景恒白） |
+| **设置套件** | 语言（跟随系统 / 简体中文 / English / 日本語 / 한국어）、主题（跟随系统 / 浅色 / 深色，经典 / 清爽两种风格）、动态颜色、全局自定义色盘、权限页（全部声明权限的真实状态）、图标颜色跟随（背景恒白） |
+| **多内核** | sing-box / mihomo / Concord 三核全内置，设置→内核胶囊单选切换，失败自动回退 sing-box 并记核心日志；支持导入自定义 `.pkpack` 内核包、多选删除、一键重置 |
 | **系统集成** | 快捷设置磁贴、桌面小部件、通知只显示一行上下行速度 |
 
 信号猫图标：白底线条猫，胡须向外变成绿色信号弧，背景恒白、只变猫线条颜色。
@@ -85,9 +86,12 @@ Flutter UI（表现层，lib/main.dart）
     │ MethodChannel / EventChannel
 原生 Java 业务层（App / Box / Store / Prefs / VpnSvc / SubParser / RuleSets / NodeDns / CrashLog）
     │ libbox CommandClient（状态 / 日志 / 分组 / 连接流）
-官方 sing-box libbox 内核（协议 / 路由 / DNS）
+内核进程（:kernel，一次只跑选中内核）
+    ├─ 官方 sing-box libbox（v1.14.12，默认）
+    ├─ mihomo c-shared 自建桥（v1.19.36，Clash YAML 直喂）
+    └─ Concord（0.1.1，Rust，Clash YAML 直喂）
     │
-Android VpnService TUN（gVisor）
+Android VpnService TUN
 ```
 
 UI 不直触内核；配置存 `filesDir/configs/*.json`，偏好存 SharedPreferences。
@@ -128,6 +132,15 @@ with_naive_outbound / with_clash_api 等），目标 `./experimental/libbox`。
   https://github.com/SagerNet/sing-box ，GPL-3.0-or-later。
   本项目的代理内核就是官方 sing-box 的 libbox（v1.14.12 自行编译），
   图形壳为自写；因内核为 GPL，本项目整包同为 GPL-3.0。
+- **mihomo 内核** — [@MetaCubeX](https://github.com/MetaCubeX)，
+  https://github.com/MetaCubeX/mihomo ，GPL-3.0。
+  内置第二内核（v1.19.36 自建 c-shared 桥，
+  `tools/build-mihomo.sh`），设置→内核胶囊切换；
+  geodata 取自 MetaCubeX/meta-rules-dat。
+- **Concord 内核** — [@concord-net](https://github.com/concord-net)，
+  https://github.com/concord-net/concord ，GPL-3.0-or-later。
+  内置第三内核（0.1.1 自建，`tools/build-concord.sh`），
+  设置→内核胶囊切换；也可导入自定义 `.pkpack` 内核包。
 - **规则集数据** — [@SagerNet](https://github.com/SagerNet) 的
   [sing-geosite](https://github.com/SagerNet/sing-geosite) 与
   [sing-geoip](https://github.com/SagerNet/sing-geoip) rule-set 分支。

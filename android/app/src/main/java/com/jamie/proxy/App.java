@@ -16,6 +16,8 @@ import io.nekohasekai.libbox.SetupOptions;
 
 /** 应用入口：libbox 初始化（只做一次）+ 崩溃日志落盘。 */
 public class App extends Application {
+    /** 进程判定：:kernel 进程只跑内核，主进程只跑 UI+壳。 */
+    static volatile boolean kernelProcess = false;
     private static volatile boolean libboxReady = false;
     private static String pendingExitDetail = null;
     private static String pendingExitProcess = "";
@@ -46,8 +48,21 @@ public class App extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        String proc = "";
+        try {
+            proc = android.app.Application
+                    .getProcessName();
+        } catch (Throwable ignored) { }
+        kernelProcess = proc != null
+                && proc.endsWith(":kernel");
         Box.initLog(this);
+        CoreLog.init(this);
         installCrashLog();
+        if (kernelProcess) {
+            // 内核进程不做崩溃导入/退出记录（主进程一处做，
+            // 双进程同写 crash.log 必打架）
+            return;
+        }
         recordLastExit();
         boolean imported = importNativeCrashReports();
         if (!imported && pendingExitDetail != null) {
@@ -159,6 +174,12 @@ public class App extends Application {
     /** libbox Setup：base/working/temp 三目录，日志上限 3000 行。 */
     public static synchronized boolean ensureLibbox(Context c) {
         if (libboxReady) return true;
+        if (!kernelProcess) {
+            // 主进程绝不加载 Go 运行时（三核隔离地基）；
+            // 校验类需求走 KernelClient IPC 到内核进程。
+            libboxError = "libbox only in kernel process";
+            return false;
+        }
         try {
             File base = c.getFilesDir();
             File working = new File(base, "working");

@@ -934,7 +934,7 @@ final class RuleSets {
      * 不阻塞）。连接中不走这里（VpnSvc 经 TUN 下载）。
      */
     static void prefetchSelected(Context c) {
-        if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
+        if (KernelStateFile.isOn(c)) {
             return;
         }
         new Thread(() -> {

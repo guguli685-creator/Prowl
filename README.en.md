@@ -4,7 +4,7 @@
 
 # Prowl
 
-**A clean sing-box proxy client · the signal guardian cat**
+**A clean proxy client · the signal guardian cat**
 
 No ads, no analytics, no accounts, no bundled nodes. Hard things are
 never left to the user: default rules work out of the box — paste a
@@ -13,10 +13,10 @@ plain-language rules page.
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v0.58-E91E63)
+![Version](https://img.shields.io/badge/version-v0.77-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
-![Kernel](https://img.shields.io/badge/kernel-sing--box%20v1.14.12-16283C)
+![Kernel](https://img.shields.io/badge/kernel-sing--box%20%2B%20mihomo%20%2B%20Concord-16283C)
 
 </div>
 
@@ -24,7 +24,7 @@ plain-language rules page.
 
 <table width="100%">
 <tr><th align="left">Platform</th><th align="left">Direct link</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.58/Prowl-v0.58.apk">Prowl-v0.58.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.77/Prowl-v0.77.apk">Prowl-v0.77.apk</a></td></tr>
 </table>
 
 Upgrade installs keep your data · package `com.jamie.proxy` · minSdk 29 · by Su Wanqing
@@ -73,7 +73,7 @@ nodes, open the Rules tab to tune routing. No sing-box config knowledge needed.
 | **Per-app scope** | Choose which apps bypass the proxy; saving reconnects automatically so it applies immediately |
 | **TUN settings** | Stack (gVisor / system / mixed), MTU, strict route, auto route — optimal by default, there for special networks |
 | **Auto-connect** | One switch: connect on boot or when opening the app; keep-alive guide (battery whitelist / auto-start) |
-| **Settings suite** | Language (system / 简体中文 / English / 日本語 / 한국어), theme (system / light / dark), dynamic color, global custom palette, permissions page with real states, icon color follows theme on an always-white background |
+| **Settings suite** | Language (system / 简体中文 / English / 日本語 / 한국어), theme (system / light / dark, Classic / Fresh styles), dynamic color, global custom palette, permissions page with real states, icon color follows theme on an always-white background |
 | **System** | Quick-settings tile, home-screen widget, notification shows one line of up/down speed |
 
 The signal-cat icon: a line cat on white, whiskers turning into green
@@ -90,9 +90,12 @@ Flutter UI (presentation, lib/main.dart)
     │ MethodChannel / EventChannel
 Native Java layer (App / Box / Store / Prefs / VpnSvc / SubParser / RuleSets / NodeDns / CrashLog)
     │ libbox CommandClient (status / log / groups / connection streams)
-Official sing-box libbox kernel (protocols / routing / DNS)
+Kernel process (:kernel, only the selected kernel runs)
+    ├─ Official sing-box libbox (v1.14.12, default)
+    ├─ mihomo c-shared bridge (v1.19.36, Clash YAML direct-feed)
+    └─ Concord (0.1.1, Rust, Clash YAML direct-feed)
     │
-Android VpnService TUN (gVisor)
+Android VpnService TUN
 ```
 
 The UI never touches the kernel directly; configs live in
@@ -139,6 +142,15 @@ means no upgrade installs.
   https://github.com/SagerNet/sing-box , GPL-3.0-or-later. The proxy
   kernel is the official sing-box libbox (v1.14.12, self-built); the
   shell is original. Because the kernel is GPL, this project is GPL-3.0.
+- **mihomo kernel** — [@MetaCubeX](https://github.com/MetaCubeX),
+  https://github.com/MetaCubeX/mihomo , GPL-3.0. Second built-in
+  kernel (v1.19.36, self-built c-shared bridge,
+  `tools/build-mihomo.sh`); geodata from MetaCubeX/meta-rules-dat.
+- **Concord kernel** — [@concord-net](https://github.com/concord-net),
+  https://github.com/concord-net/concord , GPL-3.0-or-later. Third
+  built-in kernel (0.1.1, self-built, `tools/build-concord.sh`).
+  Switch kernels in Settings → Kernel; custom `.pkpack` kernel
+  packages can also be imported.
 - **Rule-set data** — [@SagerNet](https://github.com/SagerNet)'s
   [sing-geosite](https://github.com/SagerNet/sing-geosite) and
   [sing-geoip](https://github.com/SagerNet/sing-geoip) rule-set branches.

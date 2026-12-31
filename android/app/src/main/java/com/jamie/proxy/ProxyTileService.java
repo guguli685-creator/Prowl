@@ -36,8 +36,7 @@ public class ProxyTileService extends TileService {
     private void refresh() {
         Tile tile = getQsTile();
         if (tile == null) return;
-        boolean on = Box.state == Box.STARTED
-                || Box.state == Box.STARTING;
+        boolean on = KernelStateFile.isOn(this);
         tile.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         tile.setLabel(getString(R.string.app_name));
         if (Build.VERSION.SDK_INT >= 29) {
@@ -57,8 +56,7 @@ public class ProxyTileService extends TileService {
     @Override public void onClick() {
         super.onClick();
         try {
-            if (Box.state == Box.STARTED
-                    || Box.state == Box.STARTING) {
+            if (KernelStateFile.isOn(this)) {
                 startService(new Intent(this, VpnSvc.class)
                         .setAction(VpnSvc.ACTION_STOP));
             } else if (Store.selected(this) == null

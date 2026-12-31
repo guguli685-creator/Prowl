@@ -36,6 +36,7 @@ final class CrashLog {
     private static final class Acc {
         String firstNonEmpty = "";
         String panicLine = "";
+        String firstFrame = "";
         boolean fatal = false;
         int goroutines = 0;
         final Map<String, Integer> states = new LinkedHashMap<>();
@@ -51,12 +52,21 @@ final class CrashLog {
             if (firstNonEmpty.isEmpty() && !trim.isEmpty()) {
                 firstNonEmpty = trim;
             }
-            if (panicLine.isEmpty()
-                    && (trim.startsWith("panic:") || trim.startsWith("panic during panic")
-                    || trim.startsWith("fatal error:")
-                    || trim.startsWith("unexpected signal"))) {
-                panicLine = trim;
-                fatal = trim.startsWith("fatal error:");
+            if (panicLine.isEmpty()) {
+                // go.log 常以 "runtime stack:" 开头，真因在后面
+                // （panic/fatal/signal 行可能带时间或日志前缀）。
+                int at = -1;
+                for (String mark : new String[]{"panic during panic",
+                        "panic:", "fatal error:", "unexpected signal",
+                        "[signal ", "SIGSEGV", "SIGABRT",
+                        "runtime error:"}) {
+                    int i = trim.indexOf(mark);
+                    if (i >= 0 && (at < 0 || i < at)) at = i;
+                }
+                if (at >= 0) {
+                    panicLine = trim.substring(at);
+                    fatal = panicLine.startsWith("fatal error:");
+                }
             }
             Matcher m = GOROUTINE.matcher(line);
             if (m.matches()) {
@@ -78,6 +88,10 @@ final class CrashLog {
             }
             if (current != null) {
                 if (trim.isEmpty()) { finishBlock(); return; }
+                if (firstFrame.isEmpty() && trim.contains("(")
+                        && !trim.startsWith("goroutine ")) {
+                    firstFrame = trim;
+                }
                 if (currentLines < STACK_LINE_CAP) {
                     current.append(line).append('\n');
                 } else if (currentLines == STACK_LINE_CAP) {
@@ -106,8 +120,14 @@ final class CrashLog {
                     s.category = fatal ? "Go fatal" : "Go panic";
                     s.firstLine = cap(panicLine, 300);
                 } else {
-                    s.category = "未知（goroutine dump 无 panic/fatal 首行）";
-                    s.firstLine = "未找到 panic/fatal 首行（原文头部缺失或为系统杀进程）";
+                    s.category = "Go 原生崩溃（无 panic 首行）";
+                    // 不许只剩 "runtime stack:"：给崩溃栈首帧真因定位
+                    String cause = !firstFrame.isEmpty() ? firstFrame
+                            : firstNonEmpty;
+                    s.firstLine = cause.isEmpty()
+                            || cause.equals("runtime stack:")
+                            ? "未找到 panic/fatal 首行，见崩溃栈"
+                            : cap(cause, 300);
                 }
                 StringBuilder b = new StringBuilder();
                 b.append("goroutine 总数 ").append(goroutines).append("：");
@@ -148,6 +168,10 @@ final class CrashLog {
             case "native": return "Java 异常";
             case "flutter": return "Flutter 异常";
             case "start-failed": return "启动失败";
+            case "mihomo-fallback": return "mihomo 启动失败回退";
+            case "mihomo-poll": return "mihomo 状态接口失败";
+            case "concord-fallback": return "Concord 启动失败回退";
+            case "start-watchdog": return "启动超时";
             case "exit": {
                 int reason = -1;
                 Matcher m = Pattern.compile("reason=(\\d+)").matcher(

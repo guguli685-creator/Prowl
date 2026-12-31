@@ -1685,6 +1685,174 @@ final class Store {
             }
             rewriteJsdelivrUrls(root);
             ensureDirectDomainResolver(root);
+            // 连通性检查类域名统一走直连+本地解析（类处理，
+            // 不逐域名适配）：connectivitycheck/generate_204
+            // 检查失败时系统判定网络未验证，Play 商店会一直
+            // 「等待中」不下载。真机证据：connectivitycheck
+            // 多条连接下行 0 B 反复断开、play-fe 最大 110 KB、
+            // 无 MB 级下载连接。主流 Clash fake-ip-filter 同样
+            // 把 connectivitycheck 排除出 FakeIP 走真实解析。
+            // 只限检查类主机，www.gstatic.com 测速不在内。
+            try {
+                JSONArray ccDomains = new JSONArray()
+                        .put("connectivitycheck.gstatic.com")
+                        .put("connectivitycheck.android.com")
+                        .put("captive.apple.com")
+                        .put("www.msftconnecttest.com")
+                        .put("ipv6.msftconnecttest.com")
+                        .put("detectportal.firefox.com");
+                JSONObject rtCc = root.optJSONObject("route");
+                if (rtCc != null) {
+                    ensureDirect(root);
+                    JSONArray rulesCc = rtCc.optJSONArray("rules");
+                    if (rulesCc == null) {
+                        rulesCc = new JSONArray();
+                        rtCc.put("rules", rulesCc);
+                    }
+                    boolean existsCc = false;
+                    for (int i = 0; i < rulesCc.length(); i++) {
+                        JSONObject r = rulesCc.optJSONObject(i);
+                        if (r != null && r.toString().contains(
+                                "connectivitycheck.gstatic.com")) {
+                            existsCc = true;
+                            break;
+                        }
+                    }
+                    if (!existsCc) {
+                        JSONObject cc = new JSONObject();
+                        cc.put("domain", ccDomains);
+                        cc.put("outbound", "direct");
+                        int at = 0;
+                        for (int i = 0; i < rulesCc.length(); i++) {
+                            JSONObject r = rulesCc.optJSONObject(i);
+                            String act = r == null ? ""
+                                    : r.optString("action");
+                            if ("sniff".equals(act)
+                                    || "hijack-dns".equals(act)
+                                    || "resolve".equals(act)) at = i + 1;
+                        }
+                        JSONArray mergedCc = new JSONArray();
+                        for (int i = 0; i < rulesCc.length(); i++) {
+                            if (i == at) mergedCc.put(cc);
+                            mergedCc.put(rulesCc.opt(i));
+                        }
+                        if (at >= rulesCc.length()) mergedCc.put(cc);
+                        rtCc.put("rules", mergedCc);
+                    }
+                }
+                JSONObject dnsCc = root.optJSONObject("dns");
+                if (dnsCc != null) {
+                    String localTag = "";
+                    JSONArray serversCc = dnsCc.optJSONArray("servers");
+                    if (serversCc != null) {
+                        for (int i = 0; i < serversCc.length(); i++) {
+                            JSONObject sv = serversCc.optJSONObject(i);
+                            if (sv != null && "local".equals(
+                                    sv.optString("type"))) {
+                                localTag = sv.optString("tag");
+                                break;
+                            }
+                        }
+                    }
+                    if (!localTag.isEmpty()) {
+                        JSONArray dnsRulesCc = dnsCc.optJSONArray("rules");
+                        if (dnsRulesCc == null) {
+                            dnsRulesCc = new JSONArray();
+                            dnsCc.put("rules", dnsRulesCc);
+                        }
+                        boolean existsDns = false;
+                        for (int i = 0; i < dnsRulesCc.length(); i++) {
+                            JSONObject r = dnsRulesCc.optJSONObject(i);
+                            if (r != null && r.toString().contains(
+                                    "connectivitycheck.gstatic.com")) {
+                                existsDns = true;
+                                break;
+                            }
+                        }
+                        if (!existsDns) {
+                            JSONObject dr = new JSONObject();
+                            dr.put("domain", ccDomains);
+                            // 只限 A：AAAA 交回 IPv6 关态 reject，
+                            // 不拿真实 v6 却无 v6 路由空等
+                            dr.put("query_type",
+                                    new JSONArray().put("A"));
+                            dr.put("server", localTag);
+                            JSONArray mergedDns = new JSONArray();
+                            mergedDns.put(dr);
+                            for (int i = 0; i < dnsRulesCc.length(); i++) {
+                                mergedDns.put(dnsRulesCc.opt(i));
+                            }
+                            dnsCc.put("rules", mergedDns);
+                        }
+                    }
+                }
+            } catch (Exception ignored) { }
+            // 更新通道不依赖分流模式：本应用访问 github 域名
+            // 一律经代理入口（直连模式下检查/下载更新也走代理，
+            // 不被直连模式拖死）；只限本包+github 域名，
+            // 用户其他流量与自定义规则不受影响。无 selector
+            // （纯直连配置）跳过，更新走镜像兜底。
+            try {
+                String entry = "";
+                JSONArray outs0 = root.optJSONArray("outbounds");
+                if (outs0 != null) {
+                    for (int i = 0; i < outs0.length(); i++) {
+                        JSONObject o = outs0.optJSONObject(i);
+                        if (o != null && "selector".equals(
+                                o.optString("type"))) {
+                            entry = o.optString("tag");
+                            break;
+                        }
+                    }
+                }
+                JSONObject rt = root.optJSONObject("route");
+                if (!entry.isEmpty() && rt != null) {
+                    JSONArray rules = rt.optJSONArray("rules");
+                    if (rules == null) {
+                        rules = new JSONArray();
+                        rt.put("rules", rules);
+                    }
+                    boolean exists = false;
+                    for (int i = 0; i < rules.length(); i++) {
+                        JSONObject r = rules.optJSONObject(i);
+                        if (r != null && r.toString().contains(
+                                "com.jamie.proxy")
+                                && r.toString().contains("github.com")) {
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if (!exists) {
+                        JSONObject upd = new JSONObject();
+                        upd.put("package_name",
+                                new JSONArray().put("com.jamie.proxy"));
+                        upd.put("domain_suffix", new JSONArray()
+                                .put("github.com")
+                                .put("githubusercontent.com")
+                                .put("githubassets.com"));
+                        upd.put("outbound", entry);
+                        int at = 0;
+                        while (at < rules.length()) {
+                            JSONObject r = rules.optJSONObject(at);
+                            String act = r == null ? ""
+                                    : r.optString("action");
+                            if ("sniff".equals(act)
+                                    || "hijack-dns".equals(act)
+                                    || "resolve".equals(act)) at++;
+                            else break;
+                        }
+                        JSONArray merged = new JSONArray();
+                        for (int i = 0; i < at; i++) {
+                            merged.put(rules.opt(i));
+                        }
+                        merged.put(upd);
+                        for (int i = at; i < rules.length(); i++) {
+                            merged.put(rules.opt(i));
+                        }
+                        rt.put("rules", merged);
+                    }
+                }
+            } catch (Exception ignored) { }
             // 规则集改壳子托管下载（RuleSets）：运行副本远程
             // rule_set 本地化为 local 文件，不再给 libbox 注入
             // 下载解析器（download-dns/http_client 那条路真机
@@ -2464,12 +2632,149 @@ final class Store {
         tun.put("address", new JSONArray().put("172.19.0.1/30"));
         tun.put("auto_route", true);
         tun.put("strict_route", true);
-        tun.put("stack", "gvisor");
+        tun.put("stack", "mixed");
         // TUN 放最前面，其余入站保留
         JSONArray merged = new JSONArray();
         merged.put(tun);
         for (int i = 0; i < ins.length(); i++) merged.put(ins.opt(i));
         root.put("inbounds", merged);
+    }
+
+    /**
+     * IPv6 开关真写入运行副本（默认关=现状 TUN 只有 inet4）：
+     * 关：TUN 去掉 v6 地址与 v6 路由、FakeIP 去 inet6_range、
+     *     DNS 首条 reject AAAA 且 strategy=ipv4_only，不泄漏
+     *     真实 AAAA（现状 FakeIP 给 AAAA 但 TUN 无 v6 路由，
+     *     应用拿假 v6 只会空等回退，关态一并收干净）。
+     * 开：TUN 加 fdfe:dcba:9876::1/126（VpnSvc 见 v6 地址
+     *     自动加 ::/0 路由）、FakeIP inet6_range 补齐、AAAA
+     *     走 FakeIP、摘掉关态的 AAAA reject 与 ipv4_only。
+     * 节点域名解析两种状态都保持 ipv4_only（防 empty result，
+     * 与 TUN 是否双栈无关）。原配置不动，只改运行副本。
+     */
+    static void applyIpv6(JSONObject root, boolean on) throws Exception {
+        JSONArray ins = root.optJSONArray("inbounds");
+        if (ins != null) {
+            for (int i = 0; i < ins.length(); i++) {
+                JSONObject in = ins.optJSONObject(i);
+                if (in == null || !"tun".equals(in.optString("type"))) {
+                    continue;
+                }
+                JSONArray addr = in.optJSONArray("address");
+                JSONArray kept = new JSONArray();
+                boolean has4 = false, has6 = false;
+                if (addr != null) {
+                    for (int j = 0; j < addr.length(); j++) {
+                        String a = addr.optString(j);
+                        boolean v6 = a.contains(":");
+                        if (v6 && !on) continue;
+                        if (v6) has6 = true; else has4 = true;
+                        kept.put(a);
+                    }
+                }
+                if (!has4) kept.put("172.19.0.1/30");
+                if (on && !has6) kept.put("fdfe:dcba:9876::1/126");
+                in.put("address", kept);
+                if (!on) {
+                    JSONArray ra = in.optJSONArray("route_address");
+                    if (ra != null) {
+                        JSONArray keptRa = new JSONArray();
+                        for (int j = 0; j < ra.length(); j++) {
+                            String a = ra.optString(j);
+                            if (!a.contains(":")) keptRa.put(a);
+                        }
+                        if (keptRa.length() == 0) {
+                            in.remove("route_address");
+                        } else {
+                            in.put("route_address", keptRa);
+                        }
+                    }
+                }
+            }
+        }
+        JSONObject dns = root.optJSONObject("dns");
+        if (dns == null) return;
+        java.util.Set<String> fakeTags = new java.util.HashSet<>();
+        JSONArray servers = dns.optJSONArray("servers");
+        if (servers != null) {
+            for (int i = 0; i < servers.length(); i++) {
+                JSONObject sv = servers.optJSONObject(i);
+                if (sv == null
+                        || !"fakeip".equals(sv.optString("type"))) {
+                    continue;
+                }
+                fakeTags.add(sv.optString("tag"));
+                if (on) {
+                    if (!sv.has("inet6_range")) {
+                        sv.put("inet6_range", "fc00::/18");
+                    }
+                } else {
+                    sv.remove("inet6_range");
+                }
+            }
+        }
+        JSONArray rules = dns.optJSONArray("rules");
+        JSONArray keptRules = new JSONArray();
+        boolean hasAaaaReject = false;
+        if (rules != null) {
+            for (int i = 0; i < rules.length(); i++) {
+                JSONObject r = rules.optJSONObject(i);
+                if (r == null) continue;
+                Object qt = r.opt("query_type");
+                java.util.List<String> types =
+                        new java.util.ArrayList<>();
+                if (qt instanceof JSONArray) {
+                    JSONArray qa = (JSONArray) qt;
+                    for (int j = 0; j < qa.length(); j++) {
+                        types.add(qa.optString(j));
+                    }
+                } else if (qt instanceof String) {
+                    types.add((String) qt);
+                }
+                boolean ours = types.size() == 1
+                        && "AAAA".equals(types.get(0))
+                        && "reject".equals(r.optString("action"));
+                if (ours) {
+                    hasAaaaReject = true;
+                    if (on) continue; // 开态摘掉关态 reject
+                }
+                if (!on && types.contains("AAAA")) {
+                    types.remove("AAAA");
+                    if (types.isEmpty()) continue;
+                    JSONArray qa = new JSONArray();
+                    for (String t : types) qa.put(t);
+                    r.put("query_type", qa);
+                }
+                if (on && fakeTags.contains(r.optString("server"))
+                        && !types.isEmpty()
+                        && !types.contains("AAAA")) {
+                    JSONArray qa = new JSONArray();
+                    for (String t : types) qa.put(t);
+                    qa.put("AAAA");
+                    r.put("query_type", qa);
+                }
+                keptRules.put(r);
+            }
+        }
+        if (!on && !hasAaaaReject) {
+            JSONObject rej = new JSONObject();
+            rej.put("query_type", new JSONArray().put("AAAA"));
+            rej.put("action", "reject");
+            JSONArray withRej = new JSONArray();
+            withRej.put(rej);
+            for (int i = 0; i < keptRules.length(); i++) {
+                withRej.put(keptRules.opt(i));
+            }
+            keptRules = withRej;
+        }
+        dns.put("rules", keptRules);
+        if (on) {
+            if ("ipv4_only".equals(dns.optString("strategy"))) {
+                dns.remove("strategy");
+            }
+        } else {
+            dns.put("strategy", "ipv4_only");
+        }
     }
 
     /** 配置是否有 tun 入站。 */
@@ -2595,13 +2900,10 @@ final class Store {
             }
         }
         JSONObject rule = new JSONObject();
+        JSONArray bypassRules = null;
         if (bypass) {
-            JSONArray tags = new JSONArray();
-            tags.put("geosite-cn");
-            tags.put("geoip-cn");
-            rule.put("rule_set", tags);
             ensureDirect(root);
-            rule.put("outbound", "direct");
+            bypassRules = bypassCnRules();
         } else {
             rule.put("rule_set", "category-ads-all");
             rule.put("action", "reject");
@@ -2623,10 +2925,26 @@ final class Store {
         }
         JSONArray merged = new JSONArray();
         for (int i = 0; i < rules.length(); i++) {
-            if (i == insertAt) merged.put(rule);
+            if (i == insertAt) {
+                if (bypassRules != null) {
+                    for (int j = 0; j < bypassRules.length(); j++) {
+                        merged.put(bypassRules.opt(j));
+                    }
+                } else {
+                    merged.put(rule);
+                }
+            }
             merged.put(rules.opt(i));
         }
-        if (insertAt >= rules.length()) merged.put(rule);
+        if (insertAt >= rules.length()) {
+            if (bypassRules != null) {
+                for (int j = 0; j < bypassRules.length(); j++) {
+                    merged.put(bypassRules.opt(j));
+                }
+            } else {
+                merged.put(rule);
+            }
+        }
         route.put("rules", merged);
     }
 
@@ -2803,6 +3121,7 @@ final class Store {
             route.put("rule_set", ruleSets);
         }
         JSONArray newRules = new JSONArray();
+        JSONArray serviceTags = new JSONArray();
         for (String[] svc : OVERRIDE_SERVICES) {
             if (!services.contains(svc[0])) continue;
             String tag = "geosite-" + svc[1];
@@ -2851,6 +3170,80 @@ final class Store {
             }
             rule.put("outbound", dest);
             newRules.put(rule);
+            serviceTags.put(tag);
+        }
+        // DNS 与路由同序（商店下载卡死类修复）：route 里
+        // 服务集排 geosite-cn 直连之前，DNS 却只有 cn->local
+        // 在 FakeIP 之前，重叠主机（geosite-cn 含 googlevideo
+        // 类标签）先被本地解析成真实国内 IP，连接再被服务集
+        // 判代理，境外节点回连国内 IP 慢/限速。服务集 DNS
+        // 规则插 cn->local 之前走 FakeIP，不逐域名适配。
+        if (serviceTags.length() > 0) {
+            JSONObject dnsObj = root.optJSONObject("dns");
+            if (dnsObj != null) {
+                String fakeTag = "";
+                JSONArray dnsServers =
+                        dnsObj.optJSONArray("servers");
+                if (dnsServers != null) {
+                    for (int i = 0; i < dnsServers.length(); i++) {
+                        JSONObject sv =
+                                dnsServers.optJSONObject(i);
+                        if (sv != null && "fakeip".equals(
+                                sv.optString("type"))) {
+                            fakeTag = sv.optString("tag");
+                            break;
+                        }
+                    }
+                }
+                if (!fakeTag.isEmpty()) {
+                    JSONArray dnsRules =
+                            dnsObj.optJSONArray("rules");
+                    if (dnsRules == null) {
+                        dnsRules = new JSONArray();
+                        dnsObj.put("rules", dnsRules);
+                    }
+                    boolean existsSvcDns = false;
+                    for (int i = 0; i < dnsRules.length(); i++) {
+                        JSONObject r =
+                                dnsRules.optJSONObject(i);
+                        if (r != null && fakeTag.equals(
+                                r.optString("server"))
+                                && r.toString().contains(
+                                        "geosite-")) {
+                            existsSvcDns = true;
+                            break;
+                        }
+                    }
+                    if (!existsSvcDns) {
+                        JSONObject svcDns = new JSONObject();
+                        svcDns.put("rule_set", serviceTags);
+                        svcDns.put("query_type",
+                                new JSONArray().put("A"));
+                        svcDns.put("server", fakeTag);
+                        int at = dnsRules.length();
+                        for (int i = 0; i < dnsRules.length();
+                                i++) {
+                            JSONObject r =
+                                    dnsRules.optJSONObject(i);
+                            if (r != null && r.toString()
+                                    .contains("geosite-cn")) {
+                                at = i;
+                                break;
+                            }
+                        }
+                        JSONArray mergedDns = new JSONArray();
+                        for (int i = 0; i < dnsRules.length();
+                                i++) {
+                            if (i == at) mergedDns.put(svcDns);
+                            mergedDns.put(dnsRules.opt(i));
+                        }
+                        if (at >= dnsRules.length()) {
+                            mergedDns.put(svcDns);
+                        }
+                        dnsObj.put("rules", mergedDns);
+                    }
+                }
+            }
         }
         if (services.contains("fcm")) {
             JSONObject rule = new JSONObject();
@@ -2861,12 +3254,17 @@ final class Store {
         }
         JSONArray rules = route.optJSONArray("rules");
         if (rules == null) { rules = new JSONArray(); route.put("rules", rules); }
+        // 服务预置排自定义规则之后：用户明确直连/屏蔽优先，
+        // 预置只兜底分流，不盖用户规则。
         int insertAt = 0;
         for (int i = 0; i < rules.length(); i++) {
             JSONObject r = rules.optJSONObject(i);
             String act = r == null ? "" : r.optString("action");
             if ("sniff".equals(act) || "hijack-dns".equals(act)
-                    || "resolve".equals(act)) insertAt = i + 1;
+                    || "resolve".equals(act)
+                    || (r != null && r.optBoolean("_prowl_custom"))) {
+                insertAt = i + 1;
+            }
         }
         JSONArray merged = new JSONArray();
         for (int i = 0; i < rules.length(); i++) {
@@ -3014,6 +3412,29 @@ final class Store {
     private static void sanitizeOutbounds(JSONObject root) throws Exception {
         JSONArray outs = root.optJSONArray("outbounds");
         if (outs == null) return;
+        // Reality 出站强制 uTLS（类修复）：JSON 订阅/原样/
+        // 托管全部路径统一规范化，缺 fingerprint 默认
+        // chrome，单节点缺 uTLS 不再拖垮整份配置初始化。
+        for (int i = 0; i < outs.length(); i++) {
+            JSONObject o = outs.optJSONObject(i);
+            if (o == null) continue;
+            JSONObject tls = o.optJSONObject("tls");
+            if (tls == null) continue;
+            JSONObject reality = tls.optJSONObject("reality");
+            if (reality == null || !reality.optBoolean("enabled")) {
+                continue;
+            }
+            tls.put("enabled", true);
+            JSONObject utls = tls.optJSONObject("utls");
+            if (utls == null) {
+                utls = new JSONObject();
+                tls.put("utls", utls);
+            }
+            utls.put("enabled", true);
+            if (utls.optString("fingerprint").isEmpty()) {
+                utls.put("fingerprint", "chrome");
+            }
+        }
         java.util.Set<String> groupTags = new java.util.HashSet<>();
         for (int i = 0; i < outs.length(); i++) {
             JSONObject o = outs.optJSONObject(i);
@@ -3199,6 +3620,123 @@ final class Store {
         return false;
     }
 
+    /** 绕过大陆两条：国内域名直连；国内 IP 只在无域名
+     *  （纯 IP 连接）时直连。国外域名解析到国内 CDN IP
+     *  不许被 geoip-cn 误判直连（商店下载卡住类问题）：
+     *  有域名一律按域名判定，非国内域名落 final 代理，
+     *  新国外服务自动走代理，不逐个适配。 */
+    private static JSONArray bypassCnRules() throws Exception {
+        JSONArray out = new JSONArray();
+        JSONObject site = new JSONObject();
+        site.put("rule_set", "geosite-cn");
+        site.put("outbound", "direct");
+        out.put(site);
+        JSONObject ip = new JSONObject();
+        ip.put("type", "logical");
+        ip.put("mode", "and");
+        JSONArray subs = new JSONArray();
+        subs.put(new JSONObject().put("rule_set", "geoip-cn"));
+        JSONObject noDomain = new JSONObject();
+        noDomain.put("domain_regex", ".+");
+        noDomain.put("invert", true);
+        subs.put(noDomain);
+        ip.put("rules", subs);
+        ip.put("outbound", "direct");
+        out.put(ip);
+        return out;
+    }
+
+    /** 出口链递归解析到叶子 tag（selector default 链）。 */
+    private static String resolveLeaf(JSONArray outs, String tag) {
+        java.util.Map<String, JSONObject> byTag =
+                new java.util.HashMap<>();
+        if (outs != null) {
+            for (int i = 0; i < outs.length(); i++) {
+                JSONObject o = outs.optJSONObject(i);
+                if (o != null) byTag.put(o.optString("tag"), o);
+            }
+        }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        String cur = tag;
+        while (cur != null && byTag.containsKey(cur)
+                && seen.add(cur)) {
+            JSONObject o = byTag.get(cur);
+            String type = o.optString("type");
+            if (!"selector".equals(type)
+                    && !"urltest".equals(type)) return cur;
+            String def = o.optString("default");
+            if (def.isEmpty()) {
+                JSONArray m = o.optJSONArray("outbounds");
+                def = m == null || m.length() == 0
+                        ? "" : m.optString(0);
+            }
+            if (def.isEmpty()) return cur;
+            cur = def;
+        }
+        return cur == null ? "" : cur;
+    }
+
+    private static boolean leafIsDirect(JSONArray outs, String tag) {
+        String leaf = resolveLeaf(outs, tag);
+        if (outs != null) {
+            for (int i = 0; i < outs.length(); i++) {
+                JSONObject o = outs.optJSONObject(i);
+                if (o != null && leaf.equals(o.optString("tag"))) {
+                    String t = o.optString("type");
+                    return "direct".equals(t) || "block".equals(t)
+                            || "dns".equals(t);
+                }
+            }
+        }
+        return "direct".equals(leaf) || "block".equals(leaf);
+    }
+
+    /** 智能模式 final 兜底：托管配置 final 必须落代理入口，
+     *  不许空/直连/屏蔽/指向不存在出口（国外服务默认代理）。
+     *  用户自定义 JSON 覆写在之后应用，仍可改 final。 */
+    private static void ensureSmartFinal(JSONObject root) {
+        try {
+            JSONObject route = root.optJSONObject("route");
+            if (route == null) return;
+            JSONArray outs = root.optJSONArray("outbounds");
+            String fin = route.optString("final");
+            boolean bad = fin.isEmpty() || leafIsDirect(outs, fin);
+            if (!bad && outs != null) {
+                boolean exists = false;
+                for (int i = 0; i < outs.length(); i++) {
+                    JSONObject o = outs.optJSONObject(i);
+                    if (o != null && fin.equals(o.optString("tag"))) {
+                        exists = true;
+                    }
+                }
+                bad = !exists;
+            }
+            if (!bad) return;
+            if (outs != null) {
+                for (int i = 0; i < outs.length(); i++) {
+                    JSONObject o = outs.optJSONObject(i);
+                    if (o == null) continue;
+                    String t = o.optString("type");
+                    if (("selector".equals(t) || "urltest".equals(t))
+                            && !leafIsDirect(outs,
+                                    o.optString("tag"))) {
+                        route.put("final", o.optString("tag"));
+                        return;
+                    }
+                }
+                for (int i = 0; i < outs.length(); i++) {
+                    JSONObject o = outs.optJSONObject(i);
+                    if (o != null && !o.optString("server").isEmpty()
+                            && !leafIsDirect(outs,
+                                    o.optString("tag"))) {
+                        route.put("final", o.optString("tag"));
+                        return;
+                    }
+                }
+            }
+        } catch (Exception ignored) { }
+    }
+
     static String generateManaged(Context c, String content,
                                   String configId) {
         try {
@@ -3279,7 +3817,7 @@ final class Store {
 
             JSONObject root = new JSONObject();
             JSONObject log = new JSONObject();
-            log.put("level", "info");
+            log.put("level", "warn");
             log.put("timestamp", true);
             root.put("log", log);
 
@@ -3500,6 +4038,30 @@ final class Store {
             }
             root.put("_prowl", prowlMeta);
 
+            // 入口组订阅默认直连（如漏网之鱼 default=DIRECT）
+            // 且用户没显式选过：默认改首个非直连成员，智能
+            // 模式国外流量默认走代理；用户选过直连的尊重。
+            if (!entryTagOut.isEmpty()
+                    && Prefs.managedDefault(c, configId, entryTagOut)
+                            .isEmpty()
+                    && leafIsDirect(outs, entryTagOut)) {
+                for (int i = 0; i < outs.length(); i++) {
+                    JSONObject o = outs.optJSONObject(i);
+                    if (o == null || !entryTagOut.equals(
+                            o.optString("tag"))) continue;
+                    JSONArray members = o.optJSONArray("outbounds");
+                    if (members != null) {
+                        for (int j = 0; j < members.length(); j++) {
+                            String m = members.optString(j);
+                            if (!leafIsDirect(outs, m)) {
+                                o.put("default", m);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
             // DNS：FakeIP + 远程 DoH 经代理 + 本地解析节点域名
             JSONObject dns = new JSONObject();
             JSONArray servers = new JSONArray();
@@ -3554,11 +4116,10 @@ final class Store {
             ads.put("rule_set", "category-ads-all");
             ads.put("action", "reject");
             rules.put(ads);
-            JSONObject bypass = new JSONObject();
-            bypass.put("rule_set", new JSONArray()
-                    .put("geosite-cn").put("geoip-cn"));
-            bypass.put("outbound", "direct");
-            rules.put(bypass);
+            JSONArray bypassRules = bypassCnRules();
+            for (int i = 0; i < bypassRules.length(); i++) {
+                rules.put(bypassRules.opt(i));
+            }
             route.put("rules", rules);
             JSONArray ruleSets = new JSONArray();
             String[][] coreSets = {
@@ -3617,6 +4178,14 @@ final class Store {
             content = effectiveContent(c, content);
             JSONObject root = new JSONObject(content);
             migrateLegacyDns(root);
+            // 内核日志收至 warn：info 级逐连接日志在大下载时
+            // 持续写盘/回调抢 CPU，诊断靠壳层日志与连接事件。
+            JSONObject logObj = root.optJSONObject("log");
+            if (logObj == null) {
+                logObj = new JSONObject();
+                root.put("log", logObj);
+            }
+            logObj.put("level", "warn");
             sanitizeOutbounds(root);
             ensureTun(root);
             // TUN 设置真写入运行副本 TUN 入站
@@ -3629,9 +4198,15 @@ final class Store {
                         in.put("mtu", Prefs.tunMtu(c));
                         in.put("strict_route", Prefs.tunStrict(c));
                         in.put("auto_route", Prefs.tunAutoRoute(c));
+                        // 诊断日志留痕：运行副本实际协议栈/MTU，
+                        // 迁移 mixed 是否真生效一眼可查
+                        Box.appendLog("tun stack=" + Prefs.tunStack(c)
+                                + " mtu=" + Prefs.tunMtu(c));
                     }
                 }
             }
+            // IPv6 开关一处管理：三模式/规则总开关关都走这里
+            applyIpv6(root, Prefs.tunIpv6(c));
             fixPortConflicts(root);
             // 测速地址设置真生效：写进运行副本全部 urltest 出口
             // （旧版只存偏好没写配置，改了等于没改）。interval
@@ -3757,6 +4332,9 @@ final class Store {
                     dnsObj.put("rules", keepDns);
                 }
                 stripRemoteRuleSets(root);
+                if (selMeta == null || !selMeta.rawMode) {
+                    ensureSmartFinal(root);
+                }
                 return finalizeRuntime(root);
             }
             // 自定义路由注入（v0.42）：用户规则排内置模板之前，
@@ -3874,6 +4452,9 @@ final class Store {
                     meta = root.optJSONObject("_prowl");
                 }
                 injectClashRuleSets(c, root, route, meta);
+            }
+            if (selMeta == null || !selMeta.rawMode) {
+                ensureSmartFinal(root);
             }
             applyCustomOverride(c, root);
             // v0.33 不生成地区组：入口只自动+DIRECT+节点

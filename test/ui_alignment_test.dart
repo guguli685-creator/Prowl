@@ -154,7 +154,6 @@ void main() {
             onSelect: (_, _) {},
             onToggleSort: () {},
             onToggleHide: () {},
-            onTest: () {},
             onToggleFavorite: (_) {},
           ),
         ),

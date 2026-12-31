@@ -31,8 +31,7 @@ public class ProxyWidgetProvider extends AppWidgetProvider {
                                   int id) {
         RemoteViews views = new RemoteViews(
                 c.getPackageName(), R.layout.widget_proxy);
-        boolean on = Box.state == Box.STARTED
-                || Box.state == Box.STARTING;
+        boolean on = KernelStateFile.isOn(c);
         views.setTextViewText(R.id.widget_state,
                 Prefs.t(c, on ? "connected" : "disconnected"));
         Intent toggle = new Intent(c, ProxyWidgetProvider.class)
@@ -53,8 +52,7 @@ public class ProxyWidgetProvider extends AppWidgetProvider {
         super.onReceive(c, intent);
         if (!ACTION_TOGGLE.equals(intent.getAction())) return;
         try {
-            if (Box.state == Box.STARTED
-                    || Box.state == Box.STARTING) {
+            if (KernelStateFile.isOn(c)) {
                 c.startService(new Intent(c, VpnSvc.class)
                         .setAction(VpnSvc.ACTION_STOP));
             } else if (Store.selected(c) == null

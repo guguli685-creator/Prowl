@@ -17,6 +17,7 @@ void main() {
       ProwlMotion.fast,
       ProwlMotion.base,
       ProwlMotion.page,
+      ProwlMotion.pageReverse,
       ProwlMotion.sheet,
       ProwlMotion.sheetReverse,
       ProwlMotion.dialog,
@@ -128,6 +129,31 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pump();
     await tester.pump();
+    expect(find.byType(Switch), findsNWidgets(4));
+  });
+
+  testWidgets('子页全宽推入不重影：中途底层视差、中途返回可打断', (tester) async {
+    await tester.pumpWidget(_app(const Scaffold(body: RulesPage())));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.tune_outlined));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    // 推入中途：详情页还没到位（返回键不在左缘），规则页已被覆盖大半
+    expect(tester.getTopLeft(find.byType(BackButton)).dx, greaterThan(40));
+    // 中途打断返回，从当前位置反向滑回，不卡不叠
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(Switch), findsNWidgets(4));
+    expect(find.byType(BackButton), findsNothing);
+    // 完整进出同样顺
+    await tester.tap(find.byIcon(Icons.tune_outlined));
+    await tester.pumpAndSettle();
+    expect(find.byType(Switch), findsNWidgets(10));
+    expect(tester.getTopLeft(find.byType(BackButton)).dx, lessThan(40));
+    await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.byType(BackButton), findsOneWidget); // 滑出中途仍在
+    await tester.pumpAndSettle();
     expect(find.byType(Switch), findsNWidgets(4));
   });
 

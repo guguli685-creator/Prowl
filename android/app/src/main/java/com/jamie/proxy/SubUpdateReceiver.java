@@ -95,11 +95,9 @@ public class SubUpdateReceiver extends BroadcastReceiver {
                             + " 个重复节点");
                 }
             }
-            if (!App.ensureLibbox(c)) {
-                return "libbox: " + App.libboxError();
-            }
-            io.nekohasekai.libbox.Libbox.checkConfig(
-                    Store.ensureTunInbound(content));
+            String checkErr = KernelClient.checkConfigSync(
+                    c, Store.ensureTunInbound(content));
+            if (checkErr != null) return checkErr;
             if (!Store.writeContent(c, id, content)) return "写入失败";
             String subInfo = meta.subInfo;
             meta = Store.get(c, id);
@@ -111,8 +109,7 @@ public class SubUpdateReceiver extends BroadcastReceiver {
             Box.appendLog("订阅已更新：" + meta.name);
             Store.ConfigMeta sel = Store.selected(c);
             if (sel != null && sel.id.equals(id)
-                    && (Box.state == Box.STARTED
-                    || Box.state == Box.STARTING)) {
+                    && KernelStateFile.isOn(c)) {
                 Intent reload = new Intent(c, VpnSvc.class)
                         .setAction(VpnSvc.ACTION_RELOAD);
                 c.startService(reload);

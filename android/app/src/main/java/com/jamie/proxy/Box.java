@@ -38,6 +38,13 @@ final class Box {
 
     static final int STOPPED = 0, STARTING = 1, STARTED = 2, STOPPING = 3;
     static volatile int state = STOPPED;
+    /** 用户期望状态一处管理：-1 未定/0 关/1 开。开关永远
+     *  可点，最终状态以用户最后一次操作为准；自动连接
+     *  不抢手动（manualControl 后自动逻辑让位）。 */
+    static volatile int desiredOn = -1;
+    /** 本地刚点期望的时刻：迟到镜像不许抢回开关。 */
+    static volatile long desiredLocalAt = 0;
+    static volatile boolean manualControl = false;
     static volatile String lastError = null;
     /** 首页红字摘要的详情（点按弹窗全文）；无详情为空，
      *  摘要本身说清时不弹重复 snackbar。 */
@@ -103,6 +110,8 @@ final class Box {
     /** 上一轮测速超时比例过高（>50%）：判定测速异常而非节点全死，
      *  UI 不隐藏超时节点并明说。 */
     static volatile boolean delayAnomaly = false;
+    /** 主进程镜像：内核进程 CommandClient 是否就绪。 */
+    static volatile boolean mirrorClientReady = false;
 
     // ---- 测速进度契约（MainActivity/Dart 按此接）----
     // PURE-TEST-PLAN-BEGIN（JVM 样本断言抽此段原文运行）
@@ -372,6 +381,12 @@ final class Box {
      *  AtomicLongArray 保证回调累加与 snapshot 读取不撕裂。 */
     static final Map<String, AtomicLongArray> connTraffic =
             new ConcurrentHashMap<>();
+    /** id -> 最后一次有流量增量的时刻（ms），判活跃/空闲/无回包。 */
+    static final Map<String, Long> connLastActive =
+            new ConcurrentHashMap<>();
+    /** id -> 关闭时刻（ms）。关闭连接保留 60 秒供活动页看已断开。 */
+    static final Map<String, Long> connClosedAt =
+            new ConcurrentHashMap<>();
 
     private static final StringBuilder logBuf = new StringBuilder();
     /** 内存日志上限（字符）：trace 级别量巨大，只保留最近部分。 */
@@ -499,7 +514,12 @@ final class Box {
                 connMap.clear();
                 connections = Collections.emptyList();
                 connTraffic.clear();
+                connLastActive.clear();
+                connClosedAt.clear();
             }
+        }
+        if (App.kernelProcess && logContext != null) {
+            KernelStateFile.write(logContext);
         }
         notifyChanged();
     }
@@ -605,9 +625,30 @@ final class Box {
         String head = "---- Prowl v"
                 + (c == null ? "?" : App.versionName(c))
                 + " diag.log ----\n";
-        return head + (truncated
+        String out = head + (truncated
                 ? "---- 日志已截断，仅保留最近部分 ----\n" + body
                 : body);
+        // mihomo 内核日志尾巴并入诊断（桥 logrus 落文件）
+        if (c != null) {
+            try {
+                java.io.File mf = new java.io.File(
+                        new java.io.File(c.getFilesDir(), "mihomo"),
+                        "mihomo.log");
+                if (mf.exists() && mf.length() > 0) {
+                    int want = (int) Math.min(mf.length(), 32768);
+                    byte[] buf = new byte[want];
+                    try (java.io.RandomAccessFile raf =
+                                 new java.io.RandomAccessFile(mf, "r")) {
+                        raf.seek(mf.length() - want);
+                        raf.readFully(buf);
+                    }
+                    out += "\n---- mihomo.log ----\n" + stripAnsi(
+                            new String(buf,
+                                    java.nio.charset.StandardCharsets.UTF_8));
+                }
+            } catch (Exception ignored) { }
+        }
+        return out;
     }
 
     static synchronized void clearLogsLocal() {
@@ -657,7 +698,10 @@ final class Box {
                 options.addCommand(Libbox.CommandGroup);
                 options.addCommand(Libbox.CommandLog);
                 options.addCommand(Libbox.CommandConnections);
-                options.setStatusInterval(1_000_000_000L);
+                // 250ms：连接事件/状态近实时（旧 1s 是活动页慢的主因，
+                // FlClash 事件直推体感差距在此）；快照侧增量哈希
+                // + 节流兜底，不全量重推
+                options.setStatusInterval(250_000_000L);
                 cl = Libbox.newCommandClient(new HandlerImpl(gen), options);
                 synchronized (Box.class) {
                     if (gen != clientGen) {
@@ -710,6 +754,13 @@ final class Box {
             try {
                 cl.selectOutbound(group, tag);
                 groupSelected.put(group, tag);
+                // 自动关闭旧连接（隐藏逻辑默认开，无开关）：切换节点后
+                // 旧连接继续走旧节点会让改动不生效，关掉让应用重连
+                // 立刻走新节点。自动选择内部切换不走这里，不误断。
+                try {
+                    cl.closeConnections();
+                    appendLog("connections closed after outbound switch");
+                } catch (Throwable ignored) { }
                 notifyChanged();
             } catch (Throwable e) {
                 appendLog("select outbound failed: " + e.getMessage());
@@ -721,6 +772,7 @@ final class Box {
     }
 
     static boolean clientReady() {
+        if (!App.kernelProcess) return mirrorClientReady;
         synchronized (Box.class) { return client != null; }
     }
 
@@ -869,9 +921,10 @@ final class Box {
         notifyChanged();
         new Thread(() -> {
             long roundStart = System.currentTimeMillis();
-            // 并发 6 错峰 50ms：8 并发冷握手挤上行数值虚高
-            // （新加坡专线 466），5 又太慢大片测速中，取 6。
-            final int window = 6;
+            // 与 FlClash 同口径：并发 16、单节点超时 8 秒、
+            // 单次 HEAD 经代理（gstatic generate_204）。
+            // 大批量滚动补测仍窗口 6 防挤爆上行。
+            final int window = large ? 6 : 16;
             final long nodeWaitMs = 8000;
             java.util.Map<String, Long> inflight =
                     new java.util.LinkedHashMap<>();
@@ -897,7 +950,6 @@ final class Box {
                         cl.urlTest(tag);
                         inflight.put(tag, dispatchAt);
                         attempts.merge(tag, 1, Integer::sum);
-                        Thread.sleep(50);
                     } catch (Throwable e) {
                         delays.put(tag, -3);
                         done.add(tag);
@@ -940,9 +992,8 @@ final class Box {
                     } else if (failedNow
                             || now - dispatchAt > nodeWaitMs) {
                         it.remove();
-                        // 失败/超时重试一次再记，单次抖动不误杀
-                        if (attempts.getOrDefault(tag, 0) < 2) {
-                            queue.add(0, tag);
+                        // 单次采样与 FlClash 一致，不重试取低
+                        if (false) {
                         } else {
                             if (v == null || v == -2) {
                                 delays.put(tag, -1);
@@ -987,71 +1038,12 @@ final class Box {
                 }
             }
             if (gen != proxyGen.get()) return;
-            // 关键节点二次取样取低：选中路径 + 本轮最低 5 个，
-            // 单次抖动（载流量/冷握手）不决定数值与自动选择。
-            java.util.List<String> key = new ArrayList<>();
-            for (String t : allNodes) {
-                Integer v = delays.get(t);
-                if (v != null && v > 0
-                        && selectedTags.contains(t)) key.add(t);
-            }
-            java.util.List<String> sorted = new ArrayList<>(allNodes);
-            sorted.sort((a, b) -> {
-                Integer va = delays.get(a), vb = delays.get(b);
-                int xa = va != null && va > 0 ? va : Integer.MAX_VALUE;
-                int xb = vb != null && vb > 0 ? vb : Integer.MAX_VALUE;
-                return Integer.compare(xa, xb);
-            });
-            for (String t : sorted) {
-                if (key.size() >= 6) break;
-                Integer v = delays.get(t);
-                if (v != null && v > 0 && !key.contains(t)) {
-                    key.add(t);
-                }
-            }
-            java.util.Map<String, Integer> before =
-                    new java.util.HashMap<>();
-            java.util.Map<String, Long> keyDispatch =
-                    new java.util.HashMap<>();
-            for (String t : key) {
-                before.put(t, delays.get(t));
-                try {
-                    keyDispatch.put(t, System.currentTimeMillis());
-                    cl.urlTest(t);
-                    Thread.sleep(50);
-                } catch (Throwable ignored) { }
-            }
-            long keyDeadline = System.currentTimeMillis() + 8000;
-            java.util.Set<String> keyDone = new java.util.HashSet<>();
-            while (keyDone.size() < keyDispatch.size()
-                    && System.currentTimeMillis() < keyDeadline) {
-                if (gen != proxyGen.get()) return;
-                try { Thread.sleep(100); }
-                catch (InterruptedException e) { return; }
-                for (java.util.Map.Entry<String, Long> e
-                        : keyDispatch.entrySet()) {
-                    if (keyDone.contains(e.getKey())) continue;
-                    Long upd = delayUpdatedAt.get(e.getKey());
-                    Integer v = delays.get(e.getKey());
-                    if (upd != null && upd > e.getValue()
-                            && v != null && v > 0) {
-                        // 取低：二次更高不覆盖首测真值
-                        Integer b = before.get(e.getKey());
-                        if (b != null && b > 0 && b < v) {
-                            delays.put(e.getKey(), b);
-                        }
-                        keyDone.add(e.getKey());
-                    }
-                }
-            }
-            notifyChanged();
-            if (gen != proxyGen.get()) return;
-            // DIRECT 单独顺序测两次取低：不与代理节点并发抢
+            // DIRECT 单独顺序单次测：不与代理节点并发抢
             // 上行/DNS，766ms 若仍高就是真直连到测速地址慢，
             // 不是并发污染；不凑假值。
             for (String directTag : directTags) {
                 Integer best = null;
-                for (int attempt = 0; attempt < 2; attempt++) {
+                for (int attempt = 0; attempt < 1; attempt++) {
                     if (gen != proxyGen.get()) return;
                     Integer old = delays.get(directTag);
                     if ((old == null || old <= 0) && best == null) {
@@ -1654,7 +1646,20 @@ final class Box {
                     if (events.getReset()) {
                         connMap.clear();
                         connTraffic.clear();
+                        connLastActive.clear();
+                        connClosedAt.clear();
                     }
+                    long now = System.currentTimeMillis();
+                    // 关闭超 60 秒的连接清掉，活动页只留近期已断开
+                    connClosedAt.entrySet().removeIf(e -> {
+                        if (now - e.getValue() > 60_000) {
+                            connMap.remove(e.getKey());
+                            connTraffic.remove(e.getKey());
+                            connLastActive.remove(e.getKey());
+                            return true;
+                        }
+                        return false;
+                    });
                     ConnectionEventIterator it = events.iterator();
                     while (it != null && it.hasNext()) {
                         ConnectionEvent ev = it.next();
@@ -1662,23 +1667,34 @@ final class Box {
                         Connection conn = ev.getConnection();
                         long type = ev.getType();
                         if (type == Libbox.ConnectionEventClosed) {
-                            connMap.remove(ev.getID());
-                            connTraffic.remove(ev.getID());
+                            if (conn != null) connMap.put(ev.getID(), conn);
+                            long closedAt = ev.getClosedAt();
+                            connClosedAt.put(ev.getID(),
+                                    closedAt > 0 ? closedAt : now);
                         } else if (type == Libbox.ConnectionEventUpdate) {
                             AtomicLongArray t = connTraffic.computeIfAbsent(
                                     ev.getID(), k -> new AtomicLongArray(2));
                             t.addAndGet(0, ev.getUplinkDelta());
                             t.addAndGet(1, ev.getDownlinkDelta());
+                            if (ev.getUplinkDelta() > 0
+                                    || ev.getDownlinkDelta() > 0) {
+                                connLastActive.put(ev.getID(), now);
+                            }
                             if (conn != null
                                     && !connMap.containsKey(ev.getID())) {
                                 connMap.put(ev.getID(), conn);
                             }
                         } else if (conn != null) {
                             connMap.put(ev.getID(), conn);
+                            connClosedAt.remove(ev.getID());
                             AtomicLongArray t = new AtomicLongArray(2);
                             t.set(0, conn.getUplinkTotal());
                             t.set(1, conn.getDownlinkTotal());
                             connTraffic.put(ev.getID(), t);
+                            if (conn.getUplinkTotal() > 0
+                                    || conn.getDownlinkTotal() > 0) {
+                                connLastActive.put(ev.getID(), now);
+                            }
                         }
                     }
                     // 整体替换已发布快照，snapshot 遍历旧引用不受影响

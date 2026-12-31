@@ -406,6 +406,26 @@ final class SubParser {
         o.put("tls", tls);
     }
 
+    /** Reality 必须带 uTLS（内核 initialize 硬要求）：
+     *  节点自带 fingerprint 用自带，缺失默认 chrome。 */
+    private static void ensureRealityUtls(JSONObject o)
+            throws Exception {
+        JSONObject tls = o.optJSONObject("tls");
+        if (tls == null) return;
+        JSONObject reality = tls.optJSONObject("reality");
+        if (reality == null || !reality.optBoolean("enabled")) return;
+        tls.put("enabled", true);
+        JSONObject utls = tls.optJSONObject("utls");
+        if (utls == null) {
+            utls = new JSONObject();
+            tls.put("utls", utls);
+        }
+        utls.put("enabled", true);
+        if (utls.optString("fingerprint").isEmpty()) {
+            utls.put("fingerprint", "chrome");
+        }
+    }
+
     private static void transport(JSONObject o, Map<String, String> q)
             throws Exception {
         String type = q.getOrDefault("type", "").toLowerCase();
@@ -422,6 +442,16 @@ final class SubParser {
                 JSONObject headers = new JSONObject();
                 headers.put("Host", host);
                 tr.put("headers", headers);
+            }
+            String early = q.getOrDefault("wsEarlyData", "");
+            if (!early.isEmpty()) {
+                try {
+                    tr.put("max_early_data", Integer.parseInt(early));
+                } catch (Exception ignored) { }
+            }
+            String earlyHeader = q.getOrDefault("wsEarlyHeader", "");
+            if (!earlyHeader.isEmpty()) {
+                tr.put("early_data_header_name", earlyHeader);
             }
             o.put("transport", tr);
         } else if ("grpc".equals(type)) {
@@ -469,7 +499,16 @@ final class SubParser {
     private static JSONObject parseVless(String link) throws Exception {
         String[] p = parts(link);
         Map<String, String> q = query(p[4]);
+        String enc = q.getOrDefault("encryption", "").trim();
+        if (!enc.isEmpty() && !"none".equalsIgnoreCase(enc)) {
+            throw new IllegalArgumentException(
+                    "unsupported-transport:vless-encryption");
+        }
         JSONObject o = base("vless", p[3], p[1], p[2]);
+        String pe = q.getOrDefault("packetEncoding", "").toLowerCase();
+        if ("xudp".equals(pe) || "packetaddr".equals(pe)) {
+            o.put("packet_encoding", pe);
+        }
         o.put("uuid", dec(p[0]));
         String flow = q.get("flow");
         if (flow != null && !flow.isEmpty()) o.put("flow", flow);
@@ -483,6 +522,7 @@ final class SubParser {
                 reality.put("public_key", q.getOrDefault("pbk", ""));
                 reality.put("short_id", q.getOrDefault("sid", ""));
                 o.getJSONObject("tls").put("reality", reality);
+                ensureRealityUtls(o);
             }
         }
         transport(o, q);
@@ -685,6 +725,18 @@ final class SubParser {
                 continue;
             }
             if (!inProxies) continue;
+            if (trimmed.startsWith("- ") && indent >= 4
+                    && !section.isEmpty() && cur != null
+                    && !trimmed.startsWith("- name:")
+                    && !trimmed.startsWith("- {")) {
+                // 块列表值（alpn 等）：收集逗号拼接，不误判新节点
+                String item = unquote(trimmed.substring(2).trim());
+                String prev = cur.get(section);
+                cur.put(section,
+                        prev == null || prev.isEmpty()
+                                ? item : prev + "," + item);
+                continue;
+            }
             if (trimmed.startsWith("- ")) {
                 cur = new LinkedHashMap<>();
                 proxies.add(cur);
@@ -869,6 +921,59 @@ final class SubParser {
         return "true".equalsIgnoreCase(v) || "1".equals(v);
     }
 
+    /** Clash 通用项补齐（与 mihomo 同节点对齐，旧版全丢弃）：
+     *  udp:false -> network=tcp；packet-encoding -> packet_encoding；
+     *  smux -> multiplex。内核不支持的值不写。 */
+    private static void clashCommon(JSONObject o, Map<String, String> m)
+            throws Exception {
+        if ("false".equalsIgnoreCase(m.getOrDefault("udp", ""))) {
+            o.put("network", "tcp");
+        }
+        String pe = m.getOrDefault("packet-encoding", "").toLowerCase();
+        if ("xudp".equals(pe) || "packetaddr".equals(pe)) {
+            String t = o.optString("type");
+            if ("vless".equals(t) || "vmess".equals(t)) {
+                o.put("packet_encoding", pe);
+            }
+        }
+        if (truthy(m.getOrDefault("smux.enabled", ""))) {
+            JSONObject mux = new JSONObject();
+            mux.put("enabled", true);
+            String proto = m.getOrDefault("smux.protocol", "smux")
+                    .toLowerCase();
+            if ("smux".equals(proto) || "yamux".equals(proto)
+                    || "h2mux".equals(proto)) {
+                mux.put("protocol", proto);
+            }
+            putIntIf(mux, "max_connections",
+                    m.get("smux.max-connections"));
+            putIntIf(mux, "min_streams", m.get("smux.min-streams"));
+            putIntIf(mux, "max_streams", m.get("smux.max-streams"));
+            if (truthy(m.getOrDefault("smux.padding", ""))) {
+                mux.put("padding", true);
+            }
+            if (truthy(m.getOrDefault("smux.brutal-opts.enabled", ""))) {
+                JSONObject brutal = new JSONObject();
+                brutal.put("enabled", true);
+                putIntIf(brutal, "up_mbps",
+                        m.get("smux.brutal-opts.up"));
+                putIntIf(brutal, "down_mbps",
+                        m.get("smux.brutal-opts.down"));
+                mux.put("brutal", brutal);
+            }
+            o.put("multiplex", mux);
+        }
+    }
+
+    private static void putIntIf(JSONObject o, String key, String v)
+            throws Exception {
+        if (v == null || v.trim().isEmpty()) return;
+        try {
+            o.put(key, Integer.parseInt(
+                    v.trim().replaceAll("[^0-9-]", "")));
+        } catch (Exception ignored) { }
+    }
+
     private static JSONObject clashNode(Map<String, String> m,
                                         List<String> unsupported)
             throws Exception {
@@ -882,6 +987,17 @@ final class SubParser {
         q.put("host", m.getOrDefault("ws-opts.headers.Host",
                 m.getOrDefault("ws-headers.Host", "")));
         q.put("serviceName", m.getOrDefault("grpc-opts.grpc-service-name", ""));
+        q.put("fp", m.getOrDefault("client-fingerprint", ""));
+        // alpn：flow [h2, http/1.1] 或块列表收集的逗号串
+        String alpnRaw = m.getOrDefault("alpn", "").trim();
+        if (alpnRaw.startsWith("[") && alpnRaw.endsWith("]")) {
+            alpnRaw = String.join(",", flowList(alpnRaw));
+        }
+        if (!alpnRaw.isEmpty()) q.put("alpn", alpnRaw);
+        q.put("wsEarlyData",
+                m.getOrDefault("ws-opts.max-early-data", ""));
+        q.put("wsEarlyHeader",
+                m.getOrDefault("ws-opts.early-data-header-name", ""));
         String network = m.getOrDefault("network", "").toLowerCase();
         boolean xhttpOpts = false;
         for (String k : m.keySet()) {
@@ -897,6 +1013,13 @@ final class SubParser {
                 m.getOrDefault("sni", server));
         switch (type) {
             case "vless": {
+                String enc = m.getOrDefault("encryption", "").trim();
+                if (!enc.isEmpty() && !"none".equalsIgnoreCase(enc)) {
+                    // sing-box 无 VLESS encryption，丢弃参数硬连
+                    // 只会连不上：诚实计数跳过
+                    unsupported.add("vless-encryption");
+                    return null;
+                }
                 JSONObject o = base("vless", name, server, port);
                 o.put("uuid", m.getOrDefault("uuid", ""));
                 String flow = m.get("flow");
@@ -912,9 +1035,11 @@ final class SubParser {
                         reality.put("short_id",
                                 m.getOrDefault("reality-opts.short-id", ""));
                         o.getJSONObject("tls").put("reality", reality);
+                        ensureRealityUtls(o);
                     }
                 }
                 transport(o, q);
+                clashCommon(o, m);
                 return o;
             }
             case "vmess": {
@@ -926,7 +1051,14 @@ final class SubParser {
                 if (truthy(m.getOrDefault("tls", ""))) {
                     tls(o, sni, insecure, q);
                 }
+                if (truthy(m.getOrDefault("global-padding", ""))) {
+                    o.put("global_padding", true);
+                }
+                if (truthy(m.getOrDefault("authenticated-length", ""))) {
+                    o.put("authenticated_length", true);
+                }
                 transport(o, q);
+                clashCommon(o, m);
                 return o;
             }
             case "trojan": {
@@ -934,12 +1066,55 @@ final class SubParser {
                 o.put("password", m.getOrDefault("password", ""));
                 tls(o, sni, insecure, q);
                 transport(o, q);
+                clashCommon(o, m);
                 return o;
             }
             case "ss": {
                 JSONObject o = base("shadowsocks", name, server, port);
                 o.put("method", m.getOrDefault("cipher", ""));
                 o.put("password", m.getOrDefault("password", ""));
+                // plugin 丢弃=节点假通无流量（低倍率节点常见
+                // obfs/v2ray-plugin，FlClash 直喂正常实证）
+                String plugin = m.getOrDefault("plugin", "").trim();
+                if (!plugin.isEmpty()) {
+                    o.put("plugin", plugin);
+                    StringBuilder opts = new StringBuilder();
+                    for (Map.Entry<String, String> e : m.entrySet()) {
+                        if (e.getKey().startsWith("plugin-opts.")) {
+                            if (opts.length() > 0) opts.append(';');
+                            opts.append(e.getKey().substring(
+                                    "plugin-opts.".length()))
+                                    .append('=').append(e.getValue());
+                        }
+                    }
+                    if (opts.length() > 0) {
+                        o.put("plugin_opts", opts.toString());
+                    }
+                }
+                clashCommon(o, m);
+                return o;
+            }
+            case "tuic": {
+                JSONObject o = base("tuic", name, server, port);
+                o.put("uuid", m.getOrDefault("uuid", ""));
+                o.put("password", m.getOrDefault("password", ""));
+                String cc = m.getOrDefault(
+                        "congestion-controller", "");
+                if (!cc.isEmpty()) {
+                    o.put("congestion_control", cc);
+                }
+                String udpMode = m.getOrDefault(
+                        "udp-relay-mode", "");
+                if (!udpMode.isEmpty()) {
+                    o.put("udp_relay_mode", udpMode);
+                }
+                tls(o, sni, insecure, q);
+                return o;
+            }
+            case "anytls": {
+                JSONObject o = base("anytls", name, server, port);
+                o.put("password", m.getOrDefault("password", ""));
+                tls(o, sni, insecure, q);
                 return o;
             }
             case "hysteria2": {
@@ -952,6 +1127,22 @@ final class SubParser {
                     ob.put("type", obfs);
                     ob.put("password", m.getOrDefault("obfs-password", ""));
                     o.put("obfs", ob);
+                }
+                putIntIf(o, "up_mbps", m.get("up"));
+                putIntIf(o, "down_mbps", m.get("down"));
+                String ports = m.getOrDefault("ports", "").trim();
+                if (!ports.isEmpty()) {
+                    JSONArray arr = new JSONArray();
+                    for (String p : ports.split(",")) {
+                        String v = p.trim();
+                        if (!v.isEmpty()) arr.put(v);
+                    }
+                    if (arr.length() > 0) o.put("server_ports", arr);
+                }
+                String hop = m.getOrDefault("hop-interval", "").trim();
+                if (!hop.isEmpty()) {
+                    o.put("hop_interval",
+                            hop.matches("\\d+") ? hop + "s" : hop);
                 }
                 return o;
             }
@@ -1202,7 +1393,7 @@ final class SubParser {
         }
         JSONObject root = new JSONObject();
         JSONObject log = new JSONObject();
-        log.put("level", "info");
+        log.put("level", "warn");
         root.put("log", log);
         // 入口组：首个自带分组，无分组模板节点选择
         String entryName = "节点选择";

@@ -97,6 +97,8 @@ mkdir -p "$BUILD/nativelib/lib/arm64-v8a" "$BUILD/flutterjar"
 cp "$BUILD/flutterjar/lib/arm64-v8a/libflutter.so" "$BUILD/nativelib/lib/arm64-v8a/"
 cp "$BUILD/flutter-out/arm64-v8a/app.so" "$BUILD/nativelib/lib/arm64-v8a/libapp.so"
 cp "$BUILD"/aar/libbox/jni/arm64-v8a/*.so "$BUILD/nativelib/lib/arm64-v8a/"
+# mihomo 双内核 .so（c-shared 自建桥，tools/build-mihomo.sh）
+cp android/app/src/main/jniLibs/arm64-v8a/*.so "$BUILD/nativelib/lib/arm64-v8a/"
 STRIP=$(ls "$SDK"/ndk/*/toolchains/llvm/prebuilt/*/bin/llvm-strip | head -1)
 "$STRIP" --strip-unneeded "$BUILD"/nativelib/lib/arm64-v8a/*.so
 jar uf "$BUILD/unsigned.apk" -C "$BUILD/nativelib" lib
