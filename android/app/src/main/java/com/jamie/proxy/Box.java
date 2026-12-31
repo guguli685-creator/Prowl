@@ -1053,7 +1053,8 @@ final class Box {
                     try {
                         cl.urlTest(directTag);
                     } catch (Throwable e) {
-                        if (best == null) delays.put(directTag, -3);
+                        // 直连测速地址不通≠直连坏，不标失败
+                        if (best == null) delays.remove(directTag);
                         break;
                     }
                     long deadline = dispatchAt + 8000;
@@ -1078,8 +1079,8 @@ final class Box {
                 }
                 if (best == null) {
                     Integer v = delays.get(directTag);
-                    if (v == null || v == -2) {
-                        delays.put(directTag, -1);
+                    if (v == null || v <= 0) {
+                        delays.remove(directTag);
                     }
                 }
                 advanceTestProgress(progressToken);
@@ -1336,7 +1337,8 @@ final class Box {
     /** 测速链异常防呆：已确认超时+失败占比过半判定测速链
      *  异常（样本断言用同一逻辑）。 */
     static boolean isDelayAnomaly(int total, int bad) {
-        return total >= 4 && bad * 2 > total;
+        // 全军覆没才算测速链路异常；有真值时隐藏照常生效
+        return total >= 4 && bad == total;
     }
 
     /**

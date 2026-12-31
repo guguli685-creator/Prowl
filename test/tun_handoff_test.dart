@@ -39,7 +39,7 @@ void main() {
     expect(yaml, contains('https://doh.pub/dns-query'));
     expect(yaml, contains('https://dns.alidns.com/dns-query'));
     expect(yaml, contains('parse-pure-ip: true'));
-    expect(yaml, contains('enhanced-mode: fake-ip'));
+    expect(yaml, contains('mode == 2 ? "redir-host" : "fake-ip"'));
     // dns 劫持在桥内直调参数，不在 YAML
     final bridge = File(
             'android/app/src/main/go/mihomo-bridge/main.go')

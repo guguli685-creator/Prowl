@@ -95,7 +95,7 @@ void main() {
     // 底部三段中心等距
     final left = tester.getRect(find.text('Select all')).center.dx;
     final center = tester.getRect(find.text('0 selected')).center.dx;
-    final right = tester.getRect(find.text('Save')).center.dx;
+    final right = tester.getRect(find.text('Saved')).center.dx;
     expect(((center - left) - (right - center)).abs(), lessThan(2));
   });
 
@@ -136,7 +136,6 @@ void main() {
             onToggleSort: () {},
             onToggleHide: () {},
             onToggleFavorite: (_) {},
-            onRefresh: () async {},
           ),
         ),
       ),

@@ -90,7 +90,6 @@ public final class Str {
         put("themeSystem", "跟随系统", "System", "システム", "시스템");
         put("themeLight", "浅色", "Light", "ライト", "라이트");
         put("themeDark", "深色", "Dark", "ダーク", "다크");
-        put("dynamicColor", "动态颜色", "Dynamic color", "ダイナミックカラー", "다이내믹 색상");
         put("palette", "色盘", "Palette", "パレット", "팔레트");
         put("permissions", "权限", "Permissions", "権限", "권한");
         put("allowed", "已允许", "Allowed", "許可済み", "허용됨");

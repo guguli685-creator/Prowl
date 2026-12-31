@@ -53,35 +53,36 @@ void main() {
     expect(nan.innerR.isFinite, isTrue);
   });
 
-  test('最优内距=栏高/6，胶囊高宽比约1:1.4', () {
-    expect(navOptimalInset(64), closeTo(10.667, 0.001));
-    expect(navOptimalInset(52), closeTo(8.667, 0.001));
+  test('格宽黄金比例，胶囊包住图标文字', () {
+    expect(navOptimalInset(64), closeTo(6, 0.01));
+    expect(navOptimalInset(52), closeTo(4.875, 0.01));
     expect(navOptimalInset(0), 0);
     expect(navOptimalInset(double.nan), 0);
     // 有字：栏高64 格82
     final g = navCapsuleGeometry(
       barH: 64,
-      itemW: 82,
+      itemW: navGoldenItemW(64),
       inset: navOptimalInset(64),
     );
-    expect(g.capsuleH, closeTo(42.667, 0.001));
-    expect(g.capsuleW / g.capsuleH, closeTo(1.42, 0.02));
+    expect(g.capsuleH, closeTo(52, 0.01));
+    // 图标22+文字14.4 整组在胶囊内留呼吸
+    expect(g.capsuleH, greaterThan(22 + 14.4 + 8));
     expect((64 - g.capsuleH) / 2, closeTo(g.inset, 0.001));
-    expect((82 - g.capsuleW) / 2, closeTo(g.inset, 0.001));
+    expect((navGoldenItemW(64) - g.capsuleW) / 2, closeTo(g.inset, 0.001));
     // 无字：栏高52 格66
     final g2 = navCapsuleGeometry(
       barH: 52,
-      itemW: 66,
+      itemW: navGoldenItemW(52),
       inset: navOptimalInset(52),
     );
-    expect(g2.capsuleW / g2.capsuleH, closeTo(1.40, 0.02));
+    expect(g2.capsuleH, closeTo(42.25, 0.01));
     // 关撑开：格78 仍顺
     final g3 = navCapsuleGeometry(
       barH: 64,
-      itemW: 78,
+      itemW: navGoldenItemW(64),
       inset: navOptimalInset(64),
     );
-    expect(g3.capsuleW / g3.capsuleH, greaterThan(1.3));
+    expect(g3.capsuleH, closeTo(52, 0.01));
   });
 
   test('底窗圆角跟系统屏幕圆角，读不到回退28，极端钳制', () {

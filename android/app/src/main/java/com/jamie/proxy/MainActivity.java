@@ -61,6 +61,8 @@ public class MainActivity extends FlutterActivity {
     private static final int REQ_ROUTE_EXPORT = 1005;
     private static final int REQ_AWA_FILE = 1006;
     private static final int REQ_KERNEL_FILE = 1007;
+    private static final int REQ_SCOPE_FILE = 1008;
+    private static final int REQ_SCOPE_EXPORT = 1009;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private EventChannel.EventSink sink;
@@ -72,7 +74,7 @@ public class MainActivity extends FlutterActivity {
     // 全量推送（冷启动/回前台/getSnapshot）重置哈希对齐。
     private static final String[] BIG_KEYS = {
             "configs", "groups", "connections", "customRoutes",
-            "bypassApps", "permissions", "presets", "iconColors",
+            "bypassApps", "permissions", "presets",
             "presetServices", "favoriteNodes"};
     private final java.util.Map<String, Integer> lastBlockHash =
             new java.util.HashMap<>();
@@ -108,6 +110,8 @@ public class MainActivity extends FlutterActivity {
     private MethodChannel.Result pendingRouteResult;
     private MethodChannel.Result pendingAwaResult;
     private MethodChannel.Result pendingKernelResult;
+    private MethodChannel.Result pendingScopeResult;
+    private String pendingScopeExportJson = "";
 
     private final Box.Listener boxListener = () -> pushSnapshot(false);
     // 一键导入深链待确认：订阅地址只存原生内存，不进快照/日志，
@@ -187,19 +191,26 @@ public class MainActivity extends FlutterActivity {
     @SuppressWarnings("deprecation") // TaskDescription 旧构造，兼容 API<33
     private void syncAccentSurfaces() {
         try {
+            reconcileIconAlias();
             int color = Prefs.iconDisplayColor(this);
-            // Builder.setIcon 只收资源 id，动态色猫图 Bitmap
+            // Builder.setIcon 只收资源 id，猫图 Bitmap
             // 只能走旧构造，保留。
+            // 后台任务图标与桌面当前图标统一
+            android.graphics.Bitmap taskIcon = Prefs.iconStyle(this) > 0
+                    ? Prefs.currentIconBitmap(this)
+                    : Prefs.catBitmap(this, 192, color);
             setTaskDescription(new ActivityManager.TaskDescription(
-                    Prefs.t(this, "appName"),
-                    Prefs.catBitmap(this, 192, color), 0xFFFFFFFF));
+                    Prefs.t(this, "appName"), taskIcon, 0xFFFFFFFF));
             getWindow().setBackgroundDrawable(
                     new ColorDrawable(Prefs.bg(this)));
-            if (!"manual".equals(Prefs.iconMode(this))) {
-                int idx = Prefs.nearestIconIndex(Prefs.accent(this));
-                if (idx != Prefs.iconIndex(this)) applyIconIndex(idx);
+            int style = Prefs.iconStyle(this);
+            if (Prefs.consumeIconMigratePending(this)) {
+                if (style <= 0) applyIconIndex(Prefs.iconIndex(this));
+                else applyIconStyle(style);
             }
-            if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
+            // Box.state 在主进程是镜像可能陈旧；以落盘期望状态为准，
+            // 连接中换图标/选色必刷通知，不再留旧图标。
+            if (Prefs.desiredOn(this) == 1) {
                 startService(new Intent(this, VpnSvc.class)
                         .setAction(VpnSvc.ACTION_REFRESH));
             }
@@ -630,7 +641,7 @@ public class MainActivity extends FlutterActivity {
             // 回调时连接已关或源址对不上）。主进程按四元组
             // 用 getConnectionOwnerUid 再反查一次兜底，
             // 只查未关闭连接，结果按四元组缓存。
-            if ((pkg.isEmpty() || "null".equals(pkg)) && uid <= 0) {
+            if (uid <= 0) {
                 long owner = resolveOwnerUid(cm);
                 if (owner > 0) {
                     uid = owner;
@@ -641,7 +652,15 @@ public class MainActivity extends FlutterActivity {
             // 内核给的常是进程名（com.x.y:persistent / .sandbox），
             // 直接查包失败图标全占位。归一化：去冒号后缀、逐段
             // 缩短试查；仍不行用 uid 反查包名兜底。
-            String[] app = resolveApp(pkg, uid);
+            String connId = String.valueOf(cm.getOrDefault("id", ""));
+            String[] app = connAppCache.get(connId);
+            if (app == null) {
+                app = resolveApp(pkg, uid);
+                if (!app[2].isEmpty() && !connId.isEmpty()) {
+                    if (connAppCache.size() >= 512) connAppCache.clear();
+                    connAppCache.put(connId, app);
+                }
+            }
             if (!app[2].isEmpty()) iconHit++;
             cm.put("appPackage", app[0]);
             cm.put("appName", app[1]);
@@ -717,7 +736,6 @@ public class MainActivity extends FlutterActivity {
         m.put("tunStrict", Prefs.tunStrict(this));
         m.put("tunAutoRoute", Prefs.tunAutoRoute(this));
         m.put("tunIpv6", Prefs.tunIpv6(this));
-        m.put("dynamicColor", Prefs.dynamicColor(this));
         m.put("customColor", Prefs.customColor(this));
         m.put("accent", Prefs.accent(this));
         m.put("accentExplicit", Prefs.accentExplicit(this));
@@ -725,18 +743,12 @@ public class MainActivity extends FlutterActivity {
         List<Integer> presets = new ArrayList<>();
         for (int p : Prefs.SEED_PRESETS) presets.add(p);
         m.put("presets", presets);
-        m.put("iconMode", Prefs.iconMode(this));
-        m.put("iconIndex", Prefs.iconIndex(this));
-        List<Integer> iconColors = new ArrayList<>();
-        for (int p : Prefs.ICON_COLORS) iconColors.add(p);
-        m.put("iconColors", iconColors);
+        m.put("iconStyle", Prefs.iconStyle(this));
         m.put("followSystemFont", Prefs.followSystemFont(this));
         m.put("animations", Prefs.animations(this));
-        m.put("navStyle", Prefs.navStyle(this));
-        m.put("cardOrder", Prefs.cardOrder(this));
         m.put("navPage", Prefs.navPage(this));
+        m.put("guideSeen", Prefs.guideSeen(this));
         m.put("navShowText", Prefs.navShowText(this));
-        m.put("navExpand", Prefs.navExpand(this));
         m.put("navShowHome", Prefs.navShow(this, "nav_show_home"));
         m.put("navShowConfigs", Prefs.navShow(this, "nav_show_configs"));
         m.put("navShowRules", Prefs.navShow(this, "nav_show_rules"));
@@ -790,7 +802,14 @@ public class MainActivity extends FlutterActivity {
         String name = "", icon = "";
         try {
             PackageManager pm = getPackageManager();
-            ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+            ApplicationInfo ai;
+            try {
+                ai = pm.getApplicationInfo(pkg, 0);
+            } catch (Throwable e) {
+                ai = pm.getApplicationInfo(pkg,
+                        PackageManager.MATCH_DISABLED_COMPONENTS
+                                | PackageManager.MATCH_UNINSTALLED_PACKAGES);
+            }
             name = String.valueOf(pm.getApplicationLabel(ai));
             Drawable d = pm.getApplicationIcon(ai);
             int size = 96;
@@ -816,6 +835,9 @@ public class MainActivity extends FlutterActivity {
     }
 
     private static long lastIconProbeAt = 0;
+    /** 连接 id -> 已识别应用，断开保留期内图标不丢。 */
+    private static final Map<String, String[]> connAppCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<String, Long> ownerCache =
             new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -885,6 +907,11 @@ public class MainActivity extends FlutterActivity {
             try {
                 String[] pkgs = getPackageManager()
                         .getPackagesForUid((int) uid);
+                if ((pkgs == null || pkgs.length == 0)
+                        && uid >= 100000) {
+                    pkgs = getPackageManager()
+                            .getPackagesForUid((int) (uid % 100000));
+                }
                 if (pkgs != null) {
                     // 共享 uid 多包：优先与进程名前缀一致的，
                     // 否则第一个有图标的。
@@ -1438,6 +1465,49 @@ public class MainActivity extends FlutterActivity {
                 }
                 break;
             }
+            case "importProxyScope": {
+                pendingScopeResult = result;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                try {
+                    startActivityForResult(intent, REQ_SCOPE_FILE);
+                } catch (Exception e) {
+                    pendingScopeResult = null;
+                    result.error("pick", String.valueOf(e.getMessage()),
+                            null);
+                }
+                break;
+            }
+            case "exportProxyScope": {
+                try {
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    o.put("kind", "prowl-proxy-scope");
+                    o.put("mode", intArg(call, "mode"));
+                    org.json.JSONArray arr = new org.json.JSONArray();
+                    List<String> pkgs = call.argument("packages");
+                    if (pkgs != null) for (String p : pkgs) arr.put(p);
+                    o.put("packages", arr);
+                    pendingScopeExportJson = o.toString(2);
+                } catch (Exception e) {
+                    result.error("export", e.getMessage(), null);
+                    break;
+                }
+                pendingScopeResult = result;
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/json");
+                intent.putExtra(Intent.EXTRA_TITLE,
+                        "prowl-proxy-scope.json");
+                try {
+                    startActivityForResult(intent, REQ_SCOPE_EXPORT);
+                } catch (Exception e) {
+                    pendingScopeResult = null;
+                    result.error("export",
+                            String.valueOf(e.getMessage()), null);
+                }
+                break;
+            }
             case "checkUpdate": {
                 boolean auto = Boolean.TRUE.equals(
                         call.<Boolean>argument("auto"));
@@ -1586,15 +1656,14 @@ public class MainActivity extends FlutterActivity {
                 pushSnapshot(true);
                 result.success(true);
                 break;
-            case "setDynamicColor":
-                Prefs.setDynamicColor(this, call.<Boolean>argument("value"));
+            case "clearCustomColor":
+                Prefs.clearCustomColor(this);
                 syncAccentSurfaces();
                 pushSnapshot(true);
                 result.success(true);
                 break;
             case "setCustomColor":
                 Prefs.setCustomColor(this, intArg(call, "value"));
-                Prefs.setDynamicColor(this, false);
                 syncAccentSurfaces();
                 pushSnapshot(true);
                 result.success(true);
@@ -1603,9 +1672,9 @@ public class MainActivity extends FlutterActivity {
                 String key = call.<String>argument("key");
                 java.util.Set<String> allowed = new java.util.HashSet<>(
                         java.util.Arrays.asList("follow_system_font",
-                                "animations", "nav_show_text", "nav_expand",
+                                "animations", "nav_show_text",
                                 "nav_show_home", "nav_show_configs",
-                                "nav_show_data"));
+                                "nav_show_data", "guide_seen"));
                 if (!allowed.contains(key)) {
                     result.error("pref", "unknown key", null);
                     break;
@@ -1615,39 +1684,17 @@ public class MainActivity extends FlutterActivity {
                 result.success(true);
                 break;
             }
-            case "setCardOrder":
-                Prefs.setCardOrder(this, call.<String>argument("value"));
-                pushSnapshot(true);
-                result.success(true);
-                break;
-            case "setNavStyle":
-                Prefs.setInt(this, "nav_style", intArg(call, "value"));
-                pushSnapshot(true);
-                result.success(true);
-                break;
             case "setNavPage":
                 Prefs.setNavPage(this, intArg(call, "value"));
                 result.success(true);
                 break;
-            case "setIconMode": {
-                String mode = call.<String>argument("value");
-                Prefs.setIconMode(this, mode);
-                if ("manual".equals(mode)) {
-                    applyIconIndex(Prefs.iconIndex(this));
+            case "setIconStyle": {
+                int style = intArg(call, "value");
+                if (style <= 0) {
+                    applyIconIndex(2);
                 } else {
-                    applyIconIndex(Prefs.nearestIconIndex(
-                            Prefs.iconSourceColor(this, mode)));
+                    applyIconStyle(style);
                 }
-                syncAccentSurfaces();
-                pushSnapshot(true);
-                result.success(true);
-                break;
-            }
-            case "setIconIndex": {
-                int idx = intArg(call, "value");
-                Prefs.setIconMode(this, "manual");
-                applyIconIndex(idx);
-                syncAccentSurfaces();
                 pushSnapshot(true);
                 result.success(true);
                 break;
@@ -2362,27 +2409,130 @@ public class MainActivity extends FlutterActivity {
         }
     }
 
-    /** 桌面图标色档切换：先启用新入口再禁用其余，DONT_KILL_APP。 */
+    /** 主流别名策略：全包只留一个 LAUNCHER 别名启用。
+     *  先启用新入口、再禁用其余全部，DONT_KILL_APP 不杀进程，
+     *  桌面不会出现双图标/图标消失窗口。 */
+    private void enableIconAlias(String alias) {
+        enableIconAliasOnce(alias);
+        // 小米/HyperOS 设置与桌面图标缓存旧状态：延迟重申一次
+        // 同状态（新启用、旧禁用），逼系统刷新缓存；守卫防用户
+        // 已切走时误改。非小米不做，避免无谓组件变更广播。
+        if (isXiaomi()) {
+            handler.postDelayed(() -> {
+                try {
+                    if (alias.equals(expectedIconAlias())) {
+                        enableIconAliasOnce(alias);
+                        Box.appendLog("icon alias reassert(mi): " + alias);
+                    }
+                } catch (Throwable e) {
+                    Box.appendLog("icon alias reassert failed: " + e);
+                }
+            }, 700);
+        }
+    }
+
+    /** 只做一轮启用/禁用，不再排延迟（重申与对账共用）。 */
+    private void enableIconAliasOnce(String alias) {
+        PackageManager pm = getPackageManager();
+        String pkg = getPackageName();
+        pm.setComponentEnabledSetting(
+                new android.content.ComponentName(pkg, "com.jamie.proxy." + alias),
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP);
+        for (String a : Prefs.ICON_ALIASES) {
+            if (!a.equals(alias)) pm.setComponentEnabledSetting(
+                    new android.content.ComponentName(pkg, "com.jamie.proxy." + a),
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP);
+        }
+        for (String a : Prefs.ICON_SCHEME_ALIASES) {
+            if (!a.equals(alias)) pm.setComponentEnabledSetting(
+                    new android.content.ComponentName(pkg, "com.jamie.proxy." + a),
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP);
+        }
+    }
+
+    private boolean isXiaomi() {
+        String m = (Build.MANUFACTURER + " " + Build.BRAND)
+                .toLowerCase(java.util.Locale.ROOT);
+        return m.contains("xiaomi") || m.contains("redmi")
+                || m.contains("poco");
+    }
+
+    /** 当前应启用的别名：与落盘 icon_style/icon_index 一处对齐。 */
+    private String expectedIconAlias() {
+        int style = Prefs.iconStyle(this);
+        if (style <= 0) return Prefs.ICON_ALIASES[Prefs.iconIndex(this)];
+        return Prefs.ICON_SCHEME_ALIASES[
+                Math.min(style - 1, Prefs.ICON_SCHEME_ALIASES.length - 1)];
+    }
+
+    private boolean aliasEnabled(String alias) {
+        int state = getPackageManager().getComponentEnabledSetting(
+                new android.content.ComponentName(
+                        getPackageName(), "com.jamie.proxy." + alias));
+        if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+            return true;
+        }
+        if (state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                || state
+                == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+                || state
+                == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED) {
+            return false;
+        }
+        // DEFAULT：跟清单，默认只 MainAliasBlue 启用
+        return "MainAliasBlue".equals(alias);
+    }
+
+    /** 别名对账：回前台/同步表面时核实际启用集与落盘是否一致，
+     *  多开/错开/全关（小米缓存漂移）立即按落盘修复并记日志。 */
+    private void reconcileIconAlias() {
+        try {
+            String expected = expectedIconAlias();
+            java.util.List<String> enabled = new java.util.ArrayList<>();
+            for (String a : Prefs.ICON_ALIASES) {
+                if (aliasEnabled(a)) enabled.add(a);
+            }
+            for (String a : Prefs.ICON_SCHEME_ALIASES) {
+                if (aliasEnabled(a)) enabled.add(a);
+            }
+            if (enabled.size() == 1 && enabled.get(0).equals(expected)) {
+                return;
+            }
+            Box.appendLog("icon alias reconcile: enabled=" + enabled
+                    + " expected=" + expected);
+            enableIconAlias(expected);
+            ProxyTileService.requestUpdate(this);
+            ProxyWidgetProvider.updateAll(this);
+        } catch (Throwable e) {
+            Box.appendLog("icon alias reconcile failed: " + e);
+        }
+    }
+
     private void applyIconIndex(int index) {
         try {
-            PackageManager pm = getPackageManager();
-            String pkg = getPackageName();
-            pm.setComponentEnabledSetting(
-                    new android.content.ComponentName(pkg,
-                            pkg + "." + Prefs.ICON_ALIASES[index]),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP);
-            for (int i = 0; i < Prefs.ICON_ALIASES.length; i++) {
-                if (i == index) continue;
-                pm.setComponentEnabledSetting(
-                        new android.content.ComponentName(pkg,
-                                pkg + "." + Prefs.ICON_ALIASES[i]),
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                        PackageManager.DONT_KILL_APP);
-            }
+            enableIconAlias(Prefs.ICON_ALIASES[index]);
             Prefs.setIconIndex(this, index);
+            Prefs.setIconStyle(this, 0);
+            ProxyTileService.requestUpdate(this);
+            ProxyWidgetProvider.updateAll(this);
+            syncAccentSurfaces();
         } catch (Throwable e) {
             Box.appendLog("icon apply failed: " + e);
+        }
+    }
+
+    private void applyIconStyle(int style) {
+        try {
+            enableIconAlias(Prefs.ICON_SCHEME_ALIASES[style - 1]);
+            Prefs.setIconStyle(this, style);
+            ProxyTileService.requestUpdate(this);
+            ProxyWidgetProvider.updateAll(this);
+            syncAccentSurfaces();
+        } catch (Throwable e) {
+            Box.appendLog("icon style apply failed: " + e);
         }
     }
 
@@ -2708,6 +2858,91 @@ public class MainActivity extends FlutterActivity {
                             e.getMessage(), null));
                 }
             }, "custom-route-file").start();
+        } else if (requestCode == REQ_SCOPE_FILE
+                || requestCode == REQ_SCOPE_EXPORT) {
+            MethodChannel.Result r = pendingScopeResult;
+            pendingScopeResult = null;
+            if (r == null) return;
+            if (resultCode != RESULT_OK || data == null
+                    || data.getData() == null) {
+                r.success("cancelled");
+                return;
+            }
+            Uri uri = data.getData();
+            boolean isExport = requestCode == REQ_SCOPE_EXPORT;
+            new Thread(() -> {
+                try {
+                    if (isExport) {
+                        try (java.io.OutputStream out =
+                                getContentResolver()
+                                        .openOutputStream(uri, "wt")) {
+                            out.write(pendingScopeExportJson
+                                    .getBytes(StandardCharsets.UTF_8));
+                            out.flush();
+                        }
+                        handler.post(() -> r.success("exported"));
+                        return;
+                    }
+                    String text;
+                    try (InputStream in = getContentResolver()
+                            .openInputStream(uri)) {
+                        ByteArrayOutputStream bos =
+                                new ByteArrayOutputStream();
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            bos.write(buf, 0, n);
+                            if (bos.size() > 4 * 1024 * 1024) {
+                                throw new Exception("file too large");
+                            }
+                        }
+                        text = new String(bos.toByteArray(),
+                                StandardCharsets.UTF_8).trim();
+                    }
+                    // 认导出 JSON、包名数组、纯文本包名清单三种
+                    int mode = -1;
+                    List<String> pkgs = new ArrayList<>();
+                    try {
+                        org.json.JSONObject o =
+                                new org.json.JSONObject(text);
+                        mode = o.optInt("mode", -1);
+                        org.json.JSONArray arr =
+                                o.optJSONArray("packages");
+                        if (arr == null) arr = o.optJSONArray("apps");
+                        if (arr == null) {
+                            arr = o.optJSONArray("bypassApps");
+                        }
+                        if (arr != null) {
+                            for (int i = 0; i < arr.length(); i++) {
+                                pkgs.add(arr.optString(i));
+                            }
+                        }
+                    } catch (Exception notObject) {
+                        try {
+                            org.json.JSONArray arr =
+                                    new org.json.JSONArray(text);
+                            for (int i = 0; i < arr.length(); i++) {
+                                pkgs.add(arr.optString(i));
+                            }
+                        } catch (Exception notArray) {
+                            for (String tok : text.split("[\\s,;]+")) {
+                                if (tok.contains(".")
+                                        && tok.matches(
+                                                "[A-Za-z0-9_.]+")) {
+                                    pkgs.add(tok);
+                                }
+                            }
+                        }
+                    }
+                    Map<String, Object> out = new HashMap<>();
+                    out.put("mode", mode);
+                    out.put("packages", pkgs);
+                    handler.post(() -> r.success(out));
+                } catch (Exception e) {
+                    handler.post(() -> r.error("scope",
+                            e.getMessage(), null));
+                }
+            }, "proxy-scope-file").start();
         } else if (requestCode == REQ_KERNEL_FILE) {
             MethodChannel.Result r = pendingKernelResult;
             pendingKernelResult = null;

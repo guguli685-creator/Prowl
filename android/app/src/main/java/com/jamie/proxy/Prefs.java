@@ -1,10 +1,10 @@
 package com.jamie.proxy;
 
+import com.jamie.prowl.R;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
-import android.app.WallpaperColors;
-import android.app.WallpaperManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -18,8 +18,8 @@ import java.util.Set;
 
 /**
  * 全部偏好与全局强调色的唯一来源。
- * 外观套件照搬 Lumen/Keyo：主题跟随系统、动态颜色取系统种子色、
- * 调色盘预设 + 全色轮，tonal 色阶一处派生。
+ * 外观套件：主题跟随系统、调色盘预设 + 全色轮，
+ * tonal 色阶一处派生。
  */
 public final class Prefs {
     private Prefs() {}
@@ -41,7 +41,6 @@ public final class Prefs {
             // 同步 commit 强制蓝白，并清掉「用户明确选色」标记；
             // 之后只有用户在设置里亲手改色盘/动态色才跟随。
             sp.edit()
-                    .putBoolean("dynamicColor", false)
                     .putInt("customColor", DEFAULT_ACCENT)
                     .putBoolean("accentExplicit", false)
                     .putBoolean("appearanceResetV10", true)
@@ -55,8 +54,7 @@ public final class Prefs {
                     .putBoolean("navTextResetV18", true)
                     .commit();
         }
-        // v0.28 新手开箱：新装（无配置/未选配置）默认动态颜色
-        // 跟壁纸、图标跟动态色；老用户（已有配置）一律不覆盖
+        // v0.28 新手开箱标记：老用户（已有配置）一律不覆盖
         // 已选外观与服务开关（服务开关没存过就冻结为空集，
         // 升级不突然改变分流）。清数据=新装，同样开箱默认。
         if (!sp.getBoolean("onboardV28", false)) {
@@ -68,11 +66,21 @@ public final class Prefs {
             SharedPreferences.Editor e = sp.edit()
                     .putBoolean("onboardV28", true)
                     .putBoolean("freshInstallV28", !oldUser);
-            if (!oldUser) {
-                e.putBoolean("dynamicColor", true)
-                        .putString("icon_mode", "dynamic");
-            } else if (!sp.contains("override_services")) {
+            if (oldUser && !sp.contains("override_services")) {
                 e.putStringSet("override_services", new HashSet<>());
+            }
+            e.commit();
+        }
+        // v0.95 残留清空：动态颜色/图标跟随模式已删，清旧存值；
+        // 旧经典风格归位清爽并落盘。
+        if (!sp.getBoolean("appearanceV95", false)) {
+            SharedPreferences.Editor e = sp.edit()
+                    .remove("dynamicColor").remove("icon_mode")
+                    .remove("nav_style").remove("nav_expand")
+                    .remove("card_order")
+                    .putBoolean("appearanceV95", true);
+            if (sp.getInt("theme_style", 1) != 2) {
+                e.putInt("theme_style", 1);
             }
             e.commit();
         }
@@ -95,13 +103,14 @@ public final class Prefs {
         sp(c).edit().putInt("theme", v).apply();
     }
 
-    /** 主题风格：0 经典 / 1 清爽（浅灰底白卡蓝强调），
-     *  与明暗三档独立，一处状态。 */
+    /** 主题风格：1 清爽 / 2 简洁，与明暗三档独立，一处状态。
+     *  旧经典（0）已删，读到旧值归位清爽。 */
     public static int themeStyle(Context c) {
-        return sp(c).getInt("theme_style", 0);
+        int v = sp(c).getInt("theme_style", 1);
+        return v == 2 ? 2 : 1;
     }
     public static void setThemeStyle(Context c, int v) {
-        sp(c).edit().putInt("theme_style", v).apply();
+        sp(c).edit().putInt("theme_style", v == 2 ? 2 : 1).apply();
     }
 
     public static boolean isDark(Context c) {
@@ -113,13 +122,9 @@ public final class Prefs {
         return mode == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    public static boolean dynamicColor(Context c) {
-        // v0.28 起新装默认开（跟壁纸更开箱）；老用户已存值优先。
-        return sp(c).getBoolean("dynamicColor", false);
-    }
-    public static void setDynamicColor(Context c, boolean on) {
-        sp(c).edit().putBoolean("dynamicColor", on)
-                .putBoolean("accentExplicit", true).apply();
+    /** 色盘状态：自选/默认两态一处派生，色盘只管主题不管图标。 */
+    public static String colorMode(Context c) {
+        return accentExplicit(c) ? "custom" : "default";
     }
     /** 用户是否在设置里亲手选过颜色；没选过一律蓝 #1B6EF3。 */
     public static boolean accentExplicit(Context c) {
@@ -128,39 +133,18 @@ public final class Prefs {
     public static int customColor(Context c) {
         return sp(c).getInt("customColor", DEFAULT_ACCENT);
     }
+    /** 色盘空选择：清自选色与显式标记，回默认蓝。 */
+    public static void clearCustomColor(Context c) {
+        sp(c).edit().remove("customColor").remove("accentExplicit").apply();
+    }
+    /** 选自选色原子一步：存色+显式标记。 */
     public static void setCustomColor(Context c, int color) {
         sp(c).edit().putInt("customColor", color)
                 .putBoolean("accentExplicit", true).apply();
     }
 
-    /**
-     * 壁纸真色：WallpaperColors 主色。system_accent1_500 在
-     * HyperOS 上是静态色不跟壁纸（Jamie 选了动态色窗口不变色
-     * 根因），只作兜底。
-     */
-    public static int wallpaperColor(Context c) {
-        try {
-            WallpaperManager wm = WallpaperManager.getInstance(c);
-            WallpaperColors wc = wm.getWallpaperColors(
-                    WallpaperManager.FLAG_SYSTEM);
-            if (wc != null && wc.getPrimaryColor() != null) {
-                return wc.getPrimaryColor().toArgb() | 0xFF000000;
-            }
-        } catch (Throwable ignored) { }
-        if (Build.VERSION.SDK_INT >= 31) {
-            try {
-                return c.getColor(android.R.color.system_accent1_500);
-            } catch (Exception ignored) { }
-        }
-        return DEFAULT_ACCENT;
-    }
-
-    /** 全局强调色：一处来源，顶栏/底栏/开关/图标全部读这里。
-     *  动态色开（新装默认/用户打开）直接取壁纸色；选自选色时
-     *  setCustomColor 会关动态色，两者不打架。没选过且动态关
-     *  才回默认蓝（老用户升级不被染）。 */
+    /** 全局强调色：一处来源。自选优先，没选过回默认蓝。 */
     public static int accent(Context c) {
-        if (dynamicColor(c)) return wallpaperColor(c);
         if (!accentExplicit(c)) return DEFAULT_ACCENT;
         return customColor(c);
     }
@@ -354,10 +338,9 @@ public final class Prefs {
         cv.drawPath(p, paint);
     }
 
-    /** 图标当前应显示的颜色：手动=所选色档，其余=全局强调色。 */
+    /** 信号猫固定蓝：色盘只管主题不管图标，完全解耦。 */
     public static int iconDisplayColor(Context c) {
-        if ("manual".equals(iconMode(c))) return ICON_COLORS[iconIndex(c)];
-        return accent(c);
+        return DEFAULT_ACCENT;
     }
 
     /** 预设种子：蓝（默认）/青绿/紫/绿/红棕，蓝排第一。 */
@@ -380,11 +363,126 @@ public final class Prefs {
             "MainAliasRose", "MainAliasOrange", "MainAliasPink", "MainAliasRed",
             "MainAliasCyan", "MainAliasIndigo", "MainAliasBrown", "MainAliasSlate",
             "MainAliasBlack", "MainAliasGold", "MainAliasMint", "MainAliasLavender"};
-    public static String iconMode(Context c) {
-        return sp(c).getString("icon_mode", "custom");
+    /** 图标方案：0 信号猫（可换色）/ 1 夜幕猫 / 2 经典白 / 3 深海蓝 /
+     *  4 信号蓝 / 5 黑金 / 6 薄荷 / 7 薰衣草 / 8 珊瑚 / 9-15 同名复刻款。 */
+    public static final String[] ICON_SCHEME_ALIASES = {
+            "MainAliasSchemeNight", "MainAliasSchemeClassic",
+            "MainAliasSchemeDeepSea", "MainAliasSchemeSignalBlue",
+            "MainAliasSchemeBlackGold", "MainAliasSchemeMint",
+            "MainAliasSchemeLavender", "MainAliasSchemeCoral",
+            // v0.91 复刻款（参考图 1:1 裁切，旧款全部保留）：9-15
+            "MainAliasReplicaClassic", "MainAliasReplicaDeepSea",
+            "MainAliasReplicaSignalBlue", "MainAliasReplicaBlackGold",
+            "MainAliasReplicaMint", "MainAliasReplicaLavender",
+            "MainAliasReplicaCoral"};
+    public static int iconStyle(Context c) {
+        android.content.SharedPreferences sp = sp(c);
+        int i = sp.getInt("icon_style", 0);
+        if (!sp.getBoolean("icon_style_v2", false)) {
+            // v0.90 迁移：旧 5 夜幕猫→1；旧 1-4（字母/盾牌/地球/纸飞机已删）→0 信号猫
+            int mapped = i == 5 ? 1 : 0;
+            sp.edit().putInt("icon_style", mapped)
+                    .putBoolean("icon_style_v2", true)
+                    .putBoolean("icon_migrate_pending", i >= 1 && i <= 5)
+                    .apply();
+            return mapped;
+        }
+        return i >= 0 && i <= ICON_SCHEME_ALIASES.length ? i : 0;
     }
-    public static void setIconMode(Context c, String m) {
-        sp(c).edit().putString("icon_mode", m).apply();
+    /** 迁移后需重启用对应别名（旧别名已删，防桌面图标消失），消费一次。 */
+    public static boolean consumeIconMigratePending(Context c) {
+        android.content.SharedPreferences sp = sp(c);
+        boolean pending = sp.getBoolean("icon_migrate_pending", false);
+        if (pending) sp.edit().putBoolean("icon_migrate_pending", false).apply();
+        return pending;
+    }
+    /** 当前桌面图标资源名：通知/磁贴/小部件与桌面统一生效。 */
+    public static String currentIconResName(Context c) {
+        int style = iconStyle(c);
+        if (style == 0) {
+            String[] names = {"teal","purple","blue","green","rose","orange",
+                "pink","red","cyan","indigo","brown","slate","black","gold",
+                "mint","lavender"};
+            return "ic_cat_" + names[iconIndex(c)];
+        }
+        String[] names = {"ic_scheme_night","ic_scheme_classic",
+            "ic_scheme_deepsea","ic_scheme_signalblue","ic_scheme_blackgold",
+            "ic_scheme_mint","ic_scheme_lavender","ic_scheme_coral",
+            "ic_replica_classic","ic_replica_deepsea","ic_replica_signalblue",
+            "ic_replica_blackgold","ic_replica_mint","ic_replica_lavender",
+            "ic_replica_coral"};
+        return names[Math.min(style - 1, names.length - 1)];
+    }
+    public static int currentIconRes(Context c) {
+        int id = c.getResources().getIdentifier(
+                currentIconResName(c), "mipmap", c.getPackageName());
+        return id != 0 ? id : R.mipmap.ic_replica_signalblue;
+    }
+    public static android.graphics.Bitmap currentIconBitmap(Context c) {
+        try {
+            android.graphics.drawable.Drawable d =
+                    c.getDrawable(currentIconRes(c));
+            if (d == null) return null;
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(
+                    192, 192, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(b);
+            d.setBounds(0, 0, 192, 192);
+            d.draw(canvas);
+            return b;
+        } catch (Throwable e) { return null; }
+    }
+    public static void setIconStyle(Context c, int i) {
+        sp(c).edit().putInt("icon_style", i).putBoolean("icon_style_v2", true).apply();
+        // 通知在 :kernel 进程构建，SharedPreferences 跨进程缓存
+        // 会读到旧图标（远古 bug）：同步写文件，通知侧读文件。
+        try {
+            java.io.File f = new java.io.File(c.getFilesDir(), "icon_style.txt");
+            java.io.FileWriter w = new java.io.FileWriter(f);
+            w.write(String.valueOf(i));
+            w.close();
+        } catch (Throwable ignored) { }
+    }
+    /** 通知侧当前图标样式：优先读跨进程文件，无文件回退偏好。 */
+    public static int iconStyleForNotification(Context c) {
+        try {
+            java.io.File f = new java.io.File(c.getFilesDir(), "icon_style.txt");
+            if (f.exists()) {
+                String v = new String(java.nio.file.Files.readAllBytes(
+                        f.toPath()), java.nio.charset.StandardCharsets.UTF_8).trim();
+                int i = Integer.parseInt(v);
+                if (i >= 0 && i <= ICON_SCHEME_ALIASES.length) return i;
+            }
+        } catch (Throwable ignored) { }
+        return iconStyle(c);
+    }
+    public static android.graphics.Bitmap currentIconBitmapForNotification(
+            Context c) {
+        int style = iconStyleForNotification(c);
+        String name;
+        if (style == 0) {
+            name = "ic_cat_blue";
+        } else {
+            String[] names = {"ic_scheme_night","ic_scheme_classic",
+                "ic_scheme_deepsea","ic_scheme_signalblue","ic_scheme_blackgold",
+                "ic_scheme_mint","ic_scheme_lavender","ic_scheme_coral",
+                "ic_replica_classic","ic_replica_deepsea","ic_replica_signalblue",
+                "ic_replica_blackgold","ic_replica_mint","ic_replica_lavender",
+                "ic_replica_coral"};
+            name = names[Math.min(style - 1, names.length - 1)];
+        }
+        try {
+            int id = c.getResources().getIdentifier(
+                    name, "mipmap", c.getPackageName());
+            android.graphics.drawable.Drawable d = c.getDrawable(
+                    id != 0 ? id : R.mipmap.ic_replica_signalblue);
+            if (d == null) return null;
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(
+                    192, 192, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(b);
+            d.setBounds(0, 0, 192, 192);
+            d.draw(canvas);
+            return b;
+        } catch (Throwable e) { return null; }
     }
     public static int iconIndex(Context c) {
         int i = sp(c).getInt("icon_index", 2);
@@ -393,43 +491,20 @@ public final class Prefs {
     public static void setIconIndex(Context c, int i) {
         sp(c).edit().putInt("icon_index", i).apply();
     }
-    public static int iconSourceColor(Context c, String mode) {
-        if ("dynamic".equals(mode)) return wallpaperColor(c);
-        if ("custom".equals(mode)) return customColor(c);
-        return accent(c);
-    }
-    public static int nearestIconIndex(int color) {
-        float[] hsv = new float[3];
-        Color.colorToHSV(color, hsv);
-        if (hsv[1] < 0.12f) return ICON_COLORS.length - 1;
-        int best = 0; double bestScore = Double.MAX_VALUE;
-        for (int i = 0; i < ICON_COLORS.length; i++) {
-            float[] o = new float[3];
-            Color.colorToHSV(ICON_COLORS[i], o);
-            double dh = Math.abs(hsv[0] - o[0]) % 360;
-            if (dh > 180) dh = 360 - dh;
-            double score = dh / 180.0 + Math.abs(hsv[1] - o[1]) * 0.5
-                    + Math.abs(hsv[2] - o[2]) * 0.3;
-            if (score < bestScore) { bestScore = score; best = i; }
-        }
-        return best;
-    }
     public static boolean followSystemFont(Context c) {
         return sp(c).getBoolean("follow_system_font", true);
     }
     public static boolean animations(Context c) {
         return sp(c).getBoolean("animations", true);
     }
-    /** 菜单栏样式：0 悬浮栏 / 1 底部栏 / -1 未选（跟风格默认）。 */
-    public static int navStyle(Context c) { return sp(c).getInt("nav_style", -1); }
     public static boolean navShowText(Context c) {
         return sp(c).getBoolean("nav_show_text", true);
     }
-    public static boolean navExpand(Context c) {
-        return sp(c).getBoolean("nav_expand", true);
-    }
     public static boolean navShow(Context c, String key) {
         return sp(c).getBoolean(key, true);
+    }
+    public static boolean guideSeen(Context c) {
+        return sp(c).getBoolean("guide_seen", false);
     }
     public static void setBool(Context c, String key, boolean v) {
         sp(c).edit().putBoolean(key, v).apply();
@@ -437,14 +512,6 @@ public final class Prefs {
     public static void setInt(Context c, String key, int v) {
         sp(c).edit().putInt(key, v).apply();
     }
-    /** 首页卡片顺序：speed,live,control 逗号串，默认流量+活跃上开关下。 */
-    public static String cardOrder(Context c) {
-        return sp(c).getString("card_order", "speed,live,control");
-    }
-    public static void setCardOrder(Context c, String v) {
-        sp(c).edit().putString("card_order", v).apply();
-    }
-
     // ---- 代理模式：0 智能 / 1 全局 / 2 直连，一处状态多处联动。
     // 规则是隐藏逻辑（Jamie：难的东西不要留给用户）：智能模式
     // 内部固定绕过大陆+屏蔽广告+服务分流，用户没有开关，
@@ -927,7 +994,8 @@ public final class Prefs {
             while (it.hasNext()) {
                 String k = it.next();
                 int v = o.optInt(k, 0);
-                if (v > 0) out.put(k, v);
+                // 超时/失败也回填：初始化即有超时分类、隐藏生效
+                if (v > 0 || v == -1 || v == -3) out.put(k, v);
             }
         } catch (Exception ignored) { }
         return out;
@@ -938,7 +1006,8 @@ public final class Prefs {
             org.json.JSONObject o = new org.json.JSONObject();
             for (java.util.Map.Entry<String, Integer> e
                     : delays.entrySet()) {
-                if (e.getValue() != null && e.getValue() > 0) {
+                if (e.getValue() != null && (e.getValue() > 0
+                        || e.getValue() == -1 || e.getValue() == -3)) {
                     o.put(e.getKey(), e.getValue());
                 }
             }

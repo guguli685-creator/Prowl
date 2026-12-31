@@ -56,6 +56,12 @@ final class MihomoYaml {
 
     static Result build(Context c, String content, String configId,
                         int tunFd, String secret) throws Exception {
+        return build(c, content, configId, tunFd, secret, 0);
+    }
+
+    static Result build(Context c, String content, String configId,
+                        int tunFd, String secret,
+                        int controllerPort) throws Exception {
         String managed = Store.generateManaged(c, content, configId);
         JSONObject root = new JSONObject(managed);
         JSONArray outs = root.optJSONArray("outbounds");
@@ -97,7 +103,13 @@ final class MihomoYaml {
                 : mode == 2 ? "direct" : "rule").append('\n');
         y.append("log-level: warning\n");
         y.append("ipv6: ").append(Prefs.tunIpv6(c)).append('\n');
-        y.append("external-controller: 127.0.0.1:19090\n");
+        // 控制端口每次启动分配空闲口：固定 19090 时新旧包
+        // 共存（com.jamie.proxy + com.jamie.prowl）旧版
+        // mihomo 占口，新版 API 验证撞旧 secret 必 401
+        // 回退 sing-box，表现为只有 mihomo 跑不了。
+        y.append("external-controller: 127.0.0.1:")
+                .append(controllerPort > 0 ? controllerPort
+                        : 19090).append('\n');
         y.append("secret: ").append(q(secret)).append('\n');
         y.append("unified-delay: true\n");
         y.append("find-process-mode: strict\n");
@@ -128,13 +140,14 @@ final class MihomoYaml {
         // nameserver/direct 纯 IP 国内直连，fallback 带
         // #入口组 明确走代理组解析国外域名，不绕规则。
         y.append("  respect-rules: false\n");
-        y.append("  enhanced-mode: fake-ip\n");
+        y.append("  enhanced-mode: ").append(mode == 2 ? "redir-host" : "fake-ip").append('\n');
         y.append("  fake-ip-range: 198.18.0.1/16\n");
         y.append("  fake-ip-filter:\n");
         for (String h : CC_HOSTS) {
             y.append("    - ").append(q(h)).append('\n');
         }
-        if (Prefs.rulesMaster(c) && Prefs.bypassCn(c)) {
+        // 模式最高：智能国内直连恒定进 filter 拿真实 IP
+        if (mode == 0) {
             y.append("    - 'geosite:cn'\n");
         }
         y.append("  default-nameserver:\n    - 223.5.5.5\n"
@@ -261,14 +274,15 @@ final class MihomoYaml {
             // 本身可能被 private 集收录，no-resolve 会把
             // 国外域名连接误判直连到假 IP。先解析真实 IP
             // 再判（解析走 nameserver-policy 分工）。
-            rules.add("GEOIP,private,DIRECT");
             if (Prefs.adBlock(c)) {
                 rules.add("GEOSITE,category-ads-all,REJECT");
             }
-            if (Prefs.bypassCn(c)) {
-                rules.add("GEOSITE,cn,DIRECT");
-                rules.add("GEOIP,cn,DIRECT");
-            }
+        }
+        if (mode == 0) {
+            // 模式最高：智能国内直连不被绕过/总开关压过
+            rules.add("GEOIP,private,DIRECT");
+            rules.add("GEOSITE,cn,DIRECT");
+            rules.add("GEOIP,cn,DIRECT");
         }
         rules.add("MATCH," + (mode == 2 ? "DIRECT" : entry));
         for (String rule : rules) {

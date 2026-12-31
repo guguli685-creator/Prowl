@@ -1,5 +1,7 @@
 package com.jamie.proxy;
 
+import com.jamie.prowl.R;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -358,6 +360,19 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         }
     }
 
+    /** 分配空闲回环端口（mihomo 控制口）：新旧包共存
+     *  时固定口被旧版占住，新版必撞。失败回 19090。 */
+    private static int freeLoopbackPort() {
+        try (java.net.ServerSocket ss =
+                     new java.net.ServerSocket(0, 1,
+                             java.net.InetAddress
+                                     .getByName("127.0.0.1"))) {
+            return ss.getLocalPort();
+        } catch (Throwable e) {
+            return 19090;
+        }
+    }
+
     /** mihomo 启动：建 TUN（protect 钩子防回环，CMFA
      *  DefaultSocketHook 同路；自身包名排除双保险）
      *  -> YAML 直喂 -> 桥启动。
@@ -443,15 +458,17 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                             + " ipv6=" + Prefs.tunIpv6(this));
             Box.step("mihomo-yaml-build");
             String secret = MihomoEngine.newSecret();
+            int controllerPort = freeLoopbackPort();
             MihomoYaml.Result built = MihomoYaml.build(
-                    this, content, meta.id, fd, secret);
+                    this, content, meta.id, fd, secret,
+                    controllerPort);
             if (built.skippedNodes > 0) {
                 Box.appendLog("mihomo skipped unsupported nodes: "
                         + built.skippedNodes);
             }
             String err = MihomoEngine.start(
                     this, built.yaml, built.entryGroup, secret,
-                    built.selections, fd);
+                    built.selections, fd, controllerPort);
             if (err != null) {
                 try {
                     android.os.ParcelFileDescriptor

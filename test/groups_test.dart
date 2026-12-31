@@ -112,7 +112,6 @@ void main() {
             onToggleSort: () => sortToggled = true,
             onToggleHide: () => hideToggled = true,
             onToggleFavorite: (t) => favToggled = t,
-            onRefresh: () async {},
           ),
         ),
       ),
@@ -156,7 +155,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('group sheet: fixed height, pull refresh, barrier dismiss', (
+  testWidgets('group sheet: fixed height, no pull refresh, barrier dismiss', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 800);
@@ -164,7 +163,6 @@ void main() {
     addTearDown(tester.view.reset);
     final snap = Snap()
       ..m = {'groups': groups, 'hideTimeout': true, 'sortByDelay': true};
-    var refreshed = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -181,7 +179,6 @@ void main() {
                   onToggleSort: () {},
                   onToggleHide: () {},
                   onToggleFavorite: (_) {},
-                  onRefresh: () async => refreshed++,
                 ),
               ),
               child: const Text('open'),
@@ -196,14 +193,8 @@ void main() {
         .getSize(find.byKey(const ValueKey('group-sheet-fixed')))
         .height;
     expect(h1, closeTo(640, 1));
-    // 下拉列表真刷新
-    await tester.fling(
-      find.byKey(const ValueKey('sheet-refresh')),
-      const Offset(0, 300),
-      1000,
-    );
-    await tester.pumpAndSettle();
-    expect(refreshed, greaterThan(0));
+    // 节点页无下拉刷新
+    expect(find.byType(RefreshIndicator), findsNothing);
     // 高度不跳
     final h2 = tester
         .getSize(find.byKey(const ValueKey('group-sheet-fixed')))

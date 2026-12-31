@@ -36,6 +36,7 @@ final class MihomoEngine {
     static volatile boolean running = false;
     static volatile String secret = "";
     static volatile String entryGroup = "";
+    static volatile int controllerPort = 19090;
     /** 账本记录（快照同形 JSON），KernelBridgeService 直读。 */
     static volatile List<JSONObject> records = new ArrayList<>();
     private static Thread pollThread;
@@ -83,7 +84,8 @@ final class MihomoEngine {
     static synchronized String start(Context c, String yaml,
                                      String entry, String yamlSecret,
                                      Map<String, String> selections,
-                                     int tunFd) {
+                                     int tunFd, int port) {
+        if (port > 0) controllerPort = port;
         // 单一来源：YAML 里的 secret 与请求头必须同一个值。
         // 旧版 start() 又生成新 secret 覆盖，接口必 401。
         secret = yamlSecret == null ? "" : yamlSecret;
@@ -149,7 +151,8 @@ final class MihomoEngine {
         closedLogCount = 0;
         udpNoReplyCount = 0;
         running = true;
-        CoreLog.log(c, "mihomo", "api-verify", "ok", -1, "");
+        CoreLog.log(c, "mihomo", "api-verify", "ok", -1,
+                "port=" + controllerPort);
         int myGen = ++gen;
         lastUpTotal = 0;
         lastDownTotal = 0;
@@ -605,7 +608,13 @@ final class MihomoEngine {
         long uid = meta.optLong("uid");
         rec.put("uid", uid);
         rec.put("pid", 0);
-        rec.put("appPackage", meta.optString("process"));
+        String proc = meta.optString("process");
+        if (proc.isEmpty()) {
+            String pp = meta.optString("processPath");
+            if (!pp.isEmpty()) proc = pp.substring(
+                    pp.lastIndexOf('/') + 1);
+        }
+        rec.put("appPackage", proc);
         // 内部 DoH 上游连接标记：活动页归 DNS 页不刷屏。
         rec.put("internalDns", host.isEmpty()
                 && ("1.1.1.1".equals(destIp)
@@ -694,7 +703,7 @@ final class MihomoEngine {
     static JSONObject api(String method, String path, String body)
             throws Exception {
         HttpURLConnection conn = (HttpURLConnection)
-                new URL("http://127.0.0.1:19090" + path)
+                new URL("http://127.0.0.1:" + controllerPort + path)
                         .openConnection();
         conn.setRequestMethod(method);
         conn.setConnectTimeout(2000);
@@ -761,7 +770,9 @@ final class MihomoEngine {
                 // 这里只测真节点。
                 continue;
             }
-            if ("urltest".equals(item[1])) continue;
+            if ("urltest".equals(item[1]) || "direct".equals(item[1])
+                    || "block".equals(item[1])
+                    || "dns".equals(item[1])) continue;
             nodes.add(item[0]);
         }
         if (nodes.isEmpty()) return false;

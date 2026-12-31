@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.jamie.proxy"
+    namespace = "com.jamie.prowl"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.jamie.proxy"
+        applicationId = "com.jamie.prowl"
         minSdk = 29
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

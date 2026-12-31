@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -244,7 +245,7 @@ Widget _optIcon(
   } else if (icon == Icons.home || icon == Icons.home_outlined) {
     scale = 0.98;
     dy = 0.01;
-  } else if (icon == Icons.rule || icon == Icons.rule_outlined) {
+  } else if (icon == Icons.inventory_2 || icon == Icons.inventory_2_outlined) {
     scale = 1.08;
     dx = 0.01;
   } else if (icon == Icons.settings || icon == Icons.settings_outlined) {
@@ -341,6 +342,19 @@ Widget _optIcon(
 // 页面边距按屏宽适配，大字体靠 minHeight+换行不截断。
 const Color _seedBlue = Color(0xFF1B6EF3);
 
+/// 图标主题色：应用图标时外观自动跟随（经典白回默认蓝）。
+/// null = 清除自选色回默认。
+Color? iconThemeColor(int style) => switch (style) {
+  0 || 4 || 11 => _seedBlue,
+  1 => const Color(0xFF2B3A67),
+  3 || 10 => const Color(0xFF0B3C6C),
+  5 || 12 => const Color(0xFFC9A227),
+  6 || 13 => const Color(0xFF2EBF9B),
+  7 || 14 => const Color(0xFF8B7CF0),
+  8 || 15 => const Color(0xFFFF7A66),
+  _ => null,
+};
+
 void _reportError(Object error, StackTrace? stack) {
   _methods
       .invokeMethod('logError', {'message': '$error\n$stack'})
@@ -431,12 +445,12 @@ const _str = <String, List<String>>{
     '국내 직결, 해외는 프록시, 자동 설정',
   ],
   'modeGlobalSub': ['全部走代理', 'Everything via proxy', 'すべてプロキシ経由', '전부 프록시 경유'],
-  'bypassCn': ['绕过中国大陆', 'Bypass mainland China', '中国本土を迂回', '중국 본토 우회'],
+  'bypassCn': ['国内直连', 'China direct', '国内直結', '국내 직결'],
   'bypassCnSub': [
-    '智能模式国内直连，关掉国内也走代理',
-    'China direct in Smart mode; off sends it via proxy too',
-    'スマート時国内直結、オフで国内もプロキシ経由',
-    '스마트 모드 국내 직결, 끄면 국내도 프록시 경유',
+    '国内不走代理',
+    'China traffic skips the proxy',
+    '国内はプロキシを通らない',
+    '국내 트래픽은 프록시 우회',
   ],
   'modeDirectSub': ['全部不走代理', 'Everything direct', 'すべて直接接続', '전부 직접 연결'],
   'currentConfig': ['当前配置', 'Current config', '現在の設定', '현재 설정'],
@@ -755,20 +769,13 @@ const _str = <String, List<String>>{
   'themeLight': ['浅色', 'Light', 'ライト', '라이트'],
   'themeDark': ['深色', 'Dark', 'ダーク', '다크'],
   'themeStyle': ['风格', 'Style', 'スタイル', '스타일'],
-  'styleClassic': ['经典', 'Classic', 'クラシック', '클래식'],
   'styleFresh': ['清爽', 'Fresh', 'フレッシュ', '프레시'],
+  'styleSimple': ['简洁', 'Simple', 'シンプル', '심플'],
   'themeSub': [
     '跟随系统、浅色或深色',
     'System, light or dark',
     'システム・ライト・ダーク',
     '시스템·라이트·다크',
-  ],
-  'dynamicColor': ['动态颜色', 'Dynamic color', 'ダイナミックカラー', '다이내믹 색상'],
-  'dynamicSub': [
-    '跟随壁纸取色',
-    'Follow wallpaper colors',
-    '壁紙の色に合わせる',
-    '배경화면 색상 따르기',
   ],
   'palette': ['色盘', 'Palette', 'パレット', '팔레트'],
   'paletteSub': [
@@ -819,14 +826,24 @@ const _str = <String, List<String>>{
   'preview': ['预览', 'Preview', 'プレビュー', '미리보기'],
   'customColorTile': ['自定义', 'Custom', 'カスタム', '사용자 지정'],
   'appIcon': ['软件图标', 'App icon', 'アプリアイコン', '앱 아이콘'],
-  'iconFollowDynamic': [
-    '跟随动态色彩',
-    'Follow dynamic color',
-    'ダイナミックカラーに追従',
-    '동적 색상 따르기',
-  ],
-  'iconFollowCustom': ['跟随自选颜色', 'Follow chosen color', '選択色に追従', '선택 색상 따르기'],
-  'iconManual': ['手动选色', 'Pick manually', '手動で選択', '수동 선택'],
+  'iconSchemeCat': ['信号猫', 'Signal cat', 'シグナル猫', '신호 고양이'],
+  'iconSchemeNight': ['夜幕猫', 'Night cat', '夜の猫', '밤 고양이'],
+  'iconSchemeClassic': ['经典白', 'Classic white', 'クラシック白', '클래식 화이트'],
+  'iconSchemeDeepSea': ['深海蓝', 'Deep sea', '深海ブルー', '딥씨 블루'],
+  'iconSchemeSignalBlue': ['信号蓝', 'Signal blue', 'シグナルブルー', '시그널 블루'],
+  'iconSchemeBlackGold': ['黑金', 'Black gold', 'ブラックゴールド', '블랙 골드'],
+  'iconSchemeMint': ['薄荷', 'Mint', 'ミント', '민트'],
+  'iconSchemeLavender': ['薰衣草', 'Lavender', 'ラベンダー', '라벤더'],
+  'iconSchemeCoral': ['珊瑚', 'Coral', 'コーラル', '코랄'],
+  'iconReplicaClassic': ['经典白', 'Classic', 'クラシック', '클래식'],
+  'iconReplicaDeepSea': ['深海蓝', 'Deep sea', '深海', '딥씨'],
+  'iconReplicaSignalBlue': ['信号蓝', 'Signal', 'シグナル', '시그널'],
+  'iconReplicaBlackGold': ['黑金', 'Black gold', '黒金', '블랙골드'],
+  'iconReplicaMint': ['薄荷', 'Mint', 'ミント', '민트'],
+  'iconReplicaLavender': ['薰衣草', 'Lavender', 'ラベンダー', '라벤더'],
+  'iconReplicaCoral': ['珊瑚', 'Coral', 'コーラル', '코랄'],
+  'iconApply': ['应用图标', 'Apply icon', 'アイコンを適用', '아이콘 적용'],
+  'iconApplied': ['已应用', 'Applied', '適用済み', '적용됨'],
   'followSystemFont': [
     '跟随系统字体',
     'Follow system font size',
@@ -834,17 +851,8 @@ const _str = <String, List<String>>{
     '시스템 글꼴 크기 따르기',
   ],
   'animations': ['动画效果', 'Animations', 'アニメーション', '애니메이션'],
-  'navStyle': ['菜单栏样式', 'Nav bar style', 'バーのスタイル', '메뉴바 스타일'],
-  'navFloating': ['悬浮栏', 'Floating bar', 'フローティングバー', '플로팅 바'],
-  'navBottom': ['底部栏', 'Bottom bar', 'ボトムバー', '하단 바'],
   'navShowText': ['显示文字', 'Show labels', 'ラベルを表示', '텍스트 표시'],
-  'navExpand': ['文字撑开', 'Expand selected label', '選択ラベルを展開', '선택 텍스트 펼치기'],
   'navShowItems': ['菜单栏显示', 'Nav bar items', 'バー項目', '메뉴바 항목'],
-  'cardOrder': ['卡片顺序', 'Card order', 'カード順', '카드 순서'],
-  'cardSpeed': ['流量', 'Traffic', '通信量', '트래픽'],
-  'cardLive': ['活跃 · 内存', 'Active · Memory', '接続 · メモリ', '활성 · 메모리'],
-  'cardControl': ['开关', 'Switch', 'スイッチ', '스위치'],
-  'cardReset': ['恢复默认顺序', 'Reset order', '既定に戻す', '기본 순서로'],
   'permBoot': [
     '开机自启（订阅更新）',
     'Boot (subscription update)',
@@ -996,6 +1004,68 @@ const _str = <String, List<String>>{
     'China direct, abroad via proxy, fastest node auto-selected — preconfigured.',
     '国内直結・海外プロキシ・最速ノード自動選択は設定済みです。',
     '국내 직결·해외 프록시·최速 노드 자동 선택이 설정되어 있습니다.',
+  ],
+  // 设置引导 v0.99
+  'setupGuide': ['设置引导', 'Setup guide', 'セットアップガイド', '설정 가이드'],
+  'guideImport': ['导入订阅', 'Import subscription', '購読を読み込む', '구독 가져오기'],
+  'guideImportSub': [
+    '复制机场给的订阅链接，粘贴就能导入',
+    'Copy your subscription link and paste to import',
+    '購読リンクをコピーして貼り付けるだけ',
+    '구독 링크를 복사해 붙여넣으면 됩니다',
+  ],
+  'guideConnect': ['打开开关连接', 'Turn on to connect', 'スイッチを入れて接続', '스위치를 켜서 연결'],
+  'guideConnectSub': [
+    '系统弹窗选允许 VPN，之后打开自动连',
+    'Allow VPN in the system dialog; auto-connects after',
+    'システムでVPNを許可。以後は自動接続',
+    '시스템 창에서 VPN 허용, 이후 자동 연결',
+  ],
+  'guideNode': ['选节点', 'Pick a node', 'ノードを選ぶ', '노드 선택'],
+  'guideNodeSub': [
+    '自动选择已配好，首页点分组可手动选',
+    'Auto-select is ready; tap a group on Home to pick manually',
+    '自動選択は設定済み。ホームで手動選択も可',
+    '자동 선택 준비 완료, 홈에서 수동 선택 가능',
+  ],
+  'guideModeTitle': ['模式怎么选', 'Choosing a mode', 'モードの選び方', '모드 선택'],
+  'guideCommon': ['常用设置', 'Common settings', 'よく使う設定', '자주 쓰는 설정'],
+  'guidePermSub': [
+    '保活与通知，防后台被杀断连',
+    'Keep-alive and notifications',
+    '常駐と通知、バックグラウンド対策',
+    '유지와 알림, 백그라운드 종료 방지',
+  ],
+  'guideLookSub': [
+    '主题、色盘、软件图标',
+    'Theme, palette and app icon',
+    'テーマ・パレット・アイコン',
+    '테마·팔레트·앱 아이콘',
+  ],
+  'guideNodeSubSub': [
+    '更新订阅、测速与节点选项',
+    'Subscription updates and node options',
+    '購読更新とノード設定',
+    '구독 업데이트와 노드 옵션',
+  ],
+  'guideKernelSub': [
+    'sing-box / mihomo / Concord 切换',
+    'Switch sing-box / mihomo / Concord',
+    'sing-box / mihomo / Concord 切替',
+    'sing-box / mihomo / Concord 전환',
+  ],
+  'guideConnectBtn': ['立即连接', 'Connect now', '今すぐ接続', '지금 연결'],
+  'guideDone': [
+    '已连接，可以用了',
+    "Connected — you're set",
+    '接続済み、使えます',
+    '연결됨, 사용 가능',
+  ],
+  'guideImportFirst': [
+    '先导入订阅，再连接',
+    'Import a subscription first',
+    '先に購読を読み込んでください',
+    '먼저 구독을 가져오세요',
   ],
   'failVpn': [
     '没拿到 VPN 权限，连接开不了。点重新授权，在系统弹窗选允许。',
@@ -1306,28 +1376,11 @@ class Snap {
 
 final _snap = ValueNotifier<Snap>(Snap());
 
-/// 悬浮胶囊底栏：用户显式选的菜单栏样式优先；
-/// 未选时清爽风格默认悬浮、经典默认贴底。
-/// 旧版清爽强制悬浮，选底部栏不生效（真机）。
-bool _floatingNav(Snap snap) {
-  final nav = snap.intOr('navStyle', -1);
-  if (nav >= 0) return nav == 0;
-  return snap.integer('themeStyle') == 1;
-}
+/// 全风格底栏悬浮黄金比例（Jamie v0.95）：无贴底选项。
+bool _floatingNav(Snap snap) => true;
 
-/// 首页卡片顺序：落盘串解析，缺项补齐、重项去重，
-/// 默认流量+活跃内存上、开关下。
-List<String> cardOrderOf(Snap snap) {
-  const all = ['speed', 'live', 'control'];
-  final out = <String>[];
-  for (final id in snap.str('cardOrder').split(',')) {
-    if (all.contains(id) && !out.contains(id)) out.add(id);
-  }
-  for (final id in all) {
-    if (!out.contains(id)) out.add(id);
-  }
-  return out;
-}
+/// 首页布局固定（Jamie v0.95 删卡片顺序）：流量→活跃内存→开关。
+const homeCardOrder = ['speed', 'live', 'control'];
 
 /// 增量快照合并：原生大块字段（配置/分组/连接等）哈希未变
 /// 时不重推，Dart 保留旧值；带 _full 标记或本地为空时整表
@@ -1343,6 +1396,20 @@ Map<dynamic, dynamic> mergeSnapMap(
 }
 
 final _navKey = GlobalKey<NavigatorState>();
+final _pageStorageBucket = PageStorageBucket();
+// 设置各页后台保活：离开/切后台再回来状态不死（筛选/搜索/日志/未保存编辑）
+int _keepActivityTab = 0;
+String _keepActivityFilter = 'all';
+String _keepActivityQuery = '';
+String _keepDiagLog = '';
+String _keepCrashLog = '';
+String _keepCoreLog = '';
+Set<String>? _keepPerAppSelected;
+int? _keepPerAppMode;
+String _keepPerAppQuery = '';
+bool _keepKernelEdit = false;
+Set<String> _keepKernelSelected = {};
+Map<String, Object?>? _keepTunEdit;
 bool _updateDialogShowing = false;
 
 /// 本次打开已自动弹过的版本：同一版不重复弹，新版再弹；
@@ -1459,9 +1526,11 @@ void _maybeShowDeepLink(Snap snap) {
         FilledButton(
           onPressed: () async {
             Navigator.pop(dlgCtx);
-            _toast(ctx, t('importing'));
             try {
-              final r = await _call('confirmDeepLinkImport');
+              final r = await _withImportProgress(
+                ctx,
+                () => _call('confirmDeepLinkImport'),
+              );
               await _refresh();
               _pageRequest.value = 1;
               if (ctx.mounted && r is String) _toast(ctx, r);
@@ -1745,31 +1814,6 @@ Future<void> _refresh() async {
   } catch (_) {}
 }
 
-/// 下拉重测延迟（首页与节点底窗共用一条链）：真调 testDelay，
-/// 等测速真结束（无 -2 测速中且 TCP/代理轮结束）才回弹。
-Future<void> _retestDelay() async {
-  try {
-    await _call('testDelay');
-  } catch (_) {}
-  final deadline = DateTime.now().add(const Duration(seconds: 40));
-  while (DateTime.now().isBefore(deadline)) {
-    await _refresh();
-    var testing =
-        _snap.value.boolean('tcpTesting') ||
-        _snap.value.boolean('proxyTesting');
-    if (!testing) {
-      for (final g in _snap.value.list('groups')) {
-        for (final item in ((g as Map)['items'] as List? ?? const [])) {
-          if (((item as Map)['delay'] as num?) == -2) testing = true;
-        }
-      }
-    }
-    if (!testing) break;
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-  }
-  await _refresh();
-}
-
 Future<Object?> _call(String method, [Map<String, Object?>? args]) async {
   try {
     return await _methods.invokeMethod(method, args);
@@ -1982,7 +2026,8 @@ Future<T?> _showProwlSheet<T>({
   builder: builder,
   isScrollControlled: isScrollControlled,
   isDismissible: isDismissible,
-  showDragHandle: showDragHandle,
+  enableDrag: true,
+  showDragHandle: showDragHandle ?? isDismissible,
   backgroundColor: backgroundColor,
   barrierColor: barrierColor,
   sheetAnimationStyle: AnimationStyle(
@@ -1994,7 +2039,7 @@ Future<T?> _showProwlSheet<T>({
 );
 
 /// 柔和粉彩 tonal：全部由 seed 同色相派生（只变饱和/明度，绝不移色相），
-/// 杜绝 fromSeed expressive 那种绿/粉串色。seed 为色盘/动态色选择，默认蓝。
+/// 杜绝 fromSeed expressive 那种绿/粉串色。seed 为色盘选择，默认蓝。
 Color _tonal(Color seed, double saturation, double lightness) {
   final hsl = HSLColor.fromColor(seed);
   // 灰色 seed 保持灰，不硬造色相
@@ -2008,11 +2053,10 @@ Color _tonal(Color seed, double saturation, double lightness) {
 /// 清爽风格（吸收 ClashBorbo 式浅灰底/白卡/蓝强调，
 /// 做 Prowl 自己的）：表面中性灰不染色，强调色仍走
 /// 色盘 seed（默认蓝），明暗三档照常。
-ColorScheme _scheme(Color seed, Brightness b, {bool fresh = false}) {
-  final base = _schemeClassic(seed, b);
-  if (!fresh) return base;
+ColorScheme _scheme(Color seed, Brightness b, {bool simple = false}) {
+  final base = _schemeBase(seed, b);
   if (b == Brightness.dark) {
-    return base.copyWith(
+    final scheme = base.copyWith(
       surface: const Color(0xFF131417),
       onSurface: const Color(0xFFF2F3F5),
       onSurfaceVariant: const Color(0xFFA7ABB3),
@@ -2024,8 +2068,16 @@ ColorScheme _scheme(Color seed, Brightness b, {bool fresh = false}) {
       outline: const Color(0xFF6B7078),
       outlineVariant: const Color(0xFF33373F),
     );
+    // 简洁：选中胶囊浅灰，不染色
+    return simple
+        ? scheme.copyWith(
+            surface: const Color(0xFF101114),
+            primaryContainer: const Color(0xFF2C2F36),
+            onPrimaryContainer: const Color(0xFFF2F3F5),
+          )
+        : scheme;
   }
-  return base.copyWith(
+  final scheme = base.copyWith(
     surface: const Color(0xFFF2F3F5),
     onSurface: const Color(0xFF17191C),
     onSurfaceVariant: const Color(0xFF6B7078),
@@ -2037,9 +2089,16 @@ ColorScheme _scheme(Color seed, Brightness b, {bool fresh = false}) {
     outline: const Color(0xFFB9BEC7),
     outlineVariant: const Color(0xFFE3E6EA),
   );
+  return simple
+      ? scheme.copyWith(
+          surface: const Color(0xFFF7F7F8),
+          primaryContainer: const Color(0xFFE8EAED),
+          onPrimaryContainer: const Color(0xFF17191C),
+        )
+      : scheme;
 }
 
-ColorScheme _schemeClassic(Color seed, Brightness b) {
+ColorScheme _schemeBase(Color seed, Brightness b) {
   if (b == Brightness.dark) {
     final primary = _tonal(seed, 0.55, 0.78);
     return ColorScheme(
@@ -2161,6 +2220,32 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
     }
   }
 
+  bool _firstGuideShown = false;
+
+  /// 初始化初次：复用设置引导页，打开即弹权限（全部开启同链路），
+  /// 只弹一次，标记落盘；老用户有配置不打扰。
+  void _maybeFirstGuide() {
+    if (_firstGuideShown) return;
+    final snap = _snap.value;
+    if (!snap.m.containsKey('guideSeen') || snap.boolean('guideSeen')) return;
+    if (snap.list('configs').isNotEmpty) {
+      _call('setPrefBool', {
+        'key': 'guide_seen',
+        'value': true,
+      }).catchError((_) => null);
+      return;
+    }
+    _firstGuideShown = true;
+    _call('setPrefBool', {
+      'key': 'guide_seen',
+      'value': true,
+    }).catchError((_) => null);
+    final ctx = _navKey.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    Navigator.push(ctx, _route(ctx, const GuidePage()));
+    _call('permAll').catchError((_) => null);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _resumed = state == AppLifecycleState.resumed;
@@ -2188,6 +2273,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _fetchSheetRadius();
     _refresh().then((_) {
+      _maybeFirstGuide();
       _maybeShowDeepLink(_snap.value);
       // 启动提速：测速与更新检查后置 2s，不抢首秒帧率
       // （FlClash 重活 unawaited 后置同款）。
@@ -2242,23 +2328,21 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
       valueListenable: _snap,
       builder: (context, snap, _) {
         final accent = snap.integer('accent');
-        // 原生 accent 是唯一来源：新装动态色跟壁纸、老用户已选
-        // 优先、没选过回默认蓝（原生侧已判定，Dart 不再二次门控，
-        // 否则新装动态色被 accentExplicit 挡住不变色）。
+        // 原生 accent 是唯一来源：自选优先、没选过回默认蓝。
         final seed = accent != 0 ? Color(accent & 0xFFFFFFFF) : _seedBlue;
         final themePref = snap.integer('theme');
-        final fresh = snap.integer('themeStyle') == 1;
+        final simple = snap.integer('themeStyle') == 2;
         _langOverride = snap.m['language'] is num
             ? (snap.m['language'] as num).toInt()
             : -1;
         final followFont = snap.boolOr('followSystemFont', true);
         final animations = snap.boolOr('animations', true);
         final appKey =
-            '${seed.toARGB32()}/$themePref/$fresh/$followFont/$animations/$_langOverride/${_sheetRadius.value}';
+            '${seed.toARGB32()}/$themePref/$simple/$followFont/$animations/$_langOverride/${_sheetRadius.value}';
         if (_cachedApp != null && _appKey == appKey) return _cachedApp!;
         _appKey = appKey;
         ThemeData theme(Brightness b) {
-          final cs = _scheme(seed, b, fresh: fresh);
+          final cs = _scheme(seed, b, simple: simple);
           return ThemeData(
             useMaterial3: true,
             brightness: b,
@@ -2286,7 +2370,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
               surfaceTintColor: Colors.transparent,
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(fresh ? 28 : _radius),
+                borderRadius: BorderRadius.circular(28),
                 side: b == Brightness.dark
                     ? BorderSide(
                         color: cs.outlineVariant.withValues(alpha: 0.5),
@@ -2362,7 +2446,11 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
                     ? cs.primary
                     : cs.surfaceContainerHigh,
               ),
-              thumbColor: WidgetStateProperty.all(Colors.white),
+              thumbColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected)
+                    ? cs.onPrimary
+                    : cs.onSurfaceVariant,
+              ),
               trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
             ),
             segmentedButtonTheme: SegmentedButtonThemeData(
@@ -2371,7 +2459,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
                 side: WidgetStateProperty.all(BorderSide.none),
                 // 固定 44 高、文字行高 1.2 垂直居中，大字体靠
                 // minimumSize 只保底不截断（高度随字号长）。
-                minimumSize: WidgetStateProperty.all(Size(0, fresh ? 52 : 44)),
+                minimumSize: WidgetStateProperty.all(const Size(0, 52)),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 textStyle: WidgetStateProperty.all(
                   const TextStyle(fontSize: 14, height: 1.2),
@@ -2386,7 +2474,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
                 ),
                 foregroundColor: WidgetStateProperty.resolveWith(
                   (states) => states.contains(WidgetState.selected)
-                      ? Colors.white
+                      ? cs.onPrimary
                       : cs.onSurfaceVariant,
                 ),
               ),
@@ -2395,7 +2483,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
               style: FilledButton.styleFrom(
                 animationDuration: ProwlMotion.fast,
                 backgroundColor: cs.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: cs.onPrimary,
                 shape: const StadiumBorder(),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 22,
@@ -2429,7 +2517,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
                     ? cs.primary
                     : Colors.transparent,
               ),
-              checkColor: WidgetStateProperty.all(Colors.white),
+              checkColor: WidgetStateProperty.all(cs.onPrimary),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(6),
               ),
@@ -2497,20 +2585,56 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(_rInner),
               ),
             ),
+            // 输入框一套（v0.99）：大圆角填充、留白足，
+            // 聚焦主题色描边，错误/禁用同形不跳版。
             inputDecorationTheme: InputDecorationTheme(
               filled: true,
               fillColor: cs.surfaceContainer,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 16,
+              ),
+              hintStyle: TextStyle(
+                fontSize: 15,
+                height: 1.3,
+                color: cs.onSurfaceVariant.withValues(alpha: 0.75),
+              ),
+              labelStyle: TextStyle(
+                fontSize: 15,
+                height: 1.3,
+                color: cs.onSurfaceVariant,
+              ),
+              floatingLabelStyle: TextStyle(
+                fontSize: 13,
+                height: 1.3,
+                fontWeight: FontWeight.w600,
+                color: cs.primary,
+              ),
+              prefixIconColor: cs.onSurfaceVariant,
+              suffixIconColor: cs.onSurfaceVariant,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(_rInner),
+                borderRadius: BorderRadius.circular(20),
                 borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(_rInner),
+                borderRadius: BorderRadius.circular(20),
                 borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(_rInner),
-                borderSide: BorderSide(color: cs.primary, width: 2),
+                borderRadius: BorderRadius.circular(20),
+                borderSide: BorderSide(color: cs.primary, width: 1.8),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(20),
+                borderSide: BorderSide(color: cs.error, width: 1.4),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(20),
+                borderSide: BorderSide(color: cs.error, width: 1.8),
+              ),
+              disabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(20),
+                borderSide: BorderSide.none,
               ),
             ),
             dividerTheme: DividerThemeData(
@@ -2564,6 +2688,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
         }
 
         return _cachedApp = MaterialApp(
+          restorationScopeId: 'prowl',
           navigatorKey: _navKey,
           locale: _langOverride < 0
               ? null
@@ -2605,22 +2730,25 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
                 // 不许设置把系统的减弱动效覆盖回去
                 disableAnimations: mq.disableAnimations || !animations,
               ),
-              child: AnnotatedRegion<SystemUiOverlayStyle>(
-                value: SystemUiOverlayStyle(
-                  statusBarColor: Colors.transparent,
-                  statusBarIconBrightness: dark
-                      ? Brightness.light
-                      : Brightness.dark,
-                  statusBarBrightness: dark
-                      ? Brightness.dark
-                      : Brightness.light,
-                  systemNavigationBarColor: Colors.transparent,
-                  systemNavigationBarIconBrightness: dark
-                      ? Brightness.light
-                      : Brightness.dark,
-                  systemNavigationBarDividerColor: Colors.transparent,
+              child: PageStorage(
+                bucket: _pageStorageBucket,
+                child: AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: SystemUiOverlayStyle(
+                    statusBarColor: Colors.transparent,
+                    statusBarIconBrightness: dark
+                        ? Brightness.light
+                        : Brightness.dark,
+                    statusBarBrightness: dark
+                        ? Brightness.dark
+                        : Brightness.light,
+                    systemNavigationBarColor: Colors.transparent,
+                    systemNavigationBarIconBrightness: dark
+                        ? Brightness.light
+                        : Brightness.dark,
+                    systemNavigationBarDividerColor: Colors.transparent,
+                  ),
+                  child: child ?? const SizedBox.shrink(),
                 ),
-                child: child ?? const SizedBox.shrink(),
               ),
             );
           },
@@ -2791,9 +2919,14 @@ double concentricInnerRadius(double outerRadius, double inset) {
   return safeClampD(outerRadius - i, math.min(4.0, outerRadius), outerRadius);
 }
 
-/// 最优内距 = 栏高/6：胶囊高=栏高×2/3，配格宽使高宽比约 1:1.4，
-/// 不胖不瘦；动态公式，栏高变了自动跟（Jamie 2026-12-31 定版）。
-double navOptimalInset(double barH) => barH.isFinite && barH > 0 ? barH / 6 : 0;
+/// 格宽黄金比例（栏高×1.382）；内距收小到栏高×0.09375
+/// （有字64→6、无字52→4.875）：选中胶囊高52/42.25，
+/// 图标+文字整组包进底色内留呼吸，不再探出胶囊外。
+const double _phi = 1.61803398875;
+double navOptimalInset(double barH) =>
+    barH.isFinite && barH > 0 ? barH * 0.09375 : 0;
+double navGoldenItemW(double barH) =>
+    barH.isFinite && barH > 0 ? barH * (2 - 1 / _phi) : 0;
 
 /// 底栏选中胶囊几何：四边同一内距才同心（旧版上下距 10、
 /// 左右距 6，Jamie 真机指出不同心）。外框胶囊形外半径=栏高/2，
@@ -3019,16 +3152,20 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     final visible = _visiblePages(snap);
     final floating = _floatingNav(snap);
     final showText = snap.boolOr('navShowText', true);
-    final expand = showText && snap.boolOr('navExpand', true);
     // MediaQuery 已合并系统减弱动效与设置开关
     final animations = !ProwlMotion.reduced(context);
     final icons = [
       Icons.home_outlined,
       Icons.folder_outlined,
-      Icons.rule_outlined,
+      Icons.inventory_2_outlined,
       Icons.settings_outlined,
     ];
-    final selIcons = [Icons.home, Icons.folder, Icons.rule, Icons.settings];
+    final selIcons = [
+      Icons.home,
+      Icons.folder,
+      Icons.inventory_2,
+      Icons.settings,
+    ];
     final labels = [t('home'), t('configs'), t('rulesSection'), t('settings')];
     var selPos = visible.indexOf(_page);
     if (selPos < 0) selPos = visible.length - 1;
@@ -3040,276 +3177,323 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     // 有字栏高64→胶囊高42.7，格82→宽60.7（比1.42）；
     // 无字栏高52→胶囊高34.7，格66→宽48.7（比1.40）。
     // 文字撑开只加宽格子，不再改内距（内距一律栏高/6）。
-    final itemTarget = showText ? (expand ? 82.0 : 78.0) : 66.0;
-    final barW = floating
-        ? safeClampD(visible.length * itemTarget, 0.0, screenW - _s16 * 2)
-        : math.max(0.0, screenW);
-    final barH = floating ? (showText ? 64.0 : 52.0) : 68.0;
+    // 简洁主题：胶囊旁独立圆钮（电源，真开关）
+    final simple = snap.integer('themeStyle') == 2;
+    // 全风格同几何：栏高有字64/无字52，格宽恒黄金比例
+    final barH = showText ? 64.0 : 52.0;
+    final itemTarget = navGoldenItemW(barH);
+    final barW = safeClampD(
+      visible.length * itemTarget,
+      0.0,
+      screenW - _s16 * 2 - (simple ? 66 : 0),
+    );
     final navInset = navOptimalInset(barH);
     return SafeArea(
       top: false,
       child: Padding(
-        padding: floating
-            ? const EdgeInsets.fromLTRB(_s16, _s6, _s16, _s10)
-            : EdgeInsets.zero,
+        padding: const EdgeInsets.fromLTRB(_s16, _s6, _s16, _s10),
         child: Align(
           alignment: Alignment.center,
           heightFactor: 1,
-          child: SizedBox(
-            width: barW,
-            child: Container(
-              height: barH,
-              decoration: const BoxDecoration(color: Colors.transparent),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final w = constraints.maxWidth;
-                  final itemW = w / visible.length;
-                  // 同心几何动态派生：胶囊四边距外框/格界同一内距，
-                  // 内半径 = 外半径 − 内距（见 navCapsuleGeometry）
-                  final geo = navCapsuleGeometry(
-                    barH: barH,
-                    itemW: itemW,
-                    inset: navInset,
-                  );
-                  final capsuleW = geo.capsuleW;
-                  final capsuleLeft = _dragX != null
-                      ? safeClampD(
-                          _dragX! - capsuleW / 2,
-                          geo.inset,
-                          w - capsuleW - geo.inset,
-                        )
-                      : activePos * itemW + geo.inset;
-                  int posAt(double dx) => navPosAt(dx, itemW, visible.length);
-                  void activateSlide(double dx) {
-                    HapticFeedback.selectionClick();
-                    _dragVel = 0;
-                    _lastMoveUs = DateTime.now().microsecondsSinceEpoch;
-                    setState(() {
-                      _dragX = dx;
-                      _dragPos = posAt(dx);
-                    });
-                    _jellyKick(animations);
-                  }
-
-                  void endSlide({required bool commit}) {
-                    _navHoldTimer?.cancel();
-                    _navHoldTimer = null;
-                    _navPointer = null;
-                    final target = commit ? _dragPos : null;
-                    if (_dragX != null) {
-                      setState(() {
-                        _dragX = null;
-                        _dragPos = null;
-                      });
-                    }
-                    if (target != null) _setPage(visible[target]);
-                    _jellyKick(animations);
-                  }
-
-                  return Listener(
-                    behavior: HitTestBehavior.opaque,
-                    onPointerDown: (e) {
-                      if (_navPointer != null) return;
-                      _navPointer = e.pointer;
-                      _navDownX = e.localPosition.dx;
-                      _navLastX = e.localPosition.dx;
-                      // 按下即选页（原点按手感不变）；滑动落位再覆盖
-                      _setPage(visible[posAt(e.localPosition.dx)]);
-                      _navHoldTimer?.cancel();
-                      _navHoldTimer = Timer(
-                        const Duration(milliseconds: 300),
-                        () {
-                          if (!mounted || _navPointer == null) return;
-                          if (_dragX == null) activateSlide(_navLastX);
-                        },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: barW,
+                child: Container(
+                  height: barH,
+                  decoration: const BoxDecoration(color: Colors.transparent),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final w = constraints.maxWidth;
+                      final itemW = w / visible.length;
+                      // 同心几何动态派生：胶囊四边距外框/格界同一内距，
+                      // 内半径 = 外半径 − 内距（见 navCapsuleGeometry）
+                      final geo = navCapsuleGeometry(
+                        barH: barH,
+                        itemW: itemW,
+                        inset: navInset,
                       );
-                    },
-                    onPointerMove: (e) {
-                      if (e.pointer != _navPointer) return;
-                      final dx = e.localPosition.dx;
-                      _navLastX = dx;
-                      if (_dragX == null) {
-                        // 快速横滑不等长按到期，直接进入滑动（左滑修复）
-                        if (navSlideShouldActivate(
-                          movedPx: dx - _navDownX,
-                          heldMs: 0,
-                        )) {
-                          _navHoldTimer?.cancel();
-                          activateSlide(dx);
-                        }
-                        return;
-                      }
-                      final now = DateTime.now().microsecondsSinceEpoch;
-                      final lastUs = _lastMoveUs;
-                      if (lastUs != null && _dragX != null) {
-                        final dt = (now - lastUs) / 1e6;
-                        if (dt > 0.004) {
-                          final v = (dx - _dragX!) / dt;
-                          // 低通平滑速度，果冻拉伸不抖
-                          _dragVel = _dragVel * 0.55 + v * 0.45;
-                        }
-                      }
-                      _lastMoveUs = now;
-                      final pos = posAt(dx);
-                      if (pos != _dragPos) {
+                      final capsuleW = geo.capsuleW;
+                      final capsuleLeft = _dragX != null
+                          ? safeClampD(
+                              _dragX! - capsuleW / 2,
+                              geo.inset,
+                              w - capsuleW - geo.inset,
+                            )
+                          : activePos * itemW + geo.inset;
+                      int posAt(double dx) =>
+                          navPosAt(dx, itemW, visible.length);
+                      void activateSlide(double dx) {
                         HapticFeedback.selectionClick();
+                        _dragVel = 0;
+                        _lastMoveUs = DateTime.now().microsecondsSinceEpoch;
+                        setState(() {
+                          _dragX = dx;
+                          _dragPos = posAt(dx);
+                        });
+                        _jellyKick(animations);
                       }
-                      setState(() {
-                        _dragX = dx;
-                        _dragPos = pos;
-                      });
-                      _jellyKick(animations);
-                    },
-                    onPointerUp: (e) {
-                      if (e.pointer != _navPointer) return;
-                      endSlide(commit: true);
-                    },
-                    onPointerCancel: (e) {
-                      if (e.pointer != _navPointer) return;
-                      endSlide(commit: false);
-                    },
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: _jellyTick,
-                      builder: (context, _, _) {
-                        final barColor = floating
-                            ? cs.surfaceContainerLowest
-                            : cs.surface;
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned.fill(
-                              child: ClipRRect(
-                                borderRadius: floating
-                                    ? BorderRadius.circular(geo.outerR)
-                                    : BorderRadius.zero,
-                                child: Container(color: barColor),
-                              ),
-                            ),
-                            TweenAnimationBuilder<double>(
-                              tween: Tween<double>(
-                                begin: capsuleLeft,
-                                end: capsuleLeft,
-                              ),
-                              // 拖动期零时长跟手；松手/点按弹性滑到选中项
-                              duration: _dragX != null || !animations
-                                  ? Duration.zero
-                                  : ProwlMotion.base,
-                              curve: ProwlMotion.spring,
-                              builder: (context, left, _) => Positioned(
-                                key: const ValueKey('nav-capsule'),
-                                left: left,
-                                top: geo.inset,
-                                width: capsuleW,
-                                height: geo.capsuleH,
-                                child: _jellyCapsule(
-                                  cs,
-                                  capsuleW,
-                                  geo.capsuleH,
-                                  geo.innerR,
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark,
-                                ),
-                              ),
-                            ),
-                            Row(
+
+                      void endSlide({required bool commit}) {
+                        _navHoldTimer?.cancel();
+                        _navHoldTimer = null;
+                        _navPointer = null;
+                        final target = commit ? _dragPos : null;
+                        if (_dragX != null) {
+                          setState(() {
+                            _dragX = null;
+                            _dragPos = null;
+                          });
+                        }
+                        if (target != null) _setPage(visible[target]);
+                        _jellyKick(animations);
+                      }
+
+                      return Listener(
+                        behavior: HitTestBehavior.opaque,
+                        onPointerDown: (e) {
+                          if (_navPointer != null) return;
+                          _navPointer = e.pointer;
+                          _navDownX = e.localPosition.dx;
+                          _navLastX = e.localPosition.dx;
+                          // 按下即选页（原点按手感不变）；滑动落位再覆盖
+                          _setPage(visible[posAt(e.localPosition.dx)]);
+                          _navHoldTimer?.cancel();
+                          _navHoldTimer = Timer(
+                            const Duration(milliseconds: 300),
+                            () {
+                              if (!mounted || _navPointer == null) return;
+                              if (_dragX == null) activateSlide(_navLastX);
+                            },
+                          );
+                        },
+                        onPointerMove: (e) {
+                          if (e.pointer != _navPointer) return;
+                          final dx = e.localPosition.dx;
+                          _navLastX = dx;
+                          if (_dragX == null) {
+                            // 快速横滑不等长按到期，直接进入滑动（左滑修复）
+                            if (navSlideShouldActivate(
+                              movedPx: dx - _navDownX,
+                              heldMs: 0,
+                            )) {
+                              _navHoldTimer?.cancel();
+                              activateSlide(dx);
+                            }
+                            return;
+                          }
+                          final now = DateTime.now().microsecondsSinceEpoch;
+                          final lastUs = _lastMoveUs;
+                          if (lastUs != null && _dragX != null) {
+                            final dt = (now - lastUs) / 1e6;
+                            if (dt > 0.004) {
+                              final v = (dx - _dragX!) / dt;
+                              // 低通平滑速度，果冻拉伸不抖
+                              _dragVel = _dragVel * 0.55 + v * 0.45;
+                            }
+                          }
+                          _lastMoveUs = now;
+                          final pos = posAt(dx);
+                          if (pos != _dragPos) {
+                            HapticFeedback.selectionClick();
+                          }
+                          setState(() {
+                            _dragX = dx;
+                            _dragPos = pos;
+                          });
+                          _jellyKick(animations);
+                        },
+                        onPointerUp: (e) {
+                          if (e.pointer != _navPointer) return;
+                          endSlide(commit: true);
+                        },
+                        onPointerCancel: (e) {
+                          if (e.pointer != _navPointer) return;
+                          endSlide(commit: false);
+                        },
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _jellyTick,
+                          builder: (context, _, _) {
+                            final barColor = floating
+                                ? cs.surfaceContainerLowest
+                                : cs.surface;
+                            return Stack(
+                              clipBehavior: Clip.none,
                               children: [
-                                for (var pos = 0; pos < visible.length; pos++)
-                                  Expanded(
-                                    child: Transform.scale(
-                                      scale: pos == activePos
-                                          ? 1 + (_scaleSpring.x - 1) * 0.8
-                                          : 1,
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          AnimatedSwitcher(
-                                            // 只留新子，旧新同栈叠加会重影
-                                            layoutBuilder:
-                                                (current, previous) =>
-                                                    current ??
-                                                    const SizedBox.shrink(),
-                                            duration: ProwlMotion.of(
-                                              context,
-                                              ProwlMotion.fast,
-                                            ),
-                                            switchInCurve: ProwlMotion
-                                                .emphasizedDecelerate,
-                                            switchOutCurve: ProwlMotion
-                                                .emphasizedAccelerate,
-                                            transitionBuilder: (child, anim) =>
-                                                FadeTransition(
-                                                  opacity: anim,
-                                                  child: ScaleTransition(
-                                                    scale: Tween(
-                                                      begin: 0.8,
-                                                      end: 1.0,
-                                                    ).animate(anim),
-                                                    child: child,
+                                Positioned.fill(
+                                  child: ClipRRect(
+                                    borderRadius: floating
+                                        ? BorderRadius.circular(geo.outerR)
+                                        : BorderRadius.zero,
+                                    child: Container(color: barColor),
+                                  ),
+                                ),
+                                TweenAnimationBuilder<double>(
+                                  tween: Tween<double>(
+                                    begin: capsuleLeft,
+                                    end: capsuleLeft,
+                                  ),
+                                  // 拖动期零时长跟手；松手/点按弹性滑到选中项
+                                  duration: _dragX != null || !animations
+                                      ? Duration.zero
+                                      : ProwlMotion.base,
+                                  curve: ProwlMotion.spring,
+                                  builder: (context, left, _) => Positioned(
+                                    key: const ValueKey('nav-capsule'),
+                                    left: left,
+                                    top: geo.inset,
+                                    width: capsuleW,
+                                    height: geo.capsuleH,
+                                    child: _jellyCapsule(
+                                      cs,
+                                      capsuleW,
+                                      geo.capsuleH,
+                                      geo.innerR,
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark,
+                                    ),
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    for (
+                                      var pos = 0;
+                                      pos < visible.length;
+                                      pos++
+                                    )
+                                      Expanded(
+                                        child: Transform.scale(
+                                          scale: pos == activePos
+                                              ? 1 + (_scaleSpring.x - 1) * 0.8
+                                              : 1,
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              AnimatedSwitcher(
+                                                // 只留新子，旧新同栈叠加会重影
+                                                layoutBuilder:
+                                                    (current, previous) =>
+                                                        current ??
+                                                        const SizedBox.shrink(),
+                                                duration: ProwlMotion.of(
+                                                  context,
+                                                  ProwlMotion.fast,
+                                                ),
+                                                switchInCurve: ProwlMotion
+                                                    .emphasizedDecelerate,
+                                                switchOutCurve: ProwlMotion
+                                                    .emphasizedAccelerate,
+                                                transitionBuilder:
+                                                    (child, anim) =>
+                                                        FadeTransition(
+                                                          opacity: anim,
+                                                          child:
+                                                              ScaleTransition(
+                                                                scale: Tween(
+                                                                  begin: 0.8,
+                                                                  end: 1.0,
+                                                                ).animate(anim),
+                                                                child: child,
+                                                              ),
+                                                        ),
+                                                child: _optIcon(
+                                                  pos == activePos
+                                                      ? selIcons[visible[pos]]
+                                                      : icons[visible[pos]],
+                                                  key: ValueKey(
+                                                    pos == activePos
+                                                        ? selIcons[visible[pos]]
+                                                        : icons[visible[pos]],
+                                                  ),
+                                                  size: _iconAction,
+                                                  color: pos == activePos
+                                                      ? cs.onPrimaryContainer
+                                                      : cs.onSurfaceVariant,
+                                                ),
+                                              ),
+                                              if (showText)
+                                                Text(
+                                                  labels[visible[pos]],
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    height: 1.2,
+                                                    fontWeight: pos == activePos
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w500,
+                                                    color: pos == activePos
+                                                        ? cs.onPrimaryContainer
+                                                        : cs.onSurfaceVariant,
                                                   ),
                                                 ),
-                                            child: _optIcon(
-                                              pos == activePos
-                                                  ? selIcons[visible[pos]]
-                                                  : icons[visible[pos]],
-                                              key: ValueKey(
-                                                pos == activePos
-                                                    ? selIcons[visible[pos]]
-                                                    : icons[visible[pos]],
-                                              ),
-                                              size: _iconAction,
-                                              color: pos == activePos
-                                                  ? cs.onPrimaryContainer
-                                                  : cs.onSurfaceVariant,
-                                            ),
+                                            ],
                                           ),
-                                          if (showText)
-                                            Text(
-                                              labels[visible[pos]],
-                                              maxLines: 1,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                height: 1.2,
-                                                fontWeight: pos == activePos
-                                                    ? FontWeight.w700
-                                                    : FontWeight.w500,
-                                                color: pos == activePos
-                                                    ? cs.onPrimaryContainer
-                                                    : cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        borderRadius: floating
+                                            ? BorderRadius.circular(geo.outerR)
+                                            : null,
+                                        border: floating
+                                            ? Border.all(
+                                                color: cs.outlineVariant,
+                                              )
+                                            : Border(
+                                                top: BorderSide(
+                                                  color: cs.outlineVariant,
+                                                ),
                                               ),
-                                            ),
-                                        ],
                                       ),
                                     ),
                                   ),
-                              ],
-                            ),
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: floating
-                                        ? BorderRadius.circular(geo.outerR)
-                                        : null,
-                                    border: floating
-                                        ? Border.all(color: cs.outlineVariant)
-                                        : Border(
-                                            top: BorderSide(
-                                              color: cs.outlineVariant,
-                                            ),
-                                          ),
-                                  ),
                                 ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  );
-                },
+                              ],
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
-            ),
+              if (simple) ...[
+                const SizedBox(width: 10),
+                Material(
+                  color: snap.state == 2
+                      ? cs.primary
+                      : cs.surfaceContainerLowest,
+                  shape: CircleBorder(
+                    side: BorderSide(color: cs.outlineVariant),
+                  ),
+                  child: SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: IconButton(
+                      onPressed: () async {
+                        try {
+                          await _call('toggleConnect');
+                          await _refresh();
+                        } catch (_) {}
+                      },
+                      icon: _optIcon(
+                        Icons.power_settings_new,
+                        size: 24,
+                        color: snap.state == 2
+                            ? cs.onPrimary
+                            : cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -3419,6 +3603,45 @@ Future<String?> _urlDialog(BuildContext context) {
   );
 }
 
+/// 导入进度条：网络导入期间居中弹窗+不确定进度条，
+/// 完成/失败自动关，不再只靠一闪而过的 toast。
+/// 文件选择类导入不套（选择器本身就是界面）。
+Future<T> _withImportProgress<T>(
+  BuildContext context,
+  Future<T> Function() task,
+) async {
+  var shown = true;
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => AlertDialog(
+      key: const ValueKey('import-progress'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t('importing'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: _s16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: const LinearProgressIndicator(minHeight: 6),
+          ),
+        ],
+      ),
+    ),
+  ).whenComplete(() => shown = false);
+  try {
+    return await task();
+  } finally {
+    if (shown && context.mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+  }
+}
+
 // ---- 通用行/卡 ----
 
 Widget _card(
@@ -3522,11 +3745,10 @@ Widget segmentedCapsule<T>({
   return Builder(
     builder: (context) {
       final cs = Theme.of(context).colorScheme;
-      final fresh = _snap.value.integer('themeStyle') == 1;
       final found = options.indexWhere((o) => o.$1 == selected);
       final sel = found < 0 ? 0 : found;
       return Container(
-        padding: EdgeInsets.all(compact ? 3 : (fresh ? 5 : 4)),
+        padding: EdgeInsets.all(compact ? 3 : 5),
         decoration: BoxDecoration(
           color: cs.surfaceContainer,
           borderRadius: BorderRadius.circular(999),
@@ -3582,7 +3804,7 @@ Widget segmentedCapsule<T>({
                                 highlightColor: Colors.transparent,
                                 child: ConstrainedBox(
                                   constraints: BoxConstraints(
-                                    minHeight: compact ? 32 : (fresh ? 46 : 36),
+                                    minHeight: compact ? 32 : 46,
                                   ),
                                   child: Center(
                                     child: Padding(
@@ -3597,15 +3819,13 @@ Widget segmentedCapsule<T>({
                                         ),
                                         curve: ProwlMotion.emphasized,
                                         style: TextStyle(
-                                          fontSize: compact
-                                              ? 13.5
-                                              : (fresh ? 15 : 14),
+                                          fontSize: compact ? 13.5 : 15,
                                           height: 1.2,
                                           fontWeight: i == sel
                                               ? FontWeight.w700
                                               : FontWeight.w500,
                                           color: i == sel
-                                              ? Colors.white
+                                              ? cs.onPrimary
                                               : cs.onSurfaceVariant,
                                         ),
                                         child: Text(
@@ -3872,7 +4092,7 @@ List<dynamic> sortItemsByDelay(List<dynamic> items) {
   const pinned = {'block', 'selector', 'urltest', 'fallback', 'relay', 'dns'};
   int rank(Map im) {
     if (pinned.contains(im['type'])) return 0;
-    final d = im['delay'] as num?;
+    final d = displayDelay(im);
     if (d != null && d > 0) return 1;
     if (d == null || d == -2) return 2;
     return 3; // 超时/失败沉底
@@ -3915,6 +4135,17 @@ List<dynamic> pinFavorites(List<dynamic> items, List<String> favorites) {
     for (final i in items)
       if (!isAuto(i as Map) && !favSet.contains('${(i)['tag']}')) i,
   ];
+}
+
+/// direct/block/dns 不是节点：测速失败不显超时/失败，
+/// 只显真测到的正延迟，没有就 —。
+num? displayDelay(Map im) {
+  final d = im['delay'] as num?;
+  final type = '${im['type'] ?? ''}'.toLowerCase();
+  if (d != null && d < 0 && const {'direct', 'block', 'dns'}.contains(type)) {
+    return null;
+  }
+  return d;
 }
 
 String _delayLabel(num? delay) => delay == null
@@ -4119,11 +4350,11 @@ class _NodeMenuCardState extends State<NodeMenuCard> {
 
   double _extentFor(Map im, double width, double factor) {
     final sub = _subtitle(im);
-    // 勾位 26 + 间距 8 + 延迟预留 64 + 副标题实际宽（上限 120）
+    // 勾位 22 + 间距 8 + 延迟预留 64 + 副标题实际宽（上限 120）
     final subW = sub.isEmpty
         ? 0.0
         : math.min(120.0, sub.length * 6.2 * factor + 6);
-    final availW = math.max(60.0, width - 26 - 8 - 64 - subW);
+    final availW = math.max(60.0, width - 22 - 8 - 64 - subW);
     final lines = _nameLines(im, availW, factor);
     final textH = 14.5 * 1.3 * factor * lines;
     // 上下 padding 各 10、最小 48（随字号放大），+1 分隔线。
@@ -4134,7 +4365,7 @@ class _NodeMenuCardState extends State<NodeMenuCard> {
     final cs = Theme.of(context).colorScheme;
     final tag = '${im['tag']}';
     final sel = tag == widget.selected;
-    final delay = im['delay'] as num?;
+    final delay = displayDelay(im);
     final sub = _subtitle(im);
     return InkWell(
       key: ValueKey('node-row-$tag'),
@@ -4152,17 +4383,17 @@ class _NodeMenuCardState extends State<NodeMenuCard> {
               : Colors.transparent,
           borderRadius: BorderRadius.circular(_rChip),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             SizedBox(
-              width: 22,
+              width: 18,
               child: sel
                   ? _optIcon(Icons.check, size: _iconRow, color: cs.primary)
                   : null,
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 2),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -4375,14 +4606,14 @@ class _NodeMenuCardState extends State<NodeMenuCard> {
                       : math.min(120.0, sub.length * 6.2 * factor + 6);
                   final lines = _nameLines(
                     im,
-                    math.max(60.0, width - 26 - 8 - 64 - subW),
+                    math.max(60.0, width - 22 - 8 - 64 - subW),
                     factor,
                   );
                   return Column(
                     children: [
                       if (i > 0)
                         Padding(
-                          padding: const EdgeInsets.only(left: 32),
+                          padding: const EdgeInsets.only(left: 22),
                           child: Divider(
                             height: 1,
                             thickness: 0.6,
@@ -4522,9 +4753,6 @@ void _nodeDetailSheet(BuildContext context, Map im, String remark) {
                 decoration: InputDecoration(
                   labelText: t('nodeRemark'),
                   hintText: t('nodeRemarkHint'),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(_rChip),
-                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -4682,11 +4910,11 @@ Widget _memberRow(
         borderRadius: BorderRadius.circular(_rChip),
       ),
       constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
       child: Row(
         children: [
           SizedBox(
-            width: 22,
+            width: 18,
             child: AnimatedSwitcher(
               // 只留新子，旧新同栈叠加会重影
               layoutBuilder: (current, previous) =>
@@ -4708,7 +4936,7 @@ Widget _memberRow(
                   : const SizedBox.shrink(key: ValueKey('member-none')),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 2),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -4829,7 +5057,8 @@ displayGroupsOf(Snap snap) {
         if (d == -1 || d == -3) timedOut++;
       }
     }
-    delayAnomaly = tested >= 4 && timedOut * 2 > tested;
+    // 全军覆没才异常；有真值时隐藏超时照常生效（初始化缓存同理）
+    delayAnomaly = tested >= 4 && timedOut == tested;
   }
   final hideTimeout = snap.boolOr('hideTimeout', true) && !delayAnomaly;
   final hiddenCounts = <String, int>{};
@@ -5004,7 +5233,6 @@ class GroupSheet extends StatefulWidget {
   final VoidCallback onToggleSort;
   final VoidCallback onToggleHide;
   final ValueChanged<String> onToggleFavorite;
-  final Future<void> Function() onRefresh;
 
   const GroupSheet({
     super.key,
@@ -5014,7 +5242,6 @@ class GroupSheet extends StatefulWidget {
     required this.onToggleSort,
     required this.onToggleHide,
     required this.onToggleFavorite,
-    required this.onRefresh,
   });
 
   @override
@@ -5046,18 +5273,24 @@ class _GroupSheetState extends State<GroupSheet> {
   }
 
   /// 底窗固定高度不随内容/拖动跳：抓手/标题下拉过阈值或
-  /// 快甩关闭，否则不动；列表下拉是刷新延迟，两者不打架。
+  /// 快甩关闭，否则不动。
   double _headerDragDy = 0;
 
+  // 拖小白条下拉返回：整窗跟手下移，松手过阈值/快甩关闭，
+  // 不够则回弹原位。
   void _onHeaderDrag(DragUpdateDetails d) {
-    _headerDragDy += d.delta.dy;
-    if (_headerDragDy > 90) _close();
+    setState(() {
+      _headerDragDy = (_headerDragDy + d.delta.dy).clamp(0.0, 320.0);
+    });
   }
 
   void _onHeaderDragEnd(DragEndDetails d) {
     final v = d.primaryVelocity ?? 0;
-    if (v > 700 && _headerDragDy > 24) _close();
-    _headerDragDy = 0;
+    if (_headerDragDy > 60 || (v > 500 && _headerDragDy > 16)) {
+      _close();
+    } else {
+      setState(() => _headerDragDy = 0);
+    }
   }
 
   @override
@@ -5099,240 +5332,251 @@ class _GroupSheetState extends State<GroupSheet> {
     final sortOn = snap.boolOr('sortByDelay', true);
     // 固定八成高：内容多少/搜索展开都不跳高；点空白遮罩返回
     // （isDismissible），键盘靠列表底部 inset 让位。
-    return FractionallySizedBox(
-      key: const ValueKey('group-sheet-fixed'),
-      heightFactor: 0.8,
-      child: Builder(
-        builder: (context) {
-          final scrollController = _scroll;
-          return Container(
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerLowest,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(_sheetRadius.value),
+    return AnimatedContainer(
+      duration: _headerDragDy > 0
+          ? Duration.zero
+          : ProwlMotion.of(context, ProwlMotion.fast),
+      curve: ProwlMotion.emphasized,
+      transform: Matrix4.translationValues(0, _headerDragDy, 0),
+      child: FractionallySizedBox(
+        key: const ValueKey('group-sheet-fixed'),
+        heightFactor: 0.8,
+        child: Builder(
+          builder: (context) {
+            final scrollController = _scroll;
+            return Container(
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerLowest,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(_sheetRadius.value),
+                ),
               ),
-            ),
-            child: Column(
-              children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onVerticalDragUpdate: _onHeaderDrag,
-                  onVerticalDragEnd: _onHeaderDragEnd,
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 10),
-                      Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: cs.outlineVariant,
-                          borderRadius: BorderRadius.circular(999),
+              child: Column(
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onVerticalDragUpdate: _onHeaderDrag,
+                    onVerticalDragEnd: _onHeaderDragEnd,
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 10),
+                        Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: cs.outlineVariant,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(_s16, 12, 8, 8),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          widget.groupTag,
-                                          key: const ValueKey('sheet-title'),
-                                          style: const TextStyle(
-                                            fontSize: 18,
-                                            height: 1.3,
-                                            fontWeight: FontWeight.w700,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(_s16, 12, 8, 8),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            widget.groupTag,
+                                            key: const ValueKey('sheet-title'),
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                              height: 1.3,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${resolveDisplayNode(selected, data.groups).toLowerCase() == 'direct' ? 'DIRECT' : shortNodeName(resolveDisplayNode(selected, data.groups))}'
-                                    ' · ${items.length}/$total'
-                                    '${testProgressLabel(snap) == null ? '' : ' · ${testProgressLabel(snap)}'}',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      height: 1.3,
-                                      color: cs.onSurfaceVariant,
+                                      ],
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              key: const ValueKey('sheet-search'),
-                              tooltip: t('search'),
-                              onPressed: () => setState(() {
-                                _searchOpen = !_searchOpen;
-                                if (!_searchOpen) {
-                                  _query = '';
-                                  _searchCtl.clear();
-                                }
-                              }),
-                              icon: _optIcon(
-                                Icons.search,
-                                size: 20,
-                                color: _searchOpen
-                                    ? cs.primary
-                                    : cs.onSurfaceVariant,
-                              ),
-                              style: IconButton.styleFrom(
-                                minimumSize: const Size(36, 36),
-                                padding: EdgeInsets.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                            ),
-                            IconButton(
-                              key: const ValueKey('sheet-sort'),
-                              tooltip: t('sortByDelay'),
-                              onPressed: widget.onToggleSort,
-                              icon: _optIcon(
-                                Icons.swap_vert,
-                                size: 20,
-                                color: sortOn
-                                    ? cs.primary
-                                    : cs.onSurfaceVariant,
-                              ),
-                              color: sortOn ? cs.primary : cs.onSurfaceVariant,
-                              style: IconButton.styleFrom(
-                                minimumSize: const Size(36, 36),
-                                padding: EdgeInsets.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                            ),
-                            IconButton(
-                              key: const ValueKey('sheet-hide'),
-                              tooltip: t('hideTimeout'),
-                              onPressed: widget.onToggleHide,
-                              icon: _optIcon(
-                                snap.boolOr('hideTimeout', true)
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                size: 20,
-                                color: cs.onSurfaceVariant.withValues(
-                                  alpha: 0.55,
-                                ),
-                              ),
-                              style: IconButton.styleFrom(
-                                minimumSize: const Size(36, 36),
-                                padding: EdgeInsets.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_searchOpen)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, 10),
-                          child: TextField(
-                            key: const ValueKey('sheet-search-field'),
-                            controller: _searchCtl,
-                            autofocus: true,
-                            onChanged: (v) => setState(() => _query = v),
-                            decoration: InputDecoration(
-                              hintText: t('search'),
-                              prefixIcon: _optIcon(
-                                Icons.search,
-                                size: 20,
-                                color: cs.onSurfaceVariant,
-                              ),
-                              suffixIcon: _query.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      key: const ValueKey('sheet-search-clear'),
-                                      onPressed: () => setState(() {
-                                        _query = '';
-                                        _searchCtl.clear();
-                                      }),
-                                      icon: _optIcon(
-                                        Icons.close,
-                                        size: 20,
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${resolveDisplayNode(selected, data.groups).toLowerCase() == 'direct' ? 'DIRECT' : shortNodeName(resolveDisplayNode(selected, data.groups))}'
+                                      ' · ${items.length}/$total'
+                                      '${testProgressLabel(snap) == null ? '' : ' · ${testProgressLabel(snap)}'}',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        height: 1.3,
                                         color: cs.onSurfaceVariant,
                                       ),
                                     ),
-                              filled: true,
-                              fillColor: cs.surfaceContainerHighest.withValues(
-                                alpha: 0.55,
+                                  ],
+                                ),
                               ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(_rChip),
-                                borderSide: BorderSide.none,
+                              IconButton(
+                                key: const ValueKey('sheet-search'),
+                                tooltip: t('search'),
+                                onPressed: () => setState(() {
+                                  _searchOpen = !_searchOpen;
+                                  if (!_searchOpen) {
+                                    _query = '';
+                                    _searchCtl.clear();
+                                  }
+                                }),
+                                icon: _optIcon(
+                                  Icons.search,
+                                  size: 20,
+                                  color: _searchOpen
+                                      ? cs.primary
+                                      : cs.onSurfaceVariant,
+                                ),
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(36, 36),
+                                  padding: EdgeInsets.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
                               ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 10,
+                              IconButton(
+                                key: const ValueKey('sheet-sort'),
+                                tooltip: t('sortByDelay'),
+                                onPressed: widget.onToggleSort,
+                                icon: _optIcon(
+                                  Icons.swap_vert,
+                                  size: 20,
+                                  color: sortOn
+                                      ? cs.primary
+                                      : cs.onSurfaceVariant,
+                                ),
+                                color: sortOn
+                                    ? cs.primary
+                                    : cs.onSurfaceVariant,
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(36, 36),
+                                  padding: EdgeInsets.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
                               ),
-                            ),
+                              IconButton(
+                                key: const ValueKey('sheet-hide'),
+                                tooltip: t('hideTimeout'),
+                                onPressed: widget.onToggleHide,
+                                icon: _optIcon(
+                                  snap.boolOr('hideTimeout', true)
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  size: 20,
+                                  color: cs.onSurfaceVariant.withValues(
+                                    alpha: 0.55,
+                                  ),
+                                ),
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(36, 36),
+                                  padding: EdgeInsets.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      Stack(
-                        children: [
-                          Divider(
-                            height: 1,
-                            thickness: 0.6,
-                            color: cs.outlineVariant.withValues(alpha: 0.5),
-                          ),
-                          if (_testProgressBar(context, snap) != null)
-                            Positioned(
-                              left: _s16,
-                              right: _s16,
-                              bottom: 0,
-                              child: _testProgressBar(context, snap)!,
+                        if (_searchOpen)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              _s16,
+                              0,
+                              _s16,
+                              10,
                             ),
-                        ],
-                      ),
-                    ],
+                            child: TextField(
+                              key: const ValueKey('sheet-search-field'),
+                              controller: _searchCtl,
+                              autofocus: true,
+                              onChanged: (v) => setState(() => _query = v),
+                              decoration: InputDecoration(
+                                hintText: t('search'),
+                                prefixIcon: _optIcon(
+                                  Icons.search,
+                                  size: 20,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                                suffixIcon: _query.isEmpty
+                                    ? null
+                                    : IconButton(
+                                        key: const ValueKey(
+                                          'sheet-search-clear',
+                                        ),
+                                        onPressed: () => setState(() {
+                                          _query = '';
+                                          _searchCtl.clear();
+                                        }),
+                                        icon: _optIcon(
+                                          Icons.close,
+                                          size: 20,
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                filled: true,
+                                fillColor: cs.surfaceContainerHighest
+                                    .withValues(alpha: 0.55),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                              ),
+                            ),
+                          ),
+                        Stack(
+                          children: [
+                            Divider(
+                              height: 1,
+                              thickness: 0.6,
+                              color: cs.outlineVariant.withValues(alpha: 0.5),
+                            ),
+                            if (_testProgressBar(context, snap) != null)
+                              Positioned(
+                                left: _s16,
+                                right: _s16,
+                                bottom: 0,
+                                child: _testProgressBar(context, snap)!,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      if (!_located && items.isNotEmpty) {
-                        _located = true;
-                        final selIdx = items.indexWhere(
-                          (e) => '${(e as Map)['tag']}' == selected,
-                        );
-                        if (selIdx > 0) {
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (!mounted || !scrollController.hasClients) {
-                              return;
-                            }
-                            final factor =
-                                MediaQuery.textScalerOf(context).scale(14.5) /
-                                14.5;
-                            // 行高估算：minHeight48 随字号放大 + 分隔线 1，
-                            // 长名多行时近似定位，选中行落在窗口内。
-                            final est =
-                                math.max(48.0, 14.5 * 1.3 * factor + 20) + 1;
-                            final target =
-                                (selIdx - 1) * est;
-                            final max =
-                                scrollController.position.maxScrollExtent;
-                            scrollController.jumpTo(
-                              target.clamp(0.0, max < 0 ? 0.0 : max).toDouble(),
-                            );
-                          });
+                  Expanded(
+                    child: Builder(
+                      builder: (context) {
+                        if (!_located && items.isNotEmpty) {
+                          _located = true;
+                          final selIdx = items.indexWhere(
+                            (e) => '${(e as Map)['tag']}' == selected,
+                          );
+                          if (selIdx > 0) {
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!mounted || !scrollController.hasClients) {
+                                return;
+                              }
+                              final factor =
+                                  MediaQuery.textScalerOf(context).scale(14.5) /
+                                  14.5;
+                              // 行高估算：minHeight48 随字号放大 + 分隔线 1，
+                              // 长名多行时近似定位，选中行落在窗口内。
+                              final est =
+                                  math.max(48.0, 14.5 * 1.3 * factor + 20) + 1;
+                              final target = (selIdx - 1) * est;
+                              final max =
+                                  scrollController.position.maxScrollExtent;
+                              scrollController.jumpTo(
+                                target
+                                    .clamp(0.0, max < 0 ? 0.0 : max)
+                                    .toDouble(),
+                              );
+                            });
+                          }
                         }
-                      }
-                      final shortNames = shortNodeNames([
-                        for (final e in items) '${(e as Map)['tag']}',
-                      ]);
-                      return RefreshIndicator(
-                        key: const ValueKey('sheet-refresh'),
-                        onRefresh: widget.onRefresh,
-                        color: cs.primary,
-                        backgroundColor: cs.surfaceContainerLowest,
-                        displacement: 24,
-                        strokeWidth: 2.5,
-                        child: ListView.builder(
+                        final shortNames = shortNodeNames([
+                          for (final e in items) '${(e as Map)['tag']}',
+                        ]);
+                        return ListView.builder(
                           controller: scrollController,
                           physics: const AlwaysScrollableScrollPhysics(),
                           scrollCacheExtent: const ScrollCacheExtent.pixels(
@@ -5346,8 +5590,7 @@ class _GroupSheetState extends State<GroupSheet> {
                                 MediaQuery.viewInsetsOf(context).bottom +
                                 16,
                           ),
-                          itemCount:
-                              items.length + (hiddenCount > 0 ? 1 : 0),
+                          itemCount: items.length + (hiddenCount > 0 ? 1 : 0),
                           itemBuilder: (context, i) {
                             final idx = i;
                             if (idx >= items.length) {
@@ -5427,9 +5670,7 @@ class _GroupSheetState extends State<GroupSheet> {
                                             ),
                                           ),
                                           Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                            ),
+                                            padding: EdgeInsets.zero,
                                             child: _memberRow(
                                               context,
                                               widget.groupTag,
@@ -5466,7 +5707,7 @@ class _GroupSheetState extends State<GroupSheet> {
                               children: [
                                 if (idx > 0)
                                   Padding(
-                                    padding: const EdgeInsets.only(left: 32),
+                                    padding: const EdgeInsets.only(left: 22),
                                     child: Divider(
                                       height: 1,
                                       thickness: 0.6,
@@ -5507,56 +5748,42 @@ class _GroupSheetState extends State<GroupSheet> {
                               ],
                             );
                           },
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 }
 
-Widget _page(List<Widget> children, {Future<void> Function()? onRefresh}) =>
-    Builder(
-      builder: (context) {
-        final w = MediaQuery.sizeOf(context).width;
-        final hPad = w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16);
-        final floating = _floatingNav(_snap.value);
-        final list = ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            hPad,
-            _s10,
-            hPad,
-            floating ? 104 : _s26 + 8,
-          ),
-          children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const SizedBox(height: _s16),
-              children[i],
-            ],
-          ],
-        );
-        if (onRefresh == null) return list;
-        // 隐藏式下拉刷新：平时不见指示器不占位，拉下才出现
-        // 跟随主题色的极简指示，松手真刷新、完成回弹。
-        final cs = Theme.of(context).colorScheme;
-        return RefreshIndicator(
-          onRefresh: onRefresh,
-          color: cs.primary,
-          backgroundColor: cs.surface,
-          displacement: 24,
-          edgeOffset: 0,
-          strokeWidth: 2.5,
-          child: list,
-        );
-      },
+Widget _pageKeyed(String k, List<Widget> c) => _page(c, storageKey: k);
+Widget _page(List<Widget> children, {String? storageKey}) => Builder(
+  builder: (context) {
+    final w = MediaQuery.sizeOf(context).width;
+    final simple = _snap.value.integer('themeStyle') == 2;
+    // 简洁大留白：边距与组间距放大
+    final hPad = (w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16)) + (simple ? 8 : 0);
+    final floating = _floatingNav(_snap.value);
+    final list = ListView(
+      key: storageKey == null ? null : PageStorageKey(storageKey),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(hPad, _s10, hPad, floating ? 128 : _s26 + 8),
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) SizedBox(height: simple ? 22 : _s16),
+          children[i],
+        ],
+      ],
     );
+    return list;
+  },
+);
 
 /// 首页速度大卡：两列严格等宽（左下行右上行），标签圆点与
 /// 波形线色对应、大数字等宽数字同基线不跳动；当前节点名
@@ -6152,7 +6379,6 @@ class _HomePageState extends State<HomePage> {
               if (ctx.mounted) _toast(ctx, '$e');
             }
           },
-          onRefresh: _retestDelay,
         ),
       ),
     );
@@ -6171,7 +6397,10 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _importPaste() async {
     try {
-      final r = await _call('importClipboard');
+      final r = await _withImportProgress(
+        context,
+        () => _call('importClipboard'),
+      );
       await _refresh();
       if (mounted && r is String && r != 'cancelled') {
         _toast(context, r);
@@ -6196,9 +6425,11 @@ class _HomePageState extends State<HomePage> {
   Future<void> _importLinkHome() async {
     final url = await _urlDialog(context);
     if (url == null || url.isEmpty || !mounted) return;
-    _toast(context, t('importing'));
     try {
-      final r = await _call('importUrl', {'url': url});
+      final r = await _withImportProgress(
+        context,
+        () => _call('importUrl', {'url': url}),
+      );
       await _refresh();
       if (mounted && r is String) _toast(context, r);
     } catch (e) {
@@ -6603,7 +6834,7 @@ class _HomePageState extends State<HomePage> {
           ),
         };
         final children = <Widget>[
-          for (final id in cardOrderOf(snap))
+          for (final id in homeCardOrder)
             if (cardWidgets[id] != null) cardWidgets[id]!,
           if (noConfig) _onboardCard(context, snap),
           ?failCard,
@@ -6659,7 +6890,7 @@ class _HomePageState extends State<HomePage> {
           }
           children.add(_groupCardCache!);
         }
-        return _page(children, onRefresh: _retestDelay);
+        return _page(children);
       },
     );
   }
@@ -6981,7 +7212,7 @@ class AwaRulesPage extends StatelessWidget {
 class RulesPage extends StatelessWidget {
   const RulesPage({super.key});
 
-  /// 分类大卡：点卡进详情，右侧整类总开关。
+  /// 分类行：点行进详情，右侧整类总开关（三类一整张分组卡）。
   Widget _categoryCard(
     BuildContext context, {
     required IconData icon,
@@ -6996,22 +7227,20 @@ class RulesPage extends StatelessWidget {
       opacity: master ? 1 : 0.45,
       duration: ProwlMotion.of(context, ProwlMotion.base),
       curve: ProwlMotion.emphasized,
-      child: _card(context, [
-        _row(
-          context,
-          icon: icon,
-          title: title,
-          subtitle: subtitle,
-          strong: true,
-          // 整卡点按进详情；开关独立，点开关只切整类不进详情
-          trailing: _switch(
-            value: catOn,
-            onChanged: master ? onCatChanged : null,
-          ),
-          guide: true,
-          onTap: onTap,
+      child: _row(
+        context,
+        icon: icon,
+        title: title,
+        subtitle: subtitle,
+        strong: true,
+        // 整行点按进详情；开关独立，点开关只切整类不进详情
+        trailing: _switch(
+          value: catOn,
+          onChanged: master ? onCatChanged : null,
         ),
-      ]),
+        guide: true,
+        onTap: onTap,
+      ),
     );
   }
 
@@ -7067,7 +7296,7 @@ class RulesPage extends StatelessWidget {
           _card(context, [
             _switchRow(
               context,
-              icon: Icons.rule_outlined,
+              icon: Icons.inventory_2_outlined,
               title: t('rulesMaster'),
               subtitle: t('rulesMasterSub'),
               value: master,
@@ -7082,48 +7311,51 @@ class RulesPage extends StatelessWidget {
               },
             ),
           ]),
-          _categoryCard(
-            context,
-            icon: Icons.tune_outlined,
-            title: t('builtinRules'),
-            subtitle: _enabledOf(builtinOn, builtinTotal),
-            catOn: snap.boolOr('rulesCatBuiltin', true),
-            master: master,
-            onTap: () => Navigator.push(
+          _card(context, [
+            _categoryCard(
               context,
-              _route(context, const BuiltinRulesPage()),
+              icon: Icons.tune_outlined,
+              title: t('builtinRules'),
+              subtitle: _enabledOf(builtinOn, builtinTotal),
+              catOn: snap.boolOr('rulesCatBuiltin', true),
+              master: master,
+              onTap: () => Navigator.push(
+                context,
+                _route(context, const BuiltinRulesPage()),
+              ),
+              onCatChanged: (v) => _setCategory(context, 'builtin', v),
             ),
-            onCatChanged: (v) => _setCategory(context, 'builtin', v),
-          ),
-          _categoryCard(
-            context,
-            icon: Icons.block_outlined,
-            title: t('awaRules'),
-            subtitle: snap.boolean('awaOn')
-                ? (snap.boolean('awaImported')
-                      ? t('awaImported')
-                      : _awaStatus(snap))
-                : t('awaRulesSub'),
-            catOn: snap.boolean('awaOn'),
-            master: master,
-            onTap: () =>
-                Navigator.push(context, _route(context, const AwaRulesPage())),
-            onCatChanged: (v) => _setAwa(context, v),
-          ),
-          _categoryCard(
-            context,
-            icon: Icons.route_outlined,
-            title: t('customImport'),
-            subtitle:
-                '${t('customRoutesSub')} · ${_enabledOf(customOn, custom.length)}',
-            catOn: snap.boolOr('rulesCatCustom', true),
-            master: master,
-            onTap: () => Navigator.push(
+            _categoryCard(
               context,
-              _route(context, const CustomRoutesPage()),
+              icon: Icons.block_outlined,
+              title: t('awaRules'),
+              subtitle: snap.boolean('awaOn')
+                  ? (snap.boolean('awaImported')
+                        ? t('awaImported')
+                        : _awaStatus(snap))
+                  : t('awaRulesSub'),
+              catOn: snap.boolean('awaOn'),
+              master: master,
+              onTap: () => Navigator.push(
+                context,
+                _route(context, const AwaRulesPage()),
+              ),
+              onCatChanged: (v) => _setAwa(context, v),
             ),
-            onCatChanged: (v) => _setCategory(context, 'custom', v),
-          ),
+            _categoryCard(
+              context,
+              icon: Icons.route_outlined,
+              title: t('customImport'),
+              subtitle: _enabledOf(customOn, custom.length),
+              catOn: snap.boolOr('rulesCatCustom', true),
+              master: master,
+              onTap: () => Navigator.push(
+                context,
+                _route(context, const CustomRoutesPage()),
+              ),
+              onCatChanged: (v) => _setCategory(context, 'custom', v),
+            ),
+          ]),
         ]);
       },
     );
@@ -7279,13 +7511,15 @@ class _CustomRoutesPageState extends State<CustomRoutesPage> {
     );
     if (ok != true || urlCtl.text.trim().isEmpty) return;
     if (!mounted) return;
-    _toast(context, t('importing'));
     await _guard(
-      () => _call('importCustomRuleSetUrl', {
-        'url': urlCtl.text.trim(),
-        'name': nameCtl.text.trim(),
-        'action': action,
-      }),
+      () => _withImportProgress(
+        context,
+        () => _call('importCustomRuleSetUrl', {
+          'url': urlCtl.text.trim(),
+          'name': nameCtl.text.trim(),
+          'action': action,
+        }),
+      ),
     );
   }
 
@@ -7410,15 +7644,6 @@ class _CustomRoutesPageState extends State<CustomRoutesPage> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        t('rulesSmartOnly'),
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.35,
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -7427,65 +7652,63 @@ class _CustomRoutesPageState extends State<CustomRoutesPage> {
                       ? Center(
                           child: Padding(
                             padding: const EdgeInsets.all(_s16),
-                            child: Card(
+                            // 空状态无卡片：内容直接居中，不套卡片页。
+                            child: Padding(
                               key: const ValueKey('custom-empty'),
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  _s26,
-                                  32,
-                                  _s26,
-                                  _s26,
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 56,
-                                      height: 56,
-                                      decoration: BoxDecoration(
-                                        color: cs.primaryContainer,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: _optIcon(
-                                        Icons.route_outlined,
-                                        size: 26,
-                                        color: cs.onPrimaryContainer,
-                                      ),
+                              padding: const EdgeInsets.fromLTRB(
+                                _s26,
+                                32,
+                                _s26,
+                                _s26,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 56,
+                                    height: 56,
+                                    decoration: BoxDecoration(
+                                      color: cs.primaryContainer,
+                                      shape: BoxShape.circle,
                                     ),
-                                    const SizedBox(height: _s16),
-                                    Text(
-                                      t('noCustomRoutes'),
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        height: 1.35,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                    child: _optIcon(
+                                      Icons.route_outlined,
+                                      size: 26,
+                                      color: cs.onPrimaryContainer,
                                     ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      t('customRoutesSub'),
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        height: 1.35,
-                                        color: cs.onSurfaceVariant,
-                                      ),
+                                  ),
+                                  const SizedBox(height: _s16),
+                                  Text(
+                                    t('noCustomRoutes'),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      height: 1.35,
+                                      fontWeight: FontWeight.w600,
                                     ),
-                                    const SizedBox(height: _s16),
-                                    FilledButton.icon(
-                                      key: const ValueKey('custom-add'),
-                                      onPressed: () =>
-                                          _editRoute(context, null),
-                                      icon: _optIcon(Icons.add, size: 18),
-                                      label: Text(t('addRoute')),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    t('customRoutesSub'),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      height: 1.35,
+                                      color: cs.onSurfaceVariant,
                                     ),
-                                    TextButton(
-                                      onPressed: _importMenu,
-                                      child: Text(t('importRoutes')),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                  const SizedBox(height: _s16),
+                                  FilledButton.icon(
+                                    key: const ValueKey('custom-add'),
+                                    onPressed: () => _editRoute(context, null),
+                                    icon: _optIcon(Icons.add, size: 18),
+                                    label: Text(t('addRoute')),
+                                  ),
+                                  TextButton(
+                                    onPressed: _importMenu,
+                                    child: Text(t('importRoutes')),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -8033,7 +8256,7 @@ class _ConfigsPageState extends State<ConfigsPage> {
     final cs = Theme.of(context).colorScheme;
     final sig = _edit
         ? '${_selected.length}/${configs.length}/'
-              '${snap.integer('navStyle')}/${cs.primary.toARGB32()}'
+              '${cs.primary.toARGB32()}'
         : '';
     if (sig == _barSig) return;
     _barSig = sig;
@@ -8045,23 +8268,18 @@ class _ConfigsPageState extends State<ConfigsPage> {
 
   Widget _multiBar(List configs, Snap snap) {
     final cs = Theme.of(context).colorScheme;
-    final floating = _floatingNav(snap);
     final allSelected =
         configs.isNotEmpty && _selected.length >= configs.length;
     return SafeArea(
       top: false,
       child: Padding(
-        padding: floating
-            ? const EdgeInsets.fromLTRB(_s16, _s6, _s16, _s10)
-            : EdgeInsets.zero,
+        padding: const EdgeInsets.fromLTRB(_s16, _s6, _s16, _s10),
         child: Container(
-          height: floating ? 64 : 68,
+          height: 64,
           decoration: BoxDecoration(
-            color: floating ? cs.surfaceContainerLowest : cs.surface,
-            borderRadius: floating ? BorderRadius.circular(32) : null,
-            border: floating
-                ? Border.all(color: cs.outlineVariant)
-                : Border(top: BorderSide(color: cs.outlineVariant)),
+            color: cs.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: cs.outlineVariant),
           ),
           child: Row(
             children: [
@@ -8144,7 +8362,10 @@ class _ConfigsPageState extends State<ConfigsPage> {
           }
           _schedulePublish(configs, snap);
           final w = MediaQuery.sizeOf(context).width;
-          final hPad = w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16);
+          final simple = _snap.value.integer('themeStyle') == 2;
+          // 简洁大留白：边距与组间距放大
+          final hPad =
+              (w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16)) + (simple ? 8 : 0);
           final floating = _floatingNav(snap);
           // 导入卡置顶固定可见，配置列表在下独立滚动——配置越加
           // 越多也不把导入入口顶出屏幕。多选态隐藏导入卡，
@@ -8185,8 +8406,8 @@ class _ConfigsPageState extends State<ConfigsPage> {
                       ]),
               ),
               Expanded(
-                // 隐藏式下拉刷新：真更新全部订阅+列表原地刷新；
-                // 多选态禁用，不与长按多选/底栏滑动打架。
+                // 下拉刷新（正常刷新指示器）：真更新全部订阅+列表
+                // 原地刷新；多选态禁用，不与长按多选/底栏滑动打架。
                 child: _edit
                     ? _configList(context, snap, configs, hPad, floating)
                     : RefreshIndicator(
@@ -8202,11 +8423,6 @@ class _ConfigsPageState extends State<ConfigsPage> {
                             if (context.mounted) _toast(context, '$e');
                           }
                         },
-                        color: Theme.of(context).colorScheme.primary,
-                        backgroundColor: Theme.of(context).colorScheme.surface,
-                        displacement: 24,
-                        edgeOffset: 0,
-                        strokeWidth: 2.5,
                         child: _configList(
                           context,
                           snap,
@@ -8263,7 +8479,7 @@ class _ConfigsPageState extends State<ConfigsPage> {
     if (configs.isEmpty) entries.add(('empty', null, false, false));
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(hPad, _s16, hPad, floating ? 104 : _s26 + 8),
+      padding: EdgeInsets.fromLTRB(hPad, _s16, hPad, floating ? 128 : _s26 + 8),
       scrollCacheExtent: const ScrollCacheExtent.pixels(200),
       itemCount: entries.length,
       itemBuilder: (context, i) {
@@ -8418,9 +8634,11 @@ class _ConfigsPageState extends State<ConfigsPage> {
   Future<void> _importUrl(BuildContext context) async {
     final url = await _urlDialog(context);
     if (url == null || url.isEmpty || !context.mounted) return;
-    _toast(context, t('importing'));
     try {
-      final r = await _call('importUrl', {'url': url});
+      final r = await _withImportProgress(
+        context,
+        () => _call('importUrl', {'url': url}),
+      );
       await _refresh();
       if (context.mounted && r is String) _toast(context, r);
     } catch (e) {
@@ -9013,6 +9231,108 @@ Widget _sectionTitle(BuildContext context, String title) => Padding(
   ),
 );
 
+/// 当前软件图标统一组件：桌面/关于/设置/外观同一款。
+class _AppIconBox extends StatelessWidget {
+  const _AppIconBox({
+    required this.style,
+    required this.iconColor,
+    this.size = 48,
+    this.selected = false,
+  });
+  final int style;
+  final Color iconColor;
+  final double size;
+  final bool selected;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    const bgs = [
+      Colors.white,
+      Color(0xFF111827),
+      Colors.white,
+      Color(0xFF12263A),
+      Color(0xFF2563EB),
+      Color(0xFF0A0A0A),
+      Color(0xFFD9F7E8),
+      Color(0xFFE9E4FF),
+      Color(0xFFFF6B57),
+      Colors.white,
+      Color(0xFF112035),
+      Color(0xFF2464EC),
+      Color(0xFF111113),
+      Color(0xFFD0FAE4),
+      Color(0xFFEDEAFF),
+      Color(0xFFFF6B57),
+    ];
+    final glyph = switch (style) {
+      0 => _CatIcon(size: size * 0.75, color: iconColor, pawFill: Colors.white),
+      1 => _CatIcon(size: size * 0.75, color: Colors.white),
+      2 => _CatIcon(
+        size: size * 0.75,
+        color: Color(0xFF12263A),
+        pawFill: Colors.white,
+      ),
+      3 => _CatIcon(
+        size: size * 0.75,
+        color: Colors.white,
+        signalColor: Color(0xFF14C8B8),
+      ),
+      4 => _FilledCatIcon(
+        size: size * 0.84,
+        fill: Colors.white,
+        face: Color(0xFF93C5FD),
+      ),
+      5 => _CatIcon(
+        size: size * 0.75,
+        color: Color(0xFFF5B921),
+        signalColor: Color(0xFFF5B921),
+      ),
+      6 => _CatIcon(
+        size: size * 0.75,
+        color: Color(0xFF064E3B),
+        pawFill: Color(0xFFD9F7E8),
+      ),
+      7 => _FilledCatIcon(
+        size: size * 0.84,
+        fill: Color(0xFF4C1D95),
+        face: Color(0xFFA78BFA),
+      ),
+      8 => _CatIcon(
+        size: size * 0.75,
+        color: Colors.white,
+        signalColor: Color(0xFFFFD166),
+      ),
+      _ => Image.asset(
+        'assets/icons/${const ['classic', 'deepsea', 'signalblue', 'blackgold', 'mint', 'lavender', 'coral'][style - 9]}.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+      ),
+    };
+    // 四角无残影：整盒抗锯齿裁剪，边框走前景层同半径，
+    // 图形按盒尺寸等比绘制，不缩放固定画布留接缝。
+    return AnimatedContainer(
+      duration: ProwlMotion.of(context, ProwlMotion.fast),
+      curve: ProwlMotion.emphasized,
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: bgs[style.clamp(0, 15)],
+        borderRadius: BorderRadius.circular(size * 0.27),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.27),
+        border: Border.all(
+          width: selected ? 2.5 : 1,
+          color: selected ? cs.primary : cs.outlineVariant,
+        ),
+      ),
+      child: Center(child: glyph),
+    );
+  }
+}
+
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
   @override
@@ -9055,7 +9375,7 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
         );
-        return _page([
+        return _pageKeyed('settings', [
           Card(
             child: Padding(
               padding: const EdgeInsets.all(_s16),
@@ -9104,33 +9424,29 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
           ),
-          _sectionTitle(context, t('setConnDiag')),
+          _sectionTitle(context, t('setLookPerm')),
           _card(context, [
             _row(
               context,
-              icon: Icons.swap_horiz,
-              title: t('activity'),
-              value: '${snap.integer('connectionsIn')} ${t('connections')}',
+              icon: Icons.palette_outlined,
+              title: t('appearance'),
               guide: true,
               onTap: () => Navigator.push(
                 context,
-                _route(context, const ActivityPage()),
+                _route(context, const AppearancePage()),
               ),
             ),
             _row(
               context,
-              icon: Icons.article_outlined,
-              title: t('logs'),
-              value: snap.boolean('crashUnread') ? t('crashUnread') : null,
+              icon: Icons.lock_outline,
+              title: t('permissions'),
+              value:
+                  '${snap.list('permissions').where((e) => (e as Map)['granted'] == true).length}/${snap.list('permissions').length}',
               guide: true,
-              onTap: () =>
-                  Navigator.push(context, _route(context, const LogsHubPage())),
-            ),
-            _row(
-              context,
-              icon: Icons.memory,
-              title: t('memoryInfo'),
-              trailing: const _StableMemoryText(),
+              onTap: () => Navigator.push(
+                context,
+                _route(context, const PermissionsPage()),
+              ),
             ),
           ]),
           _sectionTitle(context, t('setNetwork')),
@@ -9199,47 +9515,50 @@ class SettingsPage extends StatelessWidget {
                   Navigator.push(context, _route(context, const KernelPage())),
             ),
           ]),
-          _sectionTitle(context, t('setLookPerm')),
+          _sectionTitle(context, t('setConnDiag')),
           _card(context, [
             _row(
               context,
-              icon: Icons.palette_outlined,
-              title: t('appearance'),
+              icon: Icons.swap_horiz,
+              title: t('activity'),
+              value: '${snap.integer('connectionsIn')} ${t('connections')}',
               guide: true,
               onTap: () => Navigator.push(
                 context,
-                _route(context, const AppearancePage()),
+                _route(context, const ActivityPage()),
               ),
             ),
             _row(
               context,
-              icon: Icons.lock_outline,
-              title: t('permissions'),
-              value:
-                  '${snap.list('permissions').where((e) => (e as Map)['granted'] == true).length}/${snap.list('permissions').length}',
+              icon: Icons.article_outlined,
+              title: t('logs'),
+              value: snap.boolean('crashUnread') ? t('crashUnread') : null,
               guide: true,
-              onTap: () => Navigator.push(
-                context,
-                _route(context, const PermissionsPage()),
-              ),
+              onTap: () =>
+                  Navigator.push(context, _route(context, const LogsHubPage())),
             ),
             _row(
               context,
-              leading: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(_rChip - 2),
-                  border: Border.all(color: cs.outlineVariant),
-                ),
-                child: Center(
-                  child: _CatIcon(
-                    size: 21,
-                    color: cs.primary,
-                    pawFill: Colors.white,
-                  ),
-                ),
+              icon: Icons.memory,
+              title: t('memoryInfo'),
+              trailing: const _StableMemoryText(),
+            ),
+          ]),
+          _card(context, [
+            _row(
+              context,
+              icon: Icons.explore_outlined,
+              title: t('setupGuide'),
+              guide: true,
+              onTap: () =>
+                  Navigator.push(context, _route(context, const GuidePage())),
+            ),
+            _row(
+              context,
+              leading: _AppIconBox(
+                style: snap.integer('iconStyle'),
+                iconColor: _seedBlue,
+                size: 32,
               ),
               title: t('about'),
               value: snap.str('versionName'),
@@ -9656,7 +9975,22 @@ void _showConnDiagnosis(BuildContext context, Map c) {
                         ),
                         // 复制入口只显示图标，子菜单各项带文字
                         PopupMenuButton<String>(
-                          icon: _optIcon(Icons.copy_outlined, size: _iconRow),
+                          // 复制图标圆形底，同返回键（Jamie 2026-12-31）
+                          icon: Material(
+                            color: cs.surfaceContainerHigh,
+                            shape: const CircleBorder(),
+                            child: SizedBox(
+                              width: 36,
+                              height: 36,
+                              child: Center(
+                                child: _optIcon(
+                                  Icons.copy_outlined,
+                                  size: 20,
+                                  color: cs.onSurface,
+                                ),
+                              ),
+                            ),
+                          ),
                           tooltip: t('copy'),
                           onSelected: (v) async {
                             final domain = c['domain'] as String? ?? '';
@@ -10271,9 +10605,18 @@ class ActivityPage extends StatefulWidget {
 }
 
 class _ActivityPageState extends State<ActivityPage> {
-  int _tab = 0;
-  String _filter = 'all';
-  String _query = '';
+  int _tab = _keepActivityTab;
+  String _filter = _keepActivityFilter;
+  String _query = _keepActivityQuery;
+  late final _queryCtl = TextEditingController(text: _keepActivityQuery);
+  @override
+  void dispose() {
+    _keepActivityTab = _tab;
+    _keepActivityFilter = _filter;
+    _keepActivityQuery = _query;
+    _queryCtl.dispose();
+    super.dispose();
+  }
 
   String _groupLabel(int createdAt, int nowMs) {
     final diff = nowMs - createdAt;
@@ -10325,15 +10668,44 @@ class _ActivityPageState extends State<ActivityPage> {
             }).toList();
           }
           final w = MediaQuery.sizeOf(context).width;
-          final hPad = w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16);
+          final simple = _snap.value.integer('themeStyle') == 2;
+          // 简洁大留白：边距与组间距放大
+          final hPad =
+              (w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16)) + (simple ? 8 : 0);
           final nowMs = DateTime.now().millisecondsSinceEpoch;
           Widget chip(String id, String label, int count) {
             final selected = _filter == id;
-            return ChoiceChip(
-              label: Text('$label $count'),
-              selected: selected,
-              showCheckmark: false,
-              onSelected: (_) => setState(() => _filter = id),
+            return _PressScale(
+              child: GestureDetector(
+                key: ValueKey('act-filter-$id'),
+                onTap: () => setState(() => _filter = id),
+                child: AnimatedContainer(
+                  duration: ProwlMotion.of(context, ProwlMotion.fast),
+                  curve: ProwlMotion.emphasized,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected ? cs.primary : cs.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(999),
+                    border: selected
+                        ? null
+                        : Border.all(color: cs.outlineVariant),
+                  ),
+                  child: Text(
+                    '$label $count',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.25,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? cs.onPrimary : cs.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ),
             );
           }
 
@@ -10343,36 +10715,24 @@ class _ActivityPageState extends State<ActivityPage> {
                 padding: EdgeInsets.fromLTRB(hPad, _s6, hPad, 0),
                 child: Column(
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<int>(
-                        segments: [
-                          ButtonSegment(
-                            value: 0,
-                            label: Text(
-                              '${t('actConnections')} ${userConns.length}',
-                            ),
-                          ),
-                          ButtonSegment(
-                            value: 1,
-                            label: Text('DNS ${dns.length}'),
-                          ),
-                        ],
-                        selected: {_tab},
-                        showSelectedIcon: false,
-                        onSelectionChanged: (v) =>
-                            setState(() => _tab = v.first),
-                      ),
+                    segmentedCapsule<int>(
+                      options: [
+                        (0, '${t('actConnections')} ${userConns.length}'),
+                        (1, 'DNS ${dns.length}'),
+                      ],
+                      selected: _tab,
+                      onChanged: (v) => setState(() => _tab = v),
                     ),
                     const SizedBox(height: 10),
                     TextField(
+                      controller: _queryCtl,
                       onChanged: (v) => setState(() => _query = v.trim()),
                       decoration: InputDecoration(
                         hintText: t('actSearch'),
                         prefixIcon: const Icon(Icons.search, size: 20),
                         isDense: true,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(_rInner),
+                          borderRadius: BorderRadius.circular(20),
                           borderSide: BorderSide.none,
                         ),
                         filled: true,
@@ -10434,11 +10794,27 @@ class _ActivityPageState extends State<ActivityPage> {
               Expanded(
                 child: conns.isEmpty
                     ? Center(
-                        child: Text(
-                          _tab == 1 ? t('actNoDns') : t('noActivity'),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _optIcon(
+                              Icons.swap_horiz_outlined,
+                              size: 40,
+                              color: cs.outlineVariant,
+                            ),
+                            const SizedBox(height: _s10),
+                            Text(
+                              _tab == 1 ? t('actNoDns') : t('noActivity'),
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       )
                     : ListView.builder(
+                        key: const PageStorageKey('activity'),
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: EdgeInsets.fromLTRB(hPad, _s10, hPad, _s26),
                         scrollCacheExtent: const ScrollCacheExtent.pixels(200),
@@ -10545,6 +10921,254 @@ Future<void> _resetDefaults(BuildContext context) async {
 }
 
 /// 日志二级页（v0.87）：诊断/崩溃/核心归一类，箭头表达、无描述。
+
+/// 设置引导（v0.99，Jamie 定）：新手三步真动作——导入真导入、
+/// 连接真连接、常用设置真跳转；模式只讲清不摆假开关。
+class GuidePage extends StatelessWidget {
+  const GuidePage({super.key});
+
+  Future<void> _importPaste(BuildContext context) async {
+    try {
+      final r = await _withImportProgress(
+        context,
+        () => _call('importClipboard'),
+      );
+      await _refresh();
+      if (context.mounted && r is String && r != 'cancelled') {
+        _toast(context, r);
+      }
+    } catch (e) {
+      if (context.mounted) _toast(context, '$e');
+    }
+  }
+
+  Future<void> _importFile(BuildContext context) async {
+    try {
+      final r = await _call('pickFile');
+      await _refresh();
+      if (context.mounted && r is String && r != 'cancelled') {
+        _toast(context, r);
+      }
+    } catch (e) {
+      if (context.mounted) _toast(context, '$e');
+    }
+  }
+
+  Future<void> _importLink(BuildContext context) async {
+    final url = await _urlDialog(context);
+    if (url == null || url.isEmpty || !context.mounted) return;
+    try {
+      final r = await _withImportProgress(
+        context,
+        () => _call('importUrl', {'url': url}),
+      );
+      await _refresh();
+      if (context.mounted && r is String) _toast(context, r);
+    } catch (e) {
+      if (context.mounted) _toast(context, '$e');
+    }
+  }
+
+  Future<void> _connect(BuildContext context) async {
+    try {
+      final r = await _call('toggleConnect');
+      await _refresh();
+      if (context.mounted && r == 'noConfig') {
+        _toast(context, t('guideImportFirst'));
+      }
+    } catch (e) {
+      if (context.mounted) _toast(context, '$e');
+      await _refresh();
+    }
+  }
+
+  Widget _stepNum(BuildContext context, int n) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: cs.primaryContainer.withValues(alpha: 0.75),
+        borderRadius: BorderRadius.circular(_rChip - 2),
+      ),
+      child: Center(
+        child: Text(
+          '$n',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: cs.primary,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        leading: _backButton(context),
+        title: Text(t('setupGuide')),
+        elevation: 0,
+      ),
+      body: ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (context, snap, _) {
+          final on = snap.state == 2;
+          return _pageKeyed('guide', [
+            _sectionTitle(context, t('onboardTitle')),
+            _card(context, [
+              _row(
+                context,
+                leading: _stepNum(context, 1),
+                title: t('guideImport'),
+                subtitle: t('guideImportSub'),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(_s16, 4, _s16, _s16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => _importPaste(context),
+                      icon: _optIcon(Icons.content_paste, size: _iconRow),
+                      label: Text(t('onboardPaste')),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _importFile(context),
+                            icon: _optIcon(
+                              Icons.folder_open_outlined,
+                              size: _iconRow,
+                            ),
+                            label: Text(t('importFile')),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _importLink(context),
+                            icon: _optIcon(Icons.link, size: _iconRow),
+                            label: Text(t('importUrl')),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              _row(
+                context,
+                leading: _stepNum(context, 2),
+                title: t('guideConnect'),
+                subtitle: t('guideConnectSub'),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(_s16, 4, _s16, _s16),
+                child: FilledButton.icon(
+                  onPressed: on ? null : () => _connect(context),
+                  icon: _optIcon(
+                    on ? Icons.check_circle_outline : Icons.power_settings_new,
+                    size: _iconRow,
+                  ),
+                  label: Text(on ? t('guideDone') : t('guideConnectBtn')),
+                ),
+              ),
+              _row(
+                context,
+                leading: _stepNum(context, 3),
+                title: t('guideNode'),
+                subtitle: t('guideNodeSub'),
+              ),
+            ]),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                t('onboardNote'),
+                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+              ),
+            ),
+            _sectionTitle(context, t('guideModeTitle')),
+            _card(context, [
+              _row(
+                context,
+                icon: Icons.auto_awesome_outlined,
+                title: t('modeRuleFull'),
+                subtitle: t('modeSmartSub'),
+              ),
+              _row(
+                context,
+                icon: Icons.public_outlined,
+                title: t('modeGlobalFull'),
+                subtitle: t('modeGlobalSub'),
+              ),
+              _row(
+                context,
+                icon: Icons.arrow_forward_outlined,
+                title: t('modeDirectFull'),
+                subtitle: t('modeDirectSub'),
+              ),
+            ]),
+            _sectionTitle(context, t('guideCommon')),
+            _card(context, [
+              _row(
+                context,
+                icon: Icons.lock_outline,
+                title: t('permissions'),
+                subtitle: t('guidePermSub'),
+                guide: true,
+                onTap: () => Navigator.push(
+                  context,
+                  _route(context, const PermissionsPage()),
+                ),
+              ),
+              _row(
+                context,
+                icon: Icons.palette_outlined,
+                title: t('appearance'),
+                subtitle: t('guideLookSub'),
+                guide: true,
+                onTap: () => Navigator.push(
+                  context,
+                  _route(context, const AppearancePage()),
+                ),
+              ),
+              _row(
+                context,
+                icon: Icons.cloud_sync_outlined,
+                title: t('nodeSub'),
+                subtitle: t('guideNodeSubSub'),
+                guide: true,
+                onTap: () => Navigator.push(
+                  context,
+                  _route(context, const NodeSubPage()),
+                ),
+              ),
+              _row(
+                context,
+                icon: Icons.developer_board_outlined,
+                title: t('kernel'),
+                subtitle: t('guideKernelSub'),
+                guide: true,
+                onTap: () => Navigator.push(
+                  context,
+                  _route(context, const KernelPage()),
+                ),
+              ),
+            ]),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
 class LogsHubPage extends StatelessWidget {
   const LogsHubPage({super.key});
   @override
@@ -10555,7 +11179,7 @@ class LogsHubPage extends StatelessWidget {
         title: Text(t('logs')),
         elevation: 0,
       ),
-      body: _page([
+      body: _pageKeyed('logs-hub', [
         _card(context, [
           _row(
             context,
@@ -10596,12 +11220,13 @@ class LogsPage extends StatefulWidget {
 }
 
 class _LogsPageState extends State<LogsPage> {
-  String _logs = '';
+  String _logs = _keepDiagLog;
   Timer? _timer;
 
   Future<void> _load() async {
     try {
       final r = await _call('getLogs');
+      if (r is String) _keepDiagLog = r;
       if (mounted && r is String && r != _logs) setState(() => _logs = r);
     } catch (_) {}
   }
@@ -10627,7 +11252,7 @@ class _LogsPageState extends State<LogsPage> {
         title: Text(t('diagnosticLog')),
         elevation: 0,
       ),
-      body: _page([
+      body: _pageKeyed('logs', [
         _card(context, [
           _row(
             context,
@@ -10644,6 +11269,7 @@ class _LogsPageState extends State<LogsPage> {
             title: t('clear'),
             onTap: () async {
               await _call('clearLogs');
+              _keepDiagLog = '';
               if (mounted) setState(() => _logs = '');
             },
           ),
@@ -10675,18 +11301,25 @@ class CrashLogPage extends StatefulWidget {
 
 class _CrashLogPageState extends State<CrashLogPage> {
   String _logs = '';
+  @override
+  void initState() {
+    super.initState();
+    _logs = widget.core ? _keepCoreLog : _keepCrashLog;
+    _load();
+  }
 
   Future<void> _load() async {
     try {
       final r = await _call(widget.core ? 'getCoreLog' : 'getCrashLog');
+      if (r is String) {
+        if (widget.core) {
+          _keepCoreLog = r;
+        } else {
+          _keepCrashLog = r;
+        }
+      }
       if (mounted && r is String) setState(() => _logs = r);
     } catch (_) {}
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
   }
 
   @override
@@ -10697,7 +11330,7 @@ class _CrashLogPageState extends State<CrashLogPage> {
         title: Text(t(widget.core ? 'coreLog' : 'crashLog')),
         elevation: 0,
       ),
-      body: _page([
+      body: _pageKeyed('crash-log', [
         _card(context, [
           _row(
             context,
@@ -10714,6 +11347,11 @@ class _CrashLogPageState extends State<CrashLogPage> {
             title: t('clear'),
             onTap: () async {
               await _call(widget.core ? 'clearCoreLog' : 'clearCrashLog');
+              if (widget.core) {
+                _keepCoreLog = '';
+              } else {
+                _keepCrashLog = '';
+              }
               if (mounted) setState(() => _logs = '');
             },
           ),
@@ -10772,7 +11410,7 @@ Widget _switchRow(
   trailing: _switch(value: value, onChanged: onChanged, main: main),
 );
 
-/// 外观套件整套（照 Lumen/Keyo）：预览卡、动态色彩、四象限预设+
+/// 外观套件整套（照 Lumen/Keyo）：预览卡、四象限预设+
 /// 彩虹自定义、图标色档、主题三卡、字体/动画、菜单栏样式与显示。
 
 /// 子页返回键：圆形底（Jamie 2026-12-31），全站统一。
@@ -10803,6 +11441,231 @@ Widget _backButton(BuildContext context) {
   );
 }
 
+/// 软件图标轮播：新图标为主，旧只留信号猫/夜幕猫。
+/// 左右滑动只预览（堆叠+近滑模糊），点「应用图标」才真替换。
+/// 色盘只管主题不管图标，完全解耦。
+class _IconCarousel extends StatefulWidget {
+  const _IconCarousel({required this.style, required this.iconColor});
+  final int style;
+  final Color iconColor;
+  @override
+  State<_IconCarousel> createState() => _IconCarouselState();
+}
+
+class _IconCarouselState extends State<_IconCarousel> {
+  // 新款在前，旧款只留信号猫(0)/夜幕猫(1)垫后；旧 2-8 已下架，
+  // 当前若是旧款预览定位到同名新款，点应用才迁移。
+  static const _order = [9, 10, 11, 12, 13, 14, 15, 0, 1];
+  static int _pageFor(int style) =>
+      _order.indexOf(style >= 2 && style <= 8 ? style + 7 : style);
+  late final PageController _ctl = PageController(
+    initialPage: _pageFor(widget.style.clamp(0, 15)),
+    viewportFraction: 0.46,
+  );
+  int _page = 0;
+  bool _applying = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _page = _pageFor(widget.style.clamp(0, 15));
+    // 所见即所得：滑动中名称/指示点/桌面预览/应用按钮
+    // 实时跟随最近页，不等落位才更新。
+    _ctl.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_ctl.hasClients || !_ctl.position.haveDimensions) return;
+    final nearest = (_ctl.page ?? _page.toDouble()).round().clamp(
+      0,
+      _order.length - 1,
+    );
+    if (nearest != _page && mounted) setState(() => _page = nearest);
+  }
+
+  @override
+  void didUpdateWidget(_IconCarousel old) {
+    super.didUpdateWidget(old);
+    // 外部真改图标才跟随定位；父级普通刷新
+    // style 没变时绝不拽回预览页（滑动中 jumpToPage 会闪退）。
+    final idx = _pageFor(widget.style.clamp(0, 15));
+    if (old.style != widget.style &&
+        !_applying &&
+        idx != _page &&
+        _ctl.hasClients) {
+      _page = idx;
+      _ctl.jumpToPage(idx);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctl.removeListener(_onScroll);
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _apply(int style) async {
+    if (_applying || style == widget.style) return;
+    setState(() => _applying = true);
+    try {
+      await _call('setIconStyle', {'value': style});
+      // 外观自动跟随图标主题：同一次应用里切主题色
+      final theme = iconThemeColor(style);
+      if (theme == null) {
+        await _call('clearCustomColor');
+      } else {
+        await _call('setCustomColor', {'value': theme.toARGB32().toSigned(32)});
+      }
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+      _iconBytesCache.clear();
+      await _refresh();
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    } finally {
+      if (mounted) setState(() => _applying = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final names = [
+      t('iconSchemeCat'),
+      t('iconSchemeNight'),
+      t('iconSchemeClassic'),
+      t('iconSchemeDeepSea'),
+      t('iconSchemeSignalBlue'),
+      t('iconSchemeBlackGold'),
+      t('iconSchemeMint'),
+      t('iconSchemeLavender'),
+      t('iconSchemeCoral'),
+      t('iconReplicaClassic'),
+      t('iconReplicaDeepSea'),
+      t('iconReplicaSignalBlue'),
+      t('iconReplicaBlackGold'),
+      t('iconReplicaMint'),
+      t('iconReplicaLavender'),
+      t('iconReplicaCoral'),
+    ];
+    final style = _order[_page];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: _s16),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 104,
+            child: PageView.builder(
+              key: const ValueKey('icon-carousel'),
+              controller: _ctl,
+              itemCount: _order.length,
+              // 滑动只预览，不切桌面图标；按钮式触发应用。
+              onPageChanged: (i) => setState(() => _page = i),
+              itemBuilder: (context, i) => AnimatedBuilder(
+                animation: _ctl,
+                builder: (context, child) {
+                  var scale = 0.82;
+                  var opacity = 0.6;
+                  var blur = 5.0;
+                  var shift = 0.0;
+                  if (_ctl.hasClients && _ctl.position.haveDimensions) {
+                    final cur = _ctl.page ?? _page.toDouble();
+                    final d = (cur - i).abs().clamp(0.0, 1.0);
+                    scale = 1 - d * 0.18;
+                    opacity = 1 - d * 0.4;
+                    blur = d * 5;
+                    // 堆叠：邻页向中心收拢压在主图后。
+                    shift = (cur - i).clamp(-1.0, 1.0) * 22;
+                  } else if (i == _page) {
+                    scale = 1;
+                    opacity = 1;
+                    blur = 0;
+                  }
+                  return Opacity(
+                    opacity: opacity,
+                    child: Transform.translate(
+                      offset: Offset(shift, 0),
+                      child: Transform.scale(
+                        scale: scale,
+                        child: blur < 0.1
+                            ? child
+                            : ImageFiltered(
+                                imageFilter: ui.ImageFilter.blur(
+                                  sigmaX: blur,
+                                  sigmaY: blur,
+                                ),
+                                child: child,
+                              ),
+                      ),
+                    ),
+                  );
+                },
+                child: Center(
+                  child: GestureDetector(
+                    onTap: () => _ctl.animateToPage(
+                      i,
+                      duration: ProwlMotion.of(context, ProwlMotion.base),
+                      curve: ProwlMotion.emphasized,
+                    ),
+                    child: _AppIconBox(
+                      style: _order[i],
+                      iconColor: widget.iconColor,
+                      size: 88,
+                      selected: _order[i] == widget.style,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: _s10),
+          Text(
+            names[style],
+            maxLines: 1,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < _order.length; i++)
+                AnimatedContainer(
+                  duration: ProwlMotion.of(context, ProwlMotion.fast),
+                  curve: ProwlMotion.emphasized,
+                  width: i == _page ? 14 : 5,
+                  height: 5,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    color: i == _page ? cs.primary : cs.outlineVariant,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: _s16),
+          FilledButton(
+            key: const ValueKey('icon-apply'),
+            onPressed: (_applying || style == widget.style)
+                ? null
+                : () => _apply(style),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(160, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+              shape: const StadiumBorder(),
+            ),
+            child: Text(
+              style == widget.style ? t('iconApplied') : t('iconApply'),
+              maxLines: 1,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class AppearancePage extends StatelessWidget {
   const AppearancePage({super.key});
 
@@ -10817,6 +11680,43 @@ class AppearancePage extends StatelessWidget {
       ),
     ),
   );
+
+  /// 色盘空选择：斜杠圆，点选清除自选色回默认。
+  Widget _emptyColorTile(
+    BuildContext context, {
+    required bool selected,
+    required VoidCallback onTap,
+    bool circle = false,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    return _PressScale(
+      child: GestureDetector(
+        key: const ValueKey('palette-empty'),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: ProwlMotion.of(context, ProwlMotion.fast),
+          curve: ProwlMotion.emphasized,
+          width: circle ? 40 : null,
+          height: circle ? 40 : null,
+          decoration: BoxDecoration(
+            shape: circle ? BoxShape.circle : BoxShape.rectangle,
+            borderRadius: circle ? null : BorderRadius.circular(_rInner),
+            color: cs.surfaceContainerLowest,
+            border: selected
+                ? Border.all(width: 3, color: cs.primary)
+                : Border.all(color: cs.outlineVariant),
+          ),
+          child: Center(
+            child: _optIcon(
+              Icons.block_outlined,
+              size: 20,
+              color: selected ? cs.primary : cs.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _presetTile(
     BuildContext context,
@@ -10847,30 +11747,27 @@ class AppearancePage extends StatelessWidget {
     );
   }
 
-  /// 实时预览：放在菜单栏设置下方（不在页顶），底栏按当前
-  /// 悬浮/贴底、显示文字、文字撑开、显示项实时渲染，
-  /// 胶囊走最优内距公式，与真底栏同几何。
+  /// 实时预览：底栏悬浮黄金比例、显示文字、显示项实时渲染，
+  /// 胶囊走黄金内距公式，与真底栏同几何。
   Widget _previewCard(
     BuildContext context,
     Snap snap,
     ColorScheme cs,
     Color iconColor,
-    int navStyle,
   ) {
-    final floating = navStyle == 0;
+    const floating = true;
     final showText = snap.boolOr('navShowText', true);
-    final expand = showText && snap.boolOr('navExpand', true);
     final items = <(IconData, IconData, String)>[
       if (snap.boolOr('navShowHome', true))
         (Icons.home, Icons.home_outlined, t('home')),
       if (snap.boolOr('navShowConfigs', true))
         (Icons.folder, Icons.folder_outlined, t('configs')),
       if (snap.boolOr('navShowRules', true))
-        (Icons.rule, Icons.rule_outlined, t('rulesSection')),
+        (Icons.inventory_2, Icons.inventory_2_outlined, t('rulesSection')),
       (Icons.settings, Icons.settings_outlined, t('settings')),
     ];
-    final barH = floating ? (showText ? 64.0 : 52.0) : 68.0;
-    final itemW = floating ? (showText ? (expand ? 82.0 : 78.0) : 66.0) : 82.0;
+    final barH = showText ? 64.0 : 52.0;
+    final itemW = navGoldenItemW(barH);
     final barW = itemW * items.length;
     return Card(
       child: Padding(
@@ -10920,18 +11817,18 @@ class AppearancePage extends StatelessWidget {
                   const SizedBox(height: _s16),
                   // 底栏预览：悬浮居中窄胶囊，贴底全宽贴边
                   Padding(
-                    padding: EdgeInsets.only(bottom: floating ? _s10 : 0),
+                    padding: const EdgeInsets.only(bottom: _s10),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: SizedBox(
-                        width: floating ? barW : 340,
+                        width: barW,
                         child: _previewNav(
                           cs,
                           items,
                           floating,
                           showText,
                           barH,
-                          floating ? itemW : 340 / items.length,
+                          itemW,
                         ),
                       ),
                     ),
@@ -11013,119 +11910,6 @@ class AppearancePage extends StatelessWidget {
     );
   }
 
-  /// 卡片顺序：拖拽排序首页卡片，上方迷你预览实时跟随
-  /// （所见即所得），落盘恢复，一键重置默认。
-  Widget _cardOrderSection(BuildContext context, Snap snap, ColorScheme cs) {
-    final order = cardOrderOf(snap);
-    final labels = {
-      'speed': t('cardSpeed'),
-      'live': t('cardLive'),
-      'control': t('cardControl'),
-    };
-    final icons = {
-      'speed': Icons.swap_vert,
-      'live': Icons.memory_outlined,
-      'control': Icons.power_settings_new,
-    };
-    Future<void> save(List<String> next) async {
-      try {
-        await _call('setCardOrder', {'value': next.join(',')});
-        await _refresh();
-      } catch (e) {
-        if (context.mounted) _toast(context, '$e');
-      }
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _section(context, t('cardOrder')),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(_s16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 迷你预览：按当前顺序实时排布
-                for (var i = 0; i < order.length; i++) ...[
-                  if (i > 0) const SizedBox(height: _s6),
-                  Container(
-                    height: order[i] == 'speed' ? 44 : 32,
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(_rInner),
-                    ),
-                    alignment: Alignment.centerLeft,
-                    padding: const EdgeInsets.symmetric(horizontal: _s10),
-                    child: Text(
-                      labels[order[i]]!,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: _s10),
-                ReorderableListView(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  buildDefaultDragHandles: false,
-                  onReorderItem: (oldIndex, newIndex) {
-                    final next = [...order];
-                    next.insert(newIndex, next.removeAt(oldIndex));
-                    save(next);
-                  },
-                  children: [
-                    for (var i = 0; i < order.length; i++)
-                      ReorderableDragStartListener(
-                        key: ValueKey(order[i]),
-                        index: i,
-                        child: Container(
-                          height: 48,
-                          alignment: Alignment.center,
-                          child: Row(
-                            children: [
-                              _optIcon(
-                                icons[order[i]]!,
-                                size: _iconRow,
-                                color: cs.primary,
-                              ),
-                              const SizedBox(width: _s10),
-                              Expanded(
-                                child: Text(
-                                  labels[order[i]]!,
-                                  maxLines: 1,
-                                  style: const TextStyle(fontSize: 15),
-                                ),
-                              ),
-                              _optIcon(
-                                Icons.drag_handle,
-                                size: _iconRow,
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => save(const ['speed', 'live', 'control']),
-                    child: Text(t('cardReset')),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -11139,253 +11923,7 @@ class AppearancePage extends StatelessWidget {
         builder: (context, snap, _) {
           final cs = Theme.of(context).colorScheme;
           final presets = snap.list('presets');
-          final iconColors = snap.list('iconColors');
-          final iconIndex = snap.integer('iconIndex');
-          final iconColor = iconColors.isNotEmpty
-              ? Color(
-                  (iconColors[safeClampI(iconIndex, 0, iconColors.length - 1)]
-                              as num)
-                          .toInt() &
-                      0xFFFFFFFF,
-                )
-              : cs.primary;
-          final navStyle = snap.intOr('navStyle', -1) >= 0
-              ? snap.intOr('navStyle', -1)
-              : (snap.integer('themeStyle') == 1 ? 0 : 1);
-          return _page([
-            _card(context, [
-              _switchRow(
-                context,
-                icon: Icons.public,
-                title: t('dynamicColor'),
-                subtitle: t('dynamicSub'),
-                value: snap.boolean('dynamicColor'),
-                onChanged: (v) async {
-                  try {
-                    await _call('setDynamicColor', {'value': v});
-                    await _refresh();
-                  } catch (e) {
-                    if (context.mounted) _toast(context, '$e');
-                  }
-                },
-              ),
-            ]),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _section(context, t('language')),
-                _card(context, [
-                  for (final opt in const [
-                    (-1, ''),
-                    (0, '简体中文'),
-                    (1, 'English'),
-                    (2, '日本語'),
-                    (3, '한국어'),
-                  ])
-                    _row(
-                      context,
-                      icon: Icons.language_outlined,
-                      title: opt.$1 == -1 ? t('themeSystem') : opt.$2,
-                      selected:
-                          (snap.m['language'] is num
-                              ? (snap.m['language'] as num).toInt()
-                              : -1) ==
-                          opt.$1,
-                      trailing:
-                          (snap.m['language'] is num
-                                  ? (snap.m['language'] as num).toInt()
-                                  : -1) ==
-                              opt.$1
-                          ? _optIcon(
-                              Icons.check,
-                              size: _iconRow,
-                              color: cs.primary,
-                            )
-                          : null,
-                      onTap: () async {
-                        try {
-                          await _call('setLanguage', {'value': opt.$1});
-                          await _refresh();
-                        } catch (e) {
-                          if (context.mounted) _toast(context, '$e');
-                        }
-                      },
-                    ),
-                ]),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _section(context, t('palette')),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(_s16),
-                    child: GridView.count(
-                      crossAxisCount: 6,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      children: [
-                        for (final p in presets)
-                          _presetTile(
-                            context,
-                            snap,
-                            Color((p as num).toInt() & 0xFFFFFFFF),
-                            !snap.boolean('dynamicColor') &&
-                                snap.integer('customColor') == p.toInt(),
-                            () => _saveColor(
-                              context,
-                              Color(p.toInt() & 0xFFFFFFFF),
-                            ),
-                          ),
-                        GestureDetector(
-                          onTap: () => Navigator.push(
-                            context,
-                            _route(context, const PalettePage()),
-                          ),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(_rInner),
-                              border: Border.all(color: cs.outlineVariant),
-                              gradient: const SweepGradient(
-                                colors: [
-                                  Colors.red,
-                                  Colors.orange,
-                                  Colors.yellow,
-                                  Colors.green,
-                                  Colors.blue,
-                                  Colors.purple,
-                                  Colors.red,
-                                ],
-                              ),
-                            ),
-                            child: _optIcon(
-                              Icons.colorize,
-                              size: _iconAction,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _section(context, t('appIcon')),
-                _card(context, [
-                  _row(
-                    context,
-                    leading: CircleAvatar(
-                      radius: 20,
-                      backgroundColor: Colors.white,
-                      child: _CatIcon(
-                        size: 32,
-                        color: iconColor,
-                        pawFill: Colors.white,
-                      ),
-                    ),
-                    title: t('appIcon'),
-                    subtitle: snap.str('iconMode') == 'dynamic'
-                        ? t('iconFollowDynamic')
-                        : snap.str('iconMode') == 'manual'
-                        ? t('iconManual')
-                        : t('iconFollowCustom'),
-                  ),
-                  for (final mode in ['dynamic', 'custom', 'manual'])
-                    _row(
-                      context,
-                      icon: mode == 'dynamic'
-                          ? Icons.wallpaper_outlined
-                          : mode == 'custom'
-                          ? Icons.palette_outlined
-                          : Icons.touch_app_outlined,
-                      title: mode == 'dynamic'
-                          ? t('iconFollowDynamic')
-                          : mode == 'custom'
-                          ? t('iconFollowCustom')
-                          : t('iconManual'),
-                      selected: snap.str('iconMode') == mode,
-                      trailing: snap.str('iconMode') == mode
-                          ? _optIcon(
-                              Icons.check,
-                              size: _iconRow,
-                              color: cs.primary,
-                            )
-                          : null,
-                      onTap: () async {
-                        try {
-                          await _call('setIconMode', {'value': mode});
-                          await _refresh();
-                        } catch (e) {
-                          if (context.mounted) _toast(context, '$e');
-                        }
-                      },
-                    ),
-                ]),
-                const SizedBox(height: _s10),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(_s16),
-                    child: GridView.count(
-                      crossAxisCount: 6,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      children: [
-                        for (var i = 0; i < iconColors.length; i++)
-                          Center(
-                            child: GestureDetector(
-                              onTap: () async {
-                                try {
-                                  await _call('setIconIndex', {'value': i});
-                                  await _refresh();
-                                } catch (e) {
-                                  if (context.mounted) _toast(context, '$e');
-                                }
-                              },
-                              child: AnimatedContainer(
-                                duration: ProwlMotion.of(
-                                  context,
-                                  ProwlMotion.fast,
-                                ),
-                                curve: ProwlMotion.emphasized,
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Color(
-                                    (iconColors[i] as num).toInt() & 0xFFFFFFFF,
-                                  ),
-                                  border: i == iconIndex
-                                      ? Border.all(
-                                          width: 3,
-                                          color: cs.onSurface,
-                                        )
-                                      : null,
-                                ),
-                                child: i == iconIndex
-                                    ? _optIcon(
-                                        Icons.check,
-                                        size: 20,
-                                        color: Colors.white,
-                                      )
-                                    : null,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          return _pageKeyed('appearance', [
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -11479,8 +12017,8 @@ class AppearancePage extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (var i = 0; i < 2; i++) ...[
-                        if (i > 0) const SizedBox(width: _s10),
+                      for (var i = 1; i < 3; i++) ...[
+                        if (i > 1) const SizedBox(width: _s10),
                         Expanded(
                           child: GestureDetector(
                             onTap: () async {
@@ -11507,27 +12045,20 @@ class AppearancePage extends StatelessWidget {
                               ),
                               child: Column(
                                 children: [
-                                  // 小预览：经典=染色底，
-                                  // 清爽=浅灰底白卡蓝点
+                                  // 小预览：浅灰底白卡蓝点
                                   Container(
                                     height: 56,
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: i == 1
-                                          ? const Color(0xFFF2F3F5)
-                                          : cs.surfaceContainer,
+                                      color: const Color(0xFFF2F3F5),
                                       borderRadius: BorderRadius.circular(
                                         _rInner,
                                       ),
                                     ),
                                     child: Container(
                                       decoration: BoxDecoration(
-                                        color: i == 1
-                                            ? Colors.white
-                                            : cs.surfaceContainerLowest,
-                                        borderRadius: BorderRadius.circular(
-                                          i == 1 ? 14 : _rChip,
-                                        ),
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(14),
                                       ),
                                       child: Row(
                                         children: [
@@ -11559,9 +12090,7 @@ class AppearancePage extends StatelessWidget {
                                   ),
                                   const SizedBox(height: _s10),
                                   Text(
-                                    i == 1
-                                        ? t('styleFresh')
-                                        : t('styleClassic'),
+                                    i == 2 ? t('styleSimple') : t('styleFresh'),
                                     maxLines: 1,
                                     style: TextStyle(
                                       fontSize: 13,
@@ -11593,6 +12122,134 @@ class AppearancePage extends StatelessWidget {
                 ),
               ],
             ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _section(context, t('palette')),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(_s16),
+                    child: GridView.count(
+                      crossAxisCount: 6,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      children: [
+                        _emptyColorTile(
+                          context,
+                          selected: !snap.boolean('accentExplicit'),
+                          onTap: () async {
+                            try {
+                              await _call('clearCustomColor');
+                              await _refresh();
+                            } catch (e) {
+                              if (context.mounted) _toast(context, '$e');
+                            }
+                          },
+                        ),
+                        for (final p in presets)
+                          _presetTile(
+                            context,
+                            snap,
+                            Color((p as num).toInt() & 0xFFFFFFFF),
+                            snap.boolean('accentExplicit') &&
+                                snap.integer('customColor') == p.toInt(),
+                            () => _saveColor(
+                              context,
+                              Color(p.toInt() & 0xFFFFFFFF),
+                            ),
+                          ),
+                        GestureDetector(
+                          onTap: () => Navigator.push(
+                            context,
+                            _route(context, const PalettePage()),
+                          ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(_rInner),
+                              border: Border.all(color: cs.outlineVariant),
+                              gradient: const SweepGradient(
+                                colors: [
+                                  Colors.red,
+                                  Colors.orange,
+                                  Colors.yellow,
+                                  Colors.green,
+                                  Colors.blue,
+                                  Colors.purple,
+                                  Colors.red,
+                                ],
+                              ),
+                            ),
+                            child: _optIcon(
+                              Icons.colorize,
+                              size: _iconAction,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _section(context, t('appIcon')),
+                Card(
+                  child: _IconCarousel(
+                    style: snap.integer('iconStyle'),
+                    iconColor: _seedBlue,
+                  ),
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _section(context, t('language')),
+                _card(context, [
+                  for (final opt in const [
+                    (-1, ''),
+                    (0, '简体中文'),
+                    (1, 'English'),
+                    (2, '日本語'),
+                    (3, '한국어'),
+                  ])
+                    _row(
+                      context,
+                      icon: Icons.language_outlined,
+                      title: opt.$1 == -1 ? t('themeSystem') : opt.$2,
+                      selected:
+                          (snap.m['language'] is num
+                              ? (snap.m['language'] as num).toInt()
+                              : -1) ==
+                          opt.$1,
+                      trailing:
+                          (snap.m['language'] is num
+                                  ? (snap.m['language'] as num).toInt()
+                                  : -1) ==
+                              opt.$1
+                          ? _optIcon(
+                              Icons.check,
+                              size: _iconRow,
+                              color: cs.primary,
+                            )
+                          : null,
+                      onTap: () async {
+                        try {
+                          await _call('setLanguage', {'value': opt.$1});
+                          await _refresh();
+                        } catch (e) {
+                          if (context.mounted) _toast(context, '$e');
+                        }
+                      },
+                    ),
+                ]),
+              ],
+            ),
             _card(context, [
               _switchRow(
                 context,
@@ -11609,102 +12266,6 @@ class AppearancePage extends StatelessWidget {
                 onChanged: (v) => _prefBool(context, 'animations', v),
               ),
             ]),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _section(context, t('navStyle')),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < 2; i++) ...[
-                        if (i > 0) const SizedBox(width: _s10),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () async {
-                              await _call('setNavStyle', {'value': i});
-                              await _refresh();
-                            },
-                            child: AnimatedContainer(
-                              duration: ProwlMotion.of(
-                                context,
-                                ProwlMotion.fast,
-                              ),
-                              curve: ProwlMotion.emphasized,
-                              padding: const EdgeInsets.all(_s10),
-                              decoration: BoxDecoration(
-                                color: navStyle == i
-                                    ? cs.primaryContainer
-                                    : cs.surfaceContainerLowest,
-                                borderRadius: BorderRadius.circular(_radius),
-                                border: Border.all(
-                                  color: navStyle == i
-                                      ? cs.primary
-                                      : cs.outlineVariant,
-                                ),
-                              ),
-                              child: Column(
-                                children: [
-                                  Container(
-                                    height: 36,
-                                    margin: i == 0
-                                        ? const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                          )
-                                        : EdgeInsets.zero,
-                                    decoration: BoxDecoration(
-                                      color: cs.surface,
-                                      borderRadius: BorderRadius.circular(
-                                        i == 0 ? 18 : 8,
-                                      ),
-                                      border: Border.all(
-                                        color: cs.outlineVariant,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceAround,
-                                      children: [
-                                        _optIcon(
-                                          Icons.home,
-                                          size: _iconRow,
-                                          color: cs.primary,
-                                        ),
-                                        _optIcon(
-                                          Icons.folder_outlined,
-                                          size: _iconRow,
-                                          color: cs.onSurfaceVariant,
-                                        ),
-                                        _optIcon(
-                                          Icons.settings_outlined,
-                                          size: _iconRow,
-                                          color: cs.onSurfaceVariant,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: _s6),
-                                  Text(
-                                    i == 0 ? t('navFloating') : t('navBottom'),
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: navStyle == i
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
             _card(context, [
               _switchRow(
                 context,
@@ -11713,16 +12274,8 @@ class AppearancePage extends StatelessWidget {
                 value: snap.boolOr('navShowText', true),
                 onChanged: (v) => _prefBool(context, 'nav_show_text', v),
               ),
-              _switchRow(
-                context,
-                icon: Icons.open_in_full,
-                title: t('navExpand'),
-                value: snap.boolOr('navExpand', true),
-                onChanged: (v) => _prefBool(context, 'nav_expand', v),
-              ),
             ]),
-            _previewCard(context, snap, cs, iconColor, navStyle),
-            _cardOrderSection(context, snap, cs),
+            _previewCard(context, snap, cs, _seedBlue),
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -11744,7 +12297,7 @@ class AppearancePage extends StatelessWidget {
                   ),
                   _switchRow(
                     context,
-                    icon: Icons.rule_outlined,
+                    icon: Icons.inventory_2_outlined,
                     title: t('rulesSection'),
                     value: snap.boolOr('navShowRules', true),
                     onChanged: (v) => _prefBool(context, 'nav_show_rules', v),
@@ -11773,21 +12326,25 @@ class _CatIcon extends StatelessWidget {
   final double size;
   final Color color;
   final Color pawFill;
+  final Color signalColor;
   const _CatIcon({
     required this.size,
     required this.color,
     this.pawFill = Colors.transparent,
+    this.signalColor = const Color(0xFF0DBD8B),
   });
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size(size, size), painter: _CatPainter(color, pawFill));
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(size, size),
+    painter: _CatPainter(color, pawFill, signalColor),
+  );
 }
 
 class _CatPainter extends CustomPainter {
   final Color color;
   final Color pawFill;
-  const _CatPainter(this.color, this.pawFill);
-  static const _signal = Color(0xFF0DBD8B);
+  final Color _signal;
+  const _CatPainter(this.color, this.pawFill, this._signal);
   @override
   void paint(Canvas canvas, Size size) {
     final k = size.width / 100;
@@ -11999,7 +12556,102 @@ class _CatPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CatPainter old) =>
-      old.color != color || old.pawFill != pawFill;
+      old.color != color || old.pawFill != pawFill || old._signal != _signal;
+}
+
+/// 记忆点款实心猫：剪影 + 信号胡须，与桌面图标同几何（108 画布）。
+class _FilledCatIcon extends StatelessWidget {
+  final double size;
+  final Color fill;
+  final Color face;
+  const _FilledCatIcon({
+    required this.size,
+    required this.fill,
+    required this.face,
+  });
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(size, size),
+    painter: _FilledCatPainter(fill, face),
+  );
+}
+
+class _FilledCatPainter extends CustomPainter {
+  final Color fill;
+  final Color face;
+  const _FilledCatPainter(this.fill, this.face);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 108;
+    canvas.drawPath(
+      Path()
+        ..moveTo(30 * k, 50 * k)
+        ..lineTo(27 * k, 26 * k)
+        ..lineTo(45 * k, 38 * k)
+        ..quadraticBezierTo(54 * k, 34 * k, 63 * k, 38 * k)
+        ..lineTo(81 * k, 26 * k)
+        ..lineTo(78 * k, 50 * k)
+        ..quadraticBezierTo(84 * k, 64 * k, 74 * k, 74 * k)
+        ..quadraticBezierTo(64 * k, 84 * k, 54 * k, 84 * k)
+        ..quadraticBezierTo(44 * k, 84 * k, 34 * k, 74 * k)
+        ..quadraticBezierTo(24 * k, 64 * k, 30 * k, 50 * k)
+        ..close(),
+      Paint()..color = fill,
+    );
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 3 * k
+      ..color = face;
+    canvas.drawPath(
+      Path()
+        ..moveTo(38 * k, 58 * k)
+        ..quadraticBezierTo(42 * k, 54 * k, 46 * k, 58 * k)
+        ..moveTo(62 * k, 58 * k)
+        ..quadraticBezierTo(66 * k, 54 * k, 70 * k, 58 * k)
+        ..moveTo(48 * k, 68 * k)
+        ..quadraticBezierTo(51 * k, 71 * k, 54 * k, 68 * k)
+        ..quadraticBezierTo(57 * k, 71 * k, 60 * k, 68 * k),
+      stroke,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(51 * k, 63 * k)
+        ..lineTo(57 * k, 63 * k)
+        ..lineTo(54 * k, 67 * k)
+        ..close(),
+      Paint()..color = face,
+    );
+    final sig = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 3.2 * k
+      ..color = face;
+    canvas.drawPath(
+      Path()
+        ..moveTo(34 * k, 56 * k)
+        ..lineTo(20 * k, 53 * k)
+        ..moveTo(34 * k, 62 * k)
+        ..lineTo(20 * k, 62 * k)
+        ..moveTo(74 * k, 56 * k)
+        ..lineTo(88 * k, 53 * k)
+        ..moveTo(74 * k, 62 * k)
+        ..lineTo(88 * k, 62 * k)
+        ..moveTo(17 * k, 48 * k)
+        ..quadraticBezierTo(11 * k, 58 * k, 17 * k, 68 * k)
+        ..moveTo(91 * k, 48 * k)
+        ..quadraticBezierTo(97 * k, 58 * k, 91 * k, 68 * k)
+        ..moveTo(12 * k, 44 * k)
+        ..quadraticBezierTo(4 * k, 58 * k, 12 * k, 72 * k)
+        ..moveTo(96 * k, 44 * k)
+        ..quadraticBezierTo(104 * k, 58 * k, 96 * k, 72 * k),
+      sig,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FilledCatPainter old) =>
+      old.fill != fill || old.face != face;
 }
 
 class _QuadrantPainter extends CustomPainter {
@@ -12030,6 +12682,34 @@ class _QuadrantPainter extends CustomPainter {
   bool shouldRepaint(_QuadrantPainter old) => old.seed != seed;
 }
 
+/// 稳妥色板 24 色：覆盖图标主题色与常用强调色，点选即存。
+const _stableSwatches = <Color>[
+  Color(0xFF1B6EF3),
+  Color(0xFF0B3C6C),
+  Color(0xFF2B3A67),
+  Color(0xFF00A3FF),
+  Color(0xFF00B8A9),
+  Color(0xFF2EBF9B),
+  Color(0xFF34C759),
+  Color(0xFF7AC74F),
+  Color(0xFFC9A227),
+  Color(0xFFFFB020),
+  Color(0xFFFF7A1A),
+  Color(0xFFFF7A66),
+  Color(0xFFF04438),
+  Color(0xFFE5488C),
+  Color(0xFFB45CF0),
+  Color(0xFF8B7CF0),
+  Color(0xFF5B5BD6),
+  Color(0xFF7A5C3E),
+  Color(0xFF8E8E93),
+  Color(0xFF48484A),
+  Color(0xFF0F766E),
+  Color(0xFF0369A1),
+  Color(0xFFBE185D),
+  Color(0xFFB45309),
+];
+
 class PalettePage extends StatelessWidget {
   const PalettePage({super.key});
   @override
@@ -12044,7 +12724,7 @@ class PalettePage extends StatelessWidget {
         valueListenable: _snap,
         builder: (context, snap, _) {
           final presets = snap.list('presets');
-          return _page([
+          return _pageKeyed('palette', [
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(_s26),
@@ -12052,6 +12732,50 @@ class PalettePage extends StatelessWidget {
                   children: [
                     Row(
                       children: [
+                        Expanded(
+                          child: Center(
+                            child: GestureDetector(
+                              key: const ValueKey('palette-empty'),
+                              onTap: () async {
+                                try {
+                                  await _call('clearCustomColor');
+                                  await _refresh();
+                                } catch (e) {
+                                  if (context.mounted) _toast(context, '$e');
+                                }
+                              },
+                              child: Container(
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerLowest,
+                                  border: !snap.boolean('accentExplicit')
+                                      ? Border.all(
+                                          width: 3,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                        )
+                                      : Border.all(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .outlineVariant,
+                                        ),
+                                ),
+                                child: _optIcon(
+                                  Icons.block_outlined,
+                                  size: 20,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                         for (final p in presets)
                           Expanded(
                             child: Center(
@@ -12072,7 +12796,7 @@ class PalettePage extends StatelessWidget {
                                     shape: BoxShape.circle,
                                     color: Color(p.toInt()),
                                     border:
-                                        !snap.boolean('dynamicColor') &&
+                                        snap.boolean('accentExplicit') &&
                                             snap.integer('customColor') ==
                                                 p.toInt()
                                         ? Border.all(
@@ -12090,13 +12814,52 @@ class PalettePage extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: _s26),
-                    _ColorWheel(
-                      color: Color(
-                        snap.integer('customColor') == 0
-                            ? 0xFF1B6EF3
-                            : snap.integer('customColor') & 0xFFFFFFFF,
-                      ),
-                      onChanged: (c) => _saveColor(context, c),
+                    // 稳妥色板：点选即生效（旧色轮拖动与滚动打架、无法使用，已删）
+                    GridView.count(
+                      key: const ValueKey('palette-swatches'),
+                      crossAxisCount: 6,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      children: [
+                        for (final c in _stableSwatches)
+                          GestureDetector(
+                            onTap: () => _saveColor(context, c),
+                            child: AnimatedContainer(
+                              duration: ProwlMotion.of(
+                                context,
+                                ProwlMotion.fast,
+                              ),
+                              curve: ProwlMotion.emphasized,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: c,
+                                border:
+                                    snap.boolean('accentExplicit') &&
+                                        snap.integer('customColor') ==
+                                            c.toARGB32().toSigned(32)
+                                    ? Border.all(
+                                        width: 3,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
+                                      )
+                                    : null,
+                              ),
+                              child:
+                                  snap.boolean('accentExplicit') &&
+                                      snap.integer('customColor') ==
+                                          c.toARGB32().toSigned(32)
+                                  ? _optIcon(
+                                      Icons.check,
+                                      size: 20,
+                                      color: Colors.white,
+                                    )
+                                  : null,
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),
@@ -12107,126 +12870,6 @@ class PalettePage extends StatelessWidget {
       ),
     );
   }
-}
-
-/// 全色轮：色相环 + 饱和度半径，点拖选（无滑杆）。
-/// 拖动只本地预览，松手才保存一次——不逐帧刷桥接/重建主题。
-class _ColorWheel extends StatefulWidget {
-  final Color color;
-  final ValueChanged<Color> onChanged;
-  const _ColorWheel({required this.color, required this.onChanged});
-  @override
-  State<_ColorWheel> createState() => _ColorWheelState();
-}
-
-class _ColorWheelState extends State<_ColorWheel> {
-  Color? _preview;
-
-  Color _pickColor(Offset pos, double size) {
-    final center = Offset(size / 2, size / 2);
-    final d = pos - center;
-    final r = math.min(d.distance / (size / 2), 1.0);
-    var hue = math.atan2(d.dy, d.dx) * 180 / math.pi;
-    if (hue < 0) hue += 360;
-    return HSVColor.fromAHSV(1, hue, r, 0.9).toColor();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const size = 300.0;
-    final color = _preview ?? widget.color;
-    final hsv = HSVColor.fromColor(color);
-    final angle = hsv.hue * math.pi / 180;
-    final knob = Offset(
-      size / 2 + math.cos(angle) * hsv.saturation * size / 2,
-      size / 2 + math.sin(angle) * hsv.saturation * size / 2,
-    );
-    void preview(Offset pos) {
-      try {
-        setState(() => _preview = _pickColor(pos, size));
-      } catch (e) {
-        _reportError(e, null);
-      }
-    }
-
-    void commit() {
-      final c = _preview;
-      if (c == null) return;
-      setState(() => _preview = null);
-      widget.onChanged(c);
-    }
-
-    return GestureDetector(
-      onTapDown: (e) => preview(e.localPosition),
-      onTapUp: (_) => commit(),
-      onTapCancel: () => setState(() => _preview = null),
-      onPanStart: (e) => preview(e.localPosition),
-      onPanUpdate: (e) => preview(e.localPosition),
-      onPanEnd: (_) => commit(),
-      onPanCancel: () => setState(() => _preview = null),
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(
-          painter: _WheelPainter(knob: knob, knobColor: color),
-        ),
-      ),
-    );
-  }
-}
-
-class _WheelPainter extends CustomPainter {
-  final Offset knob;
-  final Color knobColor;
-  _WheelPainter({required this.knob, required this.knobColor});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2;
-    const steps = 72;
-    for (var i = 0; i < steps; i++) {
-      final a0 = i / steps * 2 * math.pi;
-      final a1 = (i + 1) / steps * 2 * math.pi;
-      final hue = i / steps * 360;
-      final paint = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            HSVColor.fromAHSV(1, hue, 0, 0.9).toColor(),
-            HSVColor.fromAHSV(1, hue, 1, 0.9).toColor(),
-          ],
-        ).createShader(Rect.fromCircle(center: center, radius: radius));
-      final path = Path()
-        ..moveTo(center.dx, center.dy)
-        ..arcTo(
-          Rect.fromCircle(center: center, radius: radius),
-          a0,
-          a1 - a0,
-          false,
-        )
-        ..close();
-      canvas.drawPath(path, paint);
-    }
-    canvas.drawCircle(
-      knob,
-      16,
-      Paint()
-        ..color = knobColor
-        ..style = PaintingStyle.fill,
-    );
-    canvas.drawCircle(
-      knob,
-      16,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_WheelPainter old) =>
-      old.knob != knob || old.knobColor != knobColor;
 }
 
 class PermissionsPage extends StatelessWidget {
@@ -12241,7 +12884,7 @@ class PermissionsPage extends StatelessWidget {
       ),
       body: ValueListenableBuilder<Snap>(
         valueListenable: _snap,
-        builder: (context, snap, _) => _page([
+        builder: (context, snap, _) => _pageKeyed('permissions', [
           _card(context, [
             _row(
               context,
@@ -12339,7 +12982,7 @@ class NodeSubPage extends StatelessWidget {
           title: Text(t('nodeSub')),
           elevation: 0,
         ),
-        body: _page([
+        body: _pageKeyed('node-sub', [
           _card(context, [
             _row(
               context,
@@ -12492,15 +13135,63 @@ class PerAppPage extends StatefulWidget {
 class _PerAppPageState extends State<PerAppPage> {
   List<dynamic> _apps = _appsCache ?? const [];
   final _selected = <String>{};
-  String _query = '';
+  String _query = _keepPerAppQuery;
+  late final _queryCtl = TextEditingController(text: _keepPerAppQuery);
   bool _loading = _appsCache == null;
   int _mode = 2;
+  Timer? _applyTimer;
+  bool _applying = false;
+  bool _applyQueued = false;
+
+  /// 实时状态：勾选/模式一改就生效（防抖合并连点），不点保存。
+  void _applyRealtime() {
+    _applyTimer?.cancel();
+    _applyTimer = Timer(const Duration(milliseconds: 350), _applyNow);
+  }
+
+  Future<void> _applyNow() async {
+    if (_applying) {
+      _applyQueued = true;
+      return;
+    }
+    _applying = true;
+    try {
+      await _call('setProxyScope', {
+        'mode': _mode,
+        'packages': _selected.toList(),
+      });
+      await _refresh();
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    } finally {
+      _applying = false;
+      if (_applyQueued) {
+        _applyQueued = false;
+        _applyNow();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_applyTimer?.isActive ?? false) {
+      _applyTimer?.cancel();
+      _applyNow();
+    }
+    _keepPerAppSelected = {..._selected};
+    _keepPerAppMode = _mode;
+    _keepPerAppQuery = _query;
+    _queryCtl.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
-    _selected.addAll(_snap.value.list('bypassApps').map((e) => '$e'));
-    _mode = _snap.value.integer('proxyScopeMode');
+    _selected.addAll(
+      _keepPerAppSelected ?? _snap.value.list('bypassApps').map((e) => '$e'),
+    );
+    _mode = _keepPerAppMode ?? _snap.value.integer('proxyScopeMode');
     _load();
   }
 
@@ -12551,6 +13242,7 @@ class _PerAppPageState extends State<PerAppPage> {
                           : _selected.add(pkg);
                     }
                   });
+                  _applyRealtime();
                   Navigator.pop(ctx);
                 },
               ),
@@ -12560,6 +13252,7 @@ class _PerAppPageState extends State<PerAppPage> {
                 title: t('clear'),
                 onTap: () {
                   setState(() => _selected.clear());
+                  _applyRealtime();
                   Navigator.pop(ctx);
                 },
               ),
@@ -12592,6 +13285,7 @@ class _PerAppPageState extends State<PerAppPage> {
                       .where(installed.contains)
                       .toSet();
                   setState(() => _selected.addAll(pkgs));
+                  _applyRealtime();
                   if (ctx.mounted) Navigator.pop(ctx);
                   if (mounted) {
                     _toast(
@@ -12601,11 +13295,67 @@ class _PerAppPageState extends State<PerAppPage> {
                   }
                 },
               ),
+              _row(
+                ctx,
+                icon: Icons.folder_open_outlined,
+                title: t('importRouteFile'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _importScope();
+                },
+              ),
+              _row(
+                ctx,
+                icon: Icons.save_alt_outlined,
+                title: t('exportRouteFile'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _exportScope();
+                },
+              ),
             ]),
           ),
         ),
       ),
     );
+  }
+
+  /// 导入代理范围文件：模式+包名填回本页（只认已安装），
+  /// 与粘贴清单一致，导入即实时生效。
+  Future<void> _importScope() async {
+    try {
+      final r = await _call('importProxyScope');
+      if (!mounted || r == 'cancelled' || r is! Map) return;
+      final installed = {for (final a in _apps) '${(a as Map)['package']}'};
+      final pkgs = ((r['packages'] as List?) ?? const [])
+          .map((e) => '$e')
+          .where(installed.contains)
+          .toSet();
+      final mode = (r['mode'] as num?)?.toInt();
+      setState(() {
+        _selected
+          ..clear()
+          ..addAll(pkgs);
+        if (mode != null && mode >= 0 && mode <= 2) _mode = mode;
+      });
+      _applyRealtime();
+      _toast(context, t('selectedN').replaceAll('%d', '${pkgs.length}'));
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    }
+  }
+
+  /// 导出当前页模式+勾选包名到 JSON 文件。
+  Future<void> _exportScope() async {
+    try {
+      final r = await _call('exportProxyScope', {
+        'mode': _mode,
+        'packages': (_selected.toList()..sort()),
+      });
+      if (mounted && r == 'exported') _toast(context, t('exported'));
+    } catch (e) {
+      if (mounted) _toast(context, '$e');
+    }
   }
 
   @override
@@ -12645,7 +13395,10 @@ class _PerAppPageState extends State<PerAppPage> {
                 (2, t('scopeExclude')),
               ],
               selected: _mode,
-              onChanged: (v) => setState(() => _mode = v),
+              onChanged: (v) {
+                setState(() => _mode = v);
+                _applyRealtime();
+              },
             ),
           ),
           Padding(
@@ -12669,6 +13422,7 @@ class _PerAppPageState extends State<PerAppPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(_s16, _s10, _s16, _s10),
             child: TextField(
+              controller: _queryCtl,
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 hintText: t('searchApps'),
@@ -12683,6 +13437,7 @@ class _PerAppPageState extends State<PerAppPage> {
                     padding: const EdgeInsets.symmetric(horizontal: _s16),
                     child: Card(
                       child: ListView.separated(
+                        key: const PageStorageKey('per-app'),
                         itemCount: filtered.length,
                         separatorBuilder: (_, _) => Divider(
                           height: 1,
@@ -12698,11 +13453,14 @@ class _PerAppPageState extends State<PerAppPage> {
                             context,
                             app: a,
                             selected: sel,
-                            onTap: () => setState(
-                              () => sel
-                                  ? _selected.remove(pkg)
-                                  : _selected.add(pkg),
-                            ),
+                            onTap: () {
+                              setState(
+                                () => sel
+                                    ? _selected.remove(pkg)
+                                    : _selected.add(pkg),
+                              );
+                              _applyRealtime();
+                            },
                           );
                         },
                       ),
@@ -12716,17 +13474,20 @@ class _PerAppPageState extends State<PerAppPage> {
               child: _bottomThreeBar(
                 context,
                 left: TextButton(
-                  onPressed: () => setState(() {
-                    if (allFilteredSelected) {
-                      for (final a in filtered) {
-                        _selected.remove('${(a as Map)['package']}');
+                  onPressed: () {
+                    setState(() {
+                      if (allFilteredSelected) {
+                        for (final a in filtered) {
+                          _selected.remove('${(a as Map)['package']}');
+                        }
+                      } else {
+                        for (final a in filtered) {
+                          _selected.add('${(a as Map)['package']}');
+                        }
                       }
-                    } else {
-                      for (final a in filtered) {
-                        _selected.add('${(a as Map)['package']}');
-                      }
-                    }
-                  }),
+                    });
+                    _applyRealtime();
+                  },
                   child: Text(
                     allFilteredSelected ? t('deselectAll') : t('selectAll'),
                     maxLines: 1,
@@ -12737,25 +13498,10 @@ class _PerAppPageState extends State<PerAppPage> {
                   maxLines: 1,
                   textAlign: TextAlign.center,
                 ),
-                right: TextButton(
-                  onPressed: () async {
-                    try {
-                      final r = await _call('setProxyScope', {
-                        'mode': _mode,
-                        'packages': _selected.toList(),
-                      });
-                      await _refresh();
-                      if (context.mounted) {
-                        _toast(
-                          context,
-                          r == 'reconnecting' ? t('reconnectHint') : t('saved'),
-                        );
-                      }
-                    } catch (e) {
-                      if (context.mounted) _toast(context, '$e');
-                    }
-                  },
-                  child: Text(t('save'), maxLines: 1),
+                right: Text(
+                  t('saved'),
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
                 ),
               ),
             ),
@@ -12784,13 +13530,32 @@ class _TunPageState extends State<TunPage> {
   void initState() {
     super.initState();
     final snap = _snap.value;
-    _stack = snap.str('tunStack').isEmpty ? 'mixed' : snap.str('tunStack');
+    final keep = _keepTunEdit;
+    _stack =
+        (keep?['stack'] as String?) ??
+        (snap.str('tunStack').isEmpty ? 'mixed' : snap.str('tunStack'));
     _mtu = TextEditingController(
-      text: '${snap.integer('tunMtu') == 0 ? 9000 : snap.integer('tunMtu')}',
+      text:
+          (keep?['mtu'] as String?) ??
+          '${snap.integer('tunMtu') == 0 ? 9000 : snap.integer('tunMtu')}',
     );
-    _strict = snap.boolOr('tunStrict', true);
-    _autoRoute = snap.boolOr('tunAutoRoute', true);
-    _ipv6 = snap.boolOr('tunIpv6', false);
+    _strict = (keep?['strict'] as bool?) ?? snap.boolOr('tunStrict', true);
+    _autoRoute =
+        (keep?['autoRoute'] as bool?) ?? snap.boolOr('tunAutoRoute', true);
+    _ipv6 = (keep?['ipv6'] as bool?) ?? snap.boolOr('tunIpv6', false);
+  }
+
+  @override
+  void dispose() {
+    _keepTunEdit = {
+      'stack': _stack,
+      'mtu': _mtu.text,
+      'strict': _strict,
+      'autoRoute': _autoRoute,
+      'ipv6': _ipv6,
+    };
+    _mtu.dispose();
+    super.dispose();
   }
 
   Future<void> _save() async {
@@ -12832,7 +13597,7 @@ class _TunPageState extends State<TunPage> {
           ),
         ],
       ),
-      body: _page([
+      body: _pageKeyed('tun', [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: _s10),
           child: Text(
@@ -13087,9 +13852,15 @@ class KernelPage extends StatefulWidget {
 }
 
 class _KernelPageState extends State<KernelPage> {
-  bool _edit = false;
+  bool _edit = _keepKernelEdit;
   bool _busy = false;
-  Set<String> _selected = {};
+  Set<String> _selected = {..._keepKernelSelected};
+  @override
+  void dispose() {
+    _keepKernelEdit = _edit;
+    _keepKernelSelected = {..._selected};
+    super.dispose();
+  }
 
   void _exitEdit() => setState(() {
     _edit = false;
@@ -13246,26 +14017,18 @@ class _KernelPageState extends State<KernelPage> {
         strong: enabled,
         selected: enabled,
         singleLine: true,
-        trailing: _switch(
-          value: enabled,
-          // 未就绪不可点；当前启用关不掉（单选互斥，
-          // 点别的可用内核才切换），其余点开即选中。
-          onChanged: !available
-              ? null
-              : (v) {
-                  if (v && kernelCanSelect(k, enabledId)) _select(id);
-                },
-        ),
-        onTap: kernelCanSelect(k, enabledId) ? () => _select(id) : null,
+        // 单选互斥用勾选圆表达，不用开关（开关暗示可单独关）
+        trailing: _checkCircle(context, enabled),
+        onTap: available && kernelCanSelect(k, enabledId)
+            ? () => _select(id)
+            : null,
         onLongPress: () => setState(() {
           _edit = true;
           _selected = kernelToggleSelection({}, k);
         }),
       );
     }
-    return Card(
-      child: available || _edit ? row : Opacity(opacity: 0.55, child: row),
-    );
+    return available || _edit ? row : Opacity(opacity: 0.55, child: row);
   }
 
   @override
@@ -13298,8 +14061,87 @@ class _KernelPageState extends State<KernelPage> {
                 deletableIds.isNotEmpty &&
                 _selected.length >= deletableIds.length;
             final w = MediaQuery.sizeOf(context).width;
-            final hPad = w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16);
+            final simple = _snap.value.integer('themeStyle') == 2;
+            // 简洁大留白：边距与组间距放大
+            final hPad =
+                (w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16)) + (simple ? 8 : 0);
+            final current = kernels
+                .whereType<Map>()
+                .where((k) => '${k['id'] ?? ''}' == enabledId)
+                .firstOrNull;
             final children = <Widget>[
+              // 当前内核大卡：名称+版本一眼看清，状态点真状态
+              if (current != null && !_edit)
+                Card(
+                  key: const ValueKey('kernel-current'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(_s16),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primaryContainer
+                                .withValues(alpha: 0.75),
+                            borderRadius: BorderRadius.circular(_rInner),
+                          ),
+                          child: Center(
+                            child: _optIcon(
+                              Icons.developer_board_outlined,
+                              size: 26,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: _s16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${current['name'] ?? enabledId}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  height: 1.25,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                kernelSubtitle(current),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.3,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: kernelAvailable(current)
+                                ? const Color(0xFF2E9E5B)
+                                : Theme.of(context).colorScheme.outlineVariant,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              // 内核列表一整张分组卡（清爽白卡+分隔线）
               if (kernels.isEmpty)
                 _card(context, [
                   _row(
@@ -13308,19 +14150,26 @@ class _KernelPageState extends State<KernelPage> {
                     title: t('noData'),
                     singleLine: true,
                   ),
-                ]),
-              for (final k in kernels)
-                if (k is Map) _kernelCard(context, k, enabledId),
-              if (!kernelHasCustom(kernels))
-                _card(context, [
                   _row(
                     context,
                     icon: Icons.extension_outlined,
                     title: t('kernelNoCustom'),
                     singleLine: true,
                   ),
+                ])
+              else
+                _card(context, [
+                  for (final k in kernels)
+                    if (k is Map) _kernelCard(context, k, enabledId),
+                  if (!kernelHasCustom(kernels))
+                    _row(
+                      context,
+                      icon: Icons.extension_outlined,
+                      title: t('kernelNoCustom'),
+                      singleLine: true,
+                    ),
                 ]),
-              if (!_edit) ...[
+              if (!_edit)
                 _card(context, [
                   _row(
                     context,
@@ -13328,10 +14177,9 @@ class _KernelPageState extends State<KernelPage> {
                     title: t('kernelImport'),
                     subtitle: t('kernelImportSub'),
                     singleLine: true,
+                    guide: true,
                     onTap: _import,
                   ),
-                ]),
-                _card(context, [
                   _row(
                     context,
                     icon: Icons.restart_alt,
@@ -13341,17 +14189,17 @@ class _KernelPageState extends State<KernelPage> {
                     onTap: _reset,
                   ),
                 ]),
-              ],
             ];
             return Column(
               children: [
                 Expanded(
                   child: ListView(
+                    key: const PageStorageKey('kernel'),
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(hPad, _s10, hPad, _s26),
                     children: [
                       for (var i = 0; i < children.length; i++) ...[
-                        if (i > 0) const SizedBox(height: _s16),
+                        if (i > 0) SizedBox(height: simple ? 22 : _s16),
                         children[i],
                       ],
                     ],
@@ -13452,19 +14300,15 @@ class AboutPage extends StatelessWidget {
       ),
       body: ValueListenableBuilder<Snap>(
         valueListenable: _snap,
-        builder: (context, snap, _) => _page([
+        builder: (context, snap, _) => _pageKeyed('about', [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: _s16),
             child: Column(
               children: [
-                CircleAvatar(
-                  radius: 36,
-                  backgroundColor: Colors.white,
-                  child: _CatIcon(
-                    size: 58,
-                    color: cs.primary,
-                    pawFill: Colors.white,
-                  ),
+                _AppIconBox(
+                  style: snap.integer('iconStyle'),
+                  iconColor: _seedBlue,
+                  size: 72,
                 ),
                 const SizedBox(height: _s10),
                 Text(

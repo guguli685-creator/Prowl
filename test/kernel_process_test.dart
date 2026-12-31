@@ -14,7 +14,7 @@ void main() {
 
   test('VpnSvc 与内核桥都在 :kernel 进程', () {
     expect('android:process=":kernel"'.allMatches(manifest).length, 2);
-    expect(manifest, contains('android:name=".KernelBridgeService"'));
+    expect(manifest, contains('android:name="com.jamie.proxy.KernelBridgeService"'));
   });
 
   test('主进程入口不直调 libbox', () {

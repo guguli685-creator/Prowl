@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 记忆点款：实心猫头剪影 + 信号胡须 -->
+    <path android:fillColor="#FF4C1D95" android:pathData="M30,50 L27,26 L45,38 Q54,34 63,38 L81,26 L78,50 Q84,64 74,74 Q64,84 54,84 Q44,84 34,74 Q24,64 30,50 Z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FFA78BFA" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M38,58 Q42,54 46,58 M62,58 Q66,54 70,58 M48,68 Q51,71 54,68 Q57,71 60,68"/>
+    <path android:fillColor="#FFA78BFA" android:pathData="M51,63 L57,63 L54,67 Z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FFA78BFA" android:strokeWidth="3.2" android:strokeLineCap="round" android:pathData="M34,56 L20,53 M34,62 L20,62 M74,56 L88,53 M74,62 L88,62 M17,48 Q11,58 17,68 M91,48 Q97,58 91,68 M12,44 Q4,58 12,72 M96,44 Q104,58 96,72"/>
+</vector>

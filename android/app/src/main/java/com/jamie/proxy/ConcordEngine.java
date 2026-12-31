@@ -498,7 +498,13 @@ final class ConcordEngine {
         rec.put("chain", chain);
         rec.put("uid", cn.optLong("uid"));
         rec.put("pid", 0);
-        rec.put("appPackage", cn.optString("process"));
+        String proc = cn.optString("process");
+        if (proc.isEmpty()) {
+            String pp = cn.optString("processPath");
+            if (!pp.isEmpty()) proc = pp.substring(
+                    pp.lastIndexOf('/') + 1);
+        }
+        rec.put("appPackage", proc);
         rec.put("internalDns", host.isEmpty()
                 && ("1.1.1.1".equals(destIp)
                         || "8.8.8.8".equals(destIp))
@@ -546,7 +552,10 @@ final class ConcordEngine {
         for (String[] item : items) {
             if (item == null || item.length < 2) continue;
             if ("auto".equals(item[1]) || "fallback".equals(item[1])
-                    || "urltest".equals(item[1])) continue;
+                    || "urltest".equals(item[1])
+                    || "direct".equals(item[1])
+                    || "block".equals(item[1])
+                    || "dns".equals(item[1])) continue;
             nodes.add(item[0]);
         }
         if (nodes.isEmpty()) return false;

@@ -57,6 +57,18 @@ void main() {
     expect(box, isNot(contains('失败/超时重试一次')));
   });
 
+  test('模式最高且切换不弹窗：智能国内直连恒定', () {
+    expect(store, contains('模式最高：智能国内直连恒定'));
+    final main = File(
+      'android/app/src/main/java/com/jamie/proxy/MainActivity.java',
+    ).readAsStringSync();
+    final at = main.indexOf('case "setMode":');
+    final seg = main.substring(at, at + 220);
+    expect(seg, contains('Prefs.setMode'));
+    expect(seg, isNot(contains('Toast')));
+    expect(seg, isNot(contains('Dialog')));
+  });
+
   test('DNS 与路由同序：服务集 FakeIP 在 cn 本地解析之前', () {
     // 官方 sing-box 直喂商店能下、托管卡：重叠主机先被
     // cn->local 解析成真实国内 IP 再被服务集判代理。

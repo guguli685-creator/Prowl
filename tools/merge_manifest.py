@@ -50,7 +50,7 @@ def main(src, deps_dir, out):
             if n:
                 have_comp[key] = e
             added.append(f"{e.tag} {n}")
-    data = ET.tostring(root, encoding="unicode").replace("${applicationId}", "com.jamie.proxy")
+    data = ET.tostring(root, encoding="unicode").replace("${applicationId}", "com.jamie.prowl")
     open(out, "w", encoding="utf-8").write('<?xml version="1.0" encoding="utf-8"?>\n' + data)
     print("merged:", "; ".join(added) if added else "(none)")
 

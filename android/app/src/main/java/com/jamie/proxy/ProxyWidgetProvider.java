@@ -1,5 +1,7 @@
 package com.jamie.proxy;
 
+import com.jamie.prowl.R;
+
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -16,7 +18,7 @@ import android.widget.RemoteViews;
  */
 public class ProxyWidgetProvider extends AppWidgetProvider {
     static final String ACTION_TOGGLE =
-            "com.jamie.proxy.WIDGET_TOGGLE";
+            "com.jamie.prowl.WIDGET_TOGGLE";
 
     static void updateAll(Context c) {
         try {
@@ -32,6 +34,7 @@ public class ProxyWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(
                 c.getPackageName(), R.layout.widget_proxy);
         boolean on = KernelStateFile.isOn(c);
+        views.setImageViewResource(R.id.widget_icon, Prefs.currentIconRes(c));
         views.setTextViewText(R.id.widget_state,
                 Prefs.t(c, on ? "connected" : "disconnected"));
         Intent toggle = new Intent(c, ProxyWidgetProvider.class)

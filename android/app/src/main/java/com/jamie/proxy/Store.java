@@ -1638,6 +1638,165 @@ final class Store {
         return keep;
     }
 
+    /**
+     * 剪未引用规则集定义：订阅/导入配置自带 rule_set 定义，
+     * 但引用规则被托管模板/开关过滤后定义成孤儿——内核校验
+     * 或壳下载会拿它当单点故障，导入/启动直接失败。
+     * route+dns 规则（含逻辑嵌套）没引用的定义一律删，
+     * 引用的原样保留。导入校验与运行副本收尾共用。
+     */
+    static void pruneUnreferencedRuleSets(JSONObject root) {
+        try {
+            JSONObject route = root.optJSONObject("route");
+            if (route == null) {
+                route = new JSONObject();
+                root.put("route", route);
+            }
+            JSONArray sets = route.optJSONArray("rule_set");
+            if (sets == null) sets = new JSONArray();
+            java.util.Set<String> refs = new java.util.HashSet<>();
+            collectRuleSetRefs(route.optJSONArray("rules"), refs);
+            JSONObject dns = root.optJSONObject("dns");
+            if (dns != null) {
+                collectRuleSetRefs(dns.optJSONArray("rules"), refs);
+            }
+            // 悬空引用修复：route/dns 规则引用了不存在的定义
+            // （订阅自带 dns 规则引 category-ads-all 但定义缺失/
+            // 标签不一致）内核直接 initialize dns router 失败、
+            // 导入整单挂。已知官方集补定义，未知集摘引用规则，
+            // 绝不让悬空引用进内核校验。
+            java.util.Set<String> defined = new java.util.HashSet<>();
+            for (int i = 0; i < sets.length(); i++) {
+                JSONObject rs = sets.optJSONObject(i);
+                if (rs != null && !rs.optString("tag").isEmpty()) {
+                    defined.add(rs.optString("tag"));
+                }
+            }
+            java.util.Set<String> unknown = new java.util.HashSet<>();
+            int repaired = 0;
+            for (String ref : refs) {
+                if (ref.isEmpty() || defined.contains(ref)) continue;
+                String url = officialRuleSetUrl(ref);
+                if (url == null) {
+                    unknown.add(ref);
+                    continue;
+                }
+                JSONObject rs = new JSONObject();
+                rs.put("type", "remote");
+                rs.put("tag", ref);
+                rs.put("format", "binary");
+                rs.put("url", url);
+                rs.put("update_interval", "1d");
+                sets.put(rs);
+                defined.add(ref);
+                repaired++;
+            }
+            if (!unknown.isEmpty()) {
+                JSONArray rules = route.optJSONArray("rules");
+                if (rules != null) {
+                    route.put("rules",
+                            filterRuleSetRules(rules, unknown));
+                }
+                if (dns != null
+                        && dns.optJSONArray("rules") != null) {
+                    dns.put("rules", filterRuleSetRules(
+                            dns.optJSONArray("rules"), unknown));
+                }
+                // 摘完引用后重算，孤儿定义下面一并剪
+                refs.clear();
+                collectRuleSetRefs(route.optJSONArray("rules"), refs);
+                if (dns != null) {
+                    collectRuleSetRefs(dns.optJSONArray("rules"), refs);
+                }
+            }
+            if (repaired > 0 || !unknown.isEmpty()) {
+                Box.appendLog("dangling rule-set refs repaired: "
+                        + repaired + " synthesized, "
+                        + unknown.size() + " unknown dropped");
+            }
+            JSONArray keep = new JSONArray();
+            int pruned = 0;
+            for (int i = 0; i < sets.length(); i++) {
+                JSONObject rs = sets.optJSONObject(i);
+                String tag = rs == null ? "" : rs.optString("tag");
+                if (tag.isEmpty() || refs.contains(tag)) {
+                    keep.put(sets.opt(i));
+                } else {
+                    pruned++;
+                }
+            }
+            if (keep.length() == 0) route.remove("rule_set");
+            else route.put("rule_set", keep);
+            if (pruned > 0) {
+                Box.appendLog("pruned unreferenced rule-sets: "
+                        + pruned);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** 已知官方规则集 tag -> SRS 直链；未知返回 null。 */
+    private static String officialRuleSetUrl(String tag) {
+        String t = tag.toLowerCase();
+        switch (t) {
+            case "category-ads-all":
+            case "adblock":
+            case "anti-ad":
+                return "https://raw.githubusercontent.com/SagerNet/"
+                        + "sing-geosite/rule-set/"
+                        + "geosite-category-ads-all.srs";
+            case "cn":
+            case "category-cn":
+                return "https://raw.githubusercontent.com/SagerNet/"
+                        + "sing-geosite/rule-set/geosite-cn.srs";
+            case "cn-ip":
+                return "https://raw.githubusercontent.com/SagerNet/"
+                        + "sing-geoip/rule-set/geoip-cn.srs";
+            case "private":
+            case "lan-ip":
+                return "https://raw.githubusercontent.com/SagerNet/"
+                        + "sing-geoip/rule-set/geoip-private.srs";
+            case "gfw":
+                return "https://raw.githubusercontent.com/SagerNet/"
+                        + "sing-geosite/rule-set/geosite-gfw.srs";
+            default:
+                break;
+        }
+        if (t.startsWith("geosite-") && t.length() > 8
+                && t.matches("[a-z0-9@!._-]+")) {
+            return "https://raw.githubusercontent.com/SagerNet/"
+                    + "sing-geosite/rule-set/" + t + ".srs";
+        }
+        if (t.startsWith("geoip-") && t.length() > 6
+                && t.matches("[a-z0-9@!._-]+")) {
+            return "https://raw.githubusercontent.com/SagerNet/"
+                    + "sing-geoip/rule-set/" + t + ".srs";
+        }
+        return null;
+    }
+
+    private static void collectRuleSetRefs(Object node,
+            java.util.Set<String> refs) {
+        if (node instanceof JSONArray) {
+            JSONArray a = (JSONArray) node;
+            for (int i = 0; i < a.length(); i++) {
+                collectRuleSetRefs(a.opt(i), refs);
+            }
+        } else if (node instanceof JSONObject) {
+            JSONObject o = (JSONObject) node;
+            Object rs = o.opt("rule_set");
+            if (rs instanceof JSONArray) {
+                JSONArray a = (JSONArray) rs;
+                for (int i = 0; i < a.length(); i++) {
+                    refs.add(a.optString(i));
+                }
+            } else if (rs != null) {
+                refs.add(String.valueOf(rs));
+            }
+            JSONArray sub = o.optJSONArray("rules");
+            if (sub != null) collectRuleSetRefs(sub, refs);
+        }
+    }
+
     /** JSON 字符串版降级剥离：本地化后仍 remote 的（没缓存）
      *  剥定义+引用规则，已 local 的保留照常分流。 */
     static String stripRemoteRuleSetsJson(String runtimeJson) {
@@ -1816,7 +1975,7 @@ final class Store {
                     for (int i = 0; i < rules.length(); i++) {
                         JSONObject r = rules.optJSONObject(i);
                         if (r != null && r.toString().contains(
-                                "com.jamie.proxy")
+                                "com.jamie.prowl")
                                 && r.toString().contains("github.com")) {
                             exists = true;
                             break;
@@ -1825,7 +1984,7 @@ final class Store {
                     if (!exists) {
                         JSONObject upd = new JSONObject();
                         upd.put("package_name",
-                                new JSONArray().put("com.jamie.proxy"));
+                                new JSONArray().put("com.jamie.prowl"));
                         upd.put("domain_suffix", new JSONArray()
                                 .put("github.com")
                                 .put("githubusercontent.com")
@@ -1882,6 +2041,7 @@ final class Store {
                 }
             }
         } catch (Exception ignored) { }
+        pruneUnreferencedRuleSets(root);
         cleanEmptyDirectDetours(root);
         return root.toString();
     }
@@ -2607,6 +2767,7 @@ final class Store {
             JSONObject root = new JSONObject(content);
             root.remove("_prowl"); // Prowl 元数据不喂内核校验
             migrateLegacyDns(root);
+            pruneUnreferencedRuleSets(root);
             cleanEmptyDirectDetours(root);
             ensureTun(root);
             return root.toString();
@@ -4160,6 +4321,35 @@ final class Store {
         }
     }
 
+    /** 直连模式最高优先级：DNS 全本地真实解析，
+     *  不走 FakeIP/远程 detour，否则直连到假 IP 国内打不开。 */
+    private static void forceDirectDns(JSONObject root) {
+        try {
+            JSONObject dns = root.optJSONObject("dns");
+            if (dns == null) { dns = new JSONObject(); root.put("dns", dns); }
+            JSONArray servers = dns.optJSONArray("servers");
+            if (servers == null) { servers = new JSONArray(); dns.put("servers", servers); }
+            boolean hasLocal = false;
+            for (int i = 0; i < servers.length(); i++) {
+                JSONObject sv = servers.optJSONObject(i);
+                if (sv != null && "local".equals(sv.optString("type"))) hasLocal = true;
+            }
+            if (!hasLocal) {
+                JSONObject local = new JSONObject();
+                local.put("type", "local"); local.put("tag", "local");
+                servers.put(local);
+            }
+            dns.put("rules", new JSONArray());
+            dns.put("final", "local");
+            JSONObject route = root.optJSONObject("route");
+            if (route != null) {
+                JSONObject ddr = new JSONObject();
+                ddr.put("server", "local");
+                route.put("default_domain_resolver", ddr);
+            }
+        } catch (Exception ignored) { }
+    }
+
     static String buildRuntimeConfig(Context c, String content) {
         return buildRuntimeConfig(c, content, false);
     }
@@ -4283,6 +4473,7 @@ final class Store {
                 if (mode == 2) {
                     ensureDirect(root);
                     route.put("final", "direct");
+                    forceDirectDns(root);
                 } else {
                     // 全局指向第一个 selector 分组；没有则保持原 final
                     for (Group g : parseGroups(content)) {
@@ -4309,12 +4500,19 @@ final class Store {
                         JSONObject r = old.optJSONObject(i);
                         if (r == null) continue;
                         String act = r.optString("action");
+                        String t = r.toString().toLowerCase();
+                        // 模式最高：智能国内直连不被总开关压过
+                        boolean cnDirect = (t.contains("geosite-cn")
+                                || t.contains("geoip-cn"))
+                                && "direct".equals(r.optString("outbound"));
                         if ("sniff".equals(act) || "hijack-dns".equals(act)
-                                || "resolve".equals(act)) keep.put(r);
+                                || "resolve".equals(act)
+                                || r.optBoolean("ip_is_private")
+                                || cnDirect) keep.put(r);
                     }
                 }
                 route.put("rules", keep);
-                // DNS 只摘规则类（国内本地解析/广告），FakeIP 等
+                // DNS 只摘广告类，国内本地解析保留（智能国内直连）
                 // 基础规则保留不破坏解析链。
                 JSONObject dnsObj = root.optJSONObject("dns");
                 JSONArray dnsRules = dnsObj == null ? null
@@ -4325,13 +4523,15 @@ final class Store {
                         JSONObject r = dnsRules.optJSONObject(i);
                         String t = r == null ? ""
                                 : r.toString().toLowerCase();
-                        if (t.contains("geosite-cn") || t.contains("ads")
-                                || t.contains("awa")) continue;
+                        if (t.contains("ads") || t.contains("awa")) continue;
                         keepDns.put(dnsRules.opt(i));
                     }
                     dnsObj.put("rules", keepDns);
                 }
-                stripRemoteRuleSets(root);
+                if (!skipInjectedRuleSets && !hasBypassRule(content)) {
+                    injectRuleSet(root, route, content, true);
+                }
+                if (skipInjectedRuleSets) stripRemoteRuleSets(root);
                 if (selMeta == null || !selMeta.rawMode) {
                     ensureSmartFinal(root);
                 }
@@ -4385,7 +4585,8 @@ final class Store {
             // 即用秋风替代内置广告（不依赖内置类/屏蔽广告子开关），
             // 关则回内置（内置屏蔽广告开时）。
             boolean basicOn = Prefs.ruleCategoryOn(c, "basic");
-            boolean bypass = basicOn && Prefs.bypassCn(c);
+            // 模式最高：智能国内直连恒定，绕过开关不压过模式
+            boolean bypass = true;
             boolean adblock = basicOn && Prefs.adBlock(c);
             boolean awa = Prefs.awaOn(c);
             JSONArray rules = route.optJSONArray("rules");

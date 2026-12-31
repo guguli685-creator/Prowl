@@ -1,5 +1,7 @@
 package com.jamie.proxy;
 
+import com.jamie.prowl.R;
+
 import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
@@ -46,7 +48,7 @@ public class ProxyTileService extends TileService {
                     : Prefs.t(this, "disconnected"));
         }
         tile.setIcon(Icon.createWithResource(this,
-                R.drawable.ic_cat_mono_full));
+                Prefs.currentIconRes(this)));
         tile.updateTile();
     }
 
