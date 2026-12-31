@@ -1018,6 +1018,25 @@ public final class Prefs {
         } catch (Exception ignored) { }
     }
 
+    /** 连接期望状态落盘（状态记忆审计 v0.80）：1=用户开着，
+     *  0=用户关了，-1=从未操作。只在用户意图处写（VpnSvc
+     *  ACTION_START/STOP、系统收回授权），启动失败/崩溃不写，
+     *  冷启动据此恢复「上次开着就接着开」，手动关不复活。 */
+    public static int desiredOn(Context c) {
+        return sp(c).getInt("desired_on", -1);
+    }
+    public static void setDesiredOn(Context c, int v) {
+        sp(c).edit().putInt("desired_on", v).commit();
+    }
+    /** 最后停留页签（0 首页/1 配置/2 规则/3 设置），冷启动回原页。 */
+    public static int navPage(Context c) {
+        int v = sp(c).getInt("nav_page", 0);
+        return v >= 0 && v <= 3 ? v : 0;
+    }
+    public static void setNavPage(Context c, int v) {
+        if (v >= 0 && v <= 3) sp(c).edit().putInt("nav_page", v).apply();
+    }
+
     public static String selectedConfig(Context c) {
         return sp(c).getString("selectedConfig", "");
     }

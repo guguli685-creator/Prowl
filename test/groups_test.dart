@@ -112,6 +112,7 @@ void main() {
             onToggleSort: () => sortToggled = true,
             onToggleHide: () => hideToggled = true,
             onToggleFavorite: (t) => favToggled = t,
+            onRefresh: () async {},
           ),
         ),
       ),
@@ -153,5 +154,64 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('group sheet: fixed height, pull refresh, barrier dismiss', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final snap = Snap()
+      ..m = {'groups': groups, 'hideTimeout': true, 'sortByDelay': true};
+    var refreshed = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => TextButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: ctx,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => GroupSheet(
+                  snap: snap,
+                  groupTag: '节点选择',
+                  onSelect: (_, _) {},
+                  onToggleSort: () {},
+                  onToggleHide: () {},
+                  onToggleFavorite: (_) {},
+                  onRefresh: () async => refreshed++,
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final h1 = tester
+        .getSize(find.byKey(const ValueKey('group-sheet-fixed')))
+        .height;
+    expect(h1, closeTo(640, 1));
+    // 下拉列表真刷新
+    await tester.fling(
+      find.byKey(const ValueKey('sheet-refresh')),
+      const Offset(0, 300),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(refreshed, greaterThan(0));
+    // 高度不跳
+    final h2 = tester
+        .getSize(find.byKey(const ValueKey('group-sheet-fixed')))
+        .height;
+    expect(h2, h1);
+    // 点空白遮罩返回
+    await tester.tapAt(const Offset(180, 60));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('group-sheet-fixed')), findsNothing);
   });
 }

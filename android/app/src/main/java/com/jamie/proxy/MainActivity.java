@@ -22,7 +22,9 @@ import android.app.ActivityManager;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.view.RoundedCorner;
 import android.view.Window;
+import android.view.WindowInsets;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.WindowCompat;
@@ -139,9 +141,22 @@ public class MainActivity extends FlutterActivity {
         syncAccentSurfaces();
         // 打开自动连接（默认关）：每进程只试一次，走正常
         // toggleConnect 链（VPN 未授权会弹系统授权，不绕过）
-        if (!launchAutoTried && Prefs.autoConnect(this)
+        // 冷启动恢复（v0.80 状态记忆）：上次开着（desired_on=1）
+        // 打开应用接着开，与自动连接开关合并一条链；区别是
+        // 仅靠记忆恢复时不弹 VPN 授权（未授权就静默不连，
+        // 不打扰），自动连接开着才走原授权弹窗。手动关过
+        // desired_on=0 永不复活。开机仍只归自动连接开关管。
+        boolean rememberedOn = Prefs.desiredOn(this) == 1;
+        if (Box.desiredOn < 0 && rememberedOn
+                && Box.state == Box.STOPPED) {
+            Box.desiredOn = 1; // 开关先显记住的状态
+        }
+        if (!launchAutoTried
+                && (Prefs.autoConnect(this) || rememberedOn)
                 && Box.state == Box.STOPPED
-                && Store.selected(this) != null) {
+                && Store.selected(this) != null
+                && (Prefs.autoConnect(this)
+                        || VpnService.prepare(this) == null)) {
             launchAutoTried = true;
             handler.postDelayed(() -> {
                 // 自动连接不抢手动：用户已操作过就让位，
@@ -697,6 +712,7 @@ public class MainActivity extends FlutterActivity {
         m.put("followSystemFont", Prefs.followSystemFont(this));
         m.put("animations", Prefs.animations(this));
         m.put("navStyle", Prefs.navStyle(this));
+        m.put("navPage", Prefs.navPage(this));
         m.put("navShowText", Prefs.navShowText(this));
         m.put("navExpand", Prefs.navExpand(this));
         m.put("navShowHome", Prefs.navShow(this, "nav_show_home"));
@@ -959,6 +975,38 @@ public class MainActivity extends FlutterActivity {
 
     private void dispatch(MethodCall call, MethodChannel.Result result) {
         switch (call.method) {
+            case "screenCornerRadius": {
+                // 贴边容器圆角跟系统屏幕圆角走：API 31+ 读
+                // WindowInsets roundedCorners（每台手机自己报，
+                // 不写死机型），回 dp；读不到回 -1，Dart 回退默认档。
+                double radiusDp = -1;
+                if (Build.VERSION.SDK_INT >= 31) {
+                    WindowInsets insets =
+                            getWindow().getDecorView().getRootWindowInsets();
+                    if (insets != null) {
+                        int[] positions = {
+                                RoundedCorner.POSITION_BOTTOM_LEFT,
+                                RoundedCorner.POSITION_BOTTOM_RIGHT,
+                                RoundedCorner.POSITION_TOP_LEFT,
+                                RoundedCorner.POSITION_TOP_RIGHT};
+                        int maxPx = 0;
+                        for (int pos : positions) {
+                            RoundedCorner corner =
+                                    insets.getRoundedCorner(pos);
+                            if (corner != null) {
+                                maxPx = Math.max(maxPx, corner.getRadius());
+                            }
+                        }
+                        float density =
+                                getResources().getDisplayMetrics().density;
+                        if (maxPx > 0 && density > 0) {
+                            radiusDp = maxPx / density;
+                        }
+                    }
+                }
+                result.success(radiusDp);
+                break;
+            }
             case "getSnapshot": {
                 // 全量构建走同一构建池串行（与推送哈希对齐
                 // 不交错），主线程只回结果
@@ -1520,6 +1568,10 @@ public class MainActivity extends FlutterActivity {
             case "setNavStyle":
                 Prefs.setInt(this, "nav_style", intArg(call, "value"));
                 pushSnapshot(true);
+                result.success(true);
+                break;
+            case "setNavPage":
+                Prefs.setNavPage(this, intArg(call, "value"));
                 result.success(true);
                 break;
             case "setIconMode": {

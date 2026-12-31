@@ -155,6 +155,7 @@ void main() {
             onToggleSort: () {},
             onToggleHide: () {},
             onToggleFavorite: (_) {},
+            onRefresh: () async {},
           ),
         ),
       ),

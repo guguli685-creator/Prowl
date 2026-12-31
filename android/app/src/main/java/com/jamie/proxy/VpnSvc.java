@@ -142,6 +142,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         String action = intent == null ? ACTION_START : intent.getAction();
         if (ACTION_STOP.equals(action)) {
             Box.desiredOn = 0;
+            Prefs.setDesiredOn(this, 0); // 用户关：冷启动不复活
             Box.manualControl = true;
             stopBox();
             return START_NOT_STICKY;
@@ -166,6 +167,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             return START_NOT_STICKY;
         }
         Box.desiredOn = 1;
+        Prefs.setDesiredOn(this, 1); // 用户开：冷启动接着开
         if (Box.state == Box.STARTED || Box.state == Box.STARTING
                 || Box.state == Box.STOPPING) {
             return START_NOT_STICKY;
@@ -191,6 +193,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
     @Override public void onRevoke() {
         Box.appendLog("VPN permission revoked by system");
         Box.desiredOn = 0;
+        Prefs.setDesiredOn(this, 0); // 授权被收回：不自动恢复
         stopBox();
     }
 
