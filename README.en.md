@@ -13,7 +13,7 @@ plain-language rules page.
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v0.87-E91E63)
+![Version](https://img.shields.io/badge/version-v0.88-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20%2B%20mihomo%20%2B%20Concord-16283C)
@@ -24,7 +24,7 @@ plain-language rules page.
 
 <table width="100%">
 <tr><th align="left">Platform</th><th align="left">Direct link</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.87/Prowl-v0.87.apk">Prowl-v0.87.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v0.88/Prowl-v0.88.apk">Prowl-v0.88.apk</a></td></tr>
 </table>
 
 Upgrade installs keep your data · package `com.jamie.proxy` · minSdk 29 · by Su Wanqing

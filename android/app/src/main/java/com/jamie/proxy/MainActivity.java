@@ -1914,6 +1914,26 @@ public class MainActivity extends FlutterActivity {
                 result.success(applied);
                 break;
             }
+            case "permAll": {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(
+                        Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{
+                            Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+                }
+                if (!batteryIgnoring()) {
+                    openBatterySettings(result);
+                } else if (Build.VERSION.SDK_INT >= 26
+                        && !getPackageManager().canRequestPackageInstalls()) {
+                    startActivity(new Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:" + getPackageName())));
+                    result.success("requested");
+                } else {
+                    result.success("allowed");
+                }
+                break;
+            }
             case "permClick":
                 onPermClick(call.<String>argument("key"), result);
                 break;

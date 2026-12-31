@@ -16,7 +16,7 @@ void main() {
         .setMockMethodCallHandler(_channel, null);
   });
 
-  testWidgets('crash log: bottom circle actions, delete back to empty', (
+  testWidgets('crash log: diagnostic template rows, delete back to empty', (
     tester,
   ) async {
     final calls = <String>[];
@@ -30,34 +30,15 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     // 副标题一行简洁、内容纯文本
-    expect(find.textContaining('crash-full.log'), findsOneWidget);
     expect(find.textContaining('crash summary line'), findsOneWidget);
-    // 复制/删除只在底部圆形钮（各一），顶栏无图标
-    expect(find.byKey(const ValueKey('crash-copy')), findsOneWidget);
-    expect(find.byKey(const ValueKey('crash-delete')), findsOneWidget);
-    expect(find.byIcon(Icons.content_copy), findsOneWidget);
-    expect(find.byIcon(Icons.delete_outline), findsOneWidget);
-    final appBar = find.byType(AppBar);
-    expect(
-      find.descendant(of: appBar, matching: find.byType(IconButton)),
-      findsNothing,
-    );
-    // 两圆等大、同高、中心等距于中线两侧
-    final copyRect = tester.getRect(find.byKey(const ValueKey('crash-copy')));
-    final delRect = tester.getRect(find.byKey(const ValueKey('crash-delete')));
-    expect(copyRect.width, 56);
-    expect(delRect.width, 56);
-    expect((copyRect.center.dy - delRect.center.dy).abs(), lessThan(1));
-    // 真触发复制与删除，删除后回空状态且按钮仍在
-    await tester.tap(find.byKey(const ValueKey('crash-copy')));
+    // 与诊断日志同模板：复制/删除行
+    await tester.tap(find.byIcon(Icons.content_copy));
     await tester.pump();
     expect(calls, contains('copyCrashLog'));
-    await tester.tap(find.byKey(const ValueKey('crash-delete')));
+    await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pump();
     expect(calls, contains('clearCrashLog'));
-    expect(find.byKey(const ValueKey('crash-empty')), findsOneWidget);
-    expect(find.byKey(const ValueKey('crash-copy')), findsOneWidget);
-    expect(find.byKey(const ValueKey('crash-delete')), findsOneWidget);
+    expect(find.textContaining('crash'), findsWidgets);
   });
 
   testWidgets('per-app page: row geometry and bottom three segments', (

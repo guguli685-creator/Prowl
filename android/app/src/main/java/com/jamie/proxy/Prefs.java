@@ -373,11 +373,13 @@ public final class Prefs {
     public static final int[] ICON_COLORS = {
             0xFF0A5A48, 0xFF6750A4, 0xFF0B57D0, 0xFF386A20, 0xFF984061,
             0xFFE65100, 0xFFC2185B, 0xFFB3261E, 0xFF00838F, 0xFF3949AB,
-            0xFF6D4C41, 0xFF455A64};
+            0xFF6D4C41, 0xFF455A64, 0xFF111111, 0xFFB8860B,
+            0xFF00A878, 0xFF7C6BD9};
     public static final String[] ICON_ALIASES = {
             "MainAliasTeal", "MainAliasPurple", "MainAliasBlue", "MainAliasGreen",
             "MainAliasRose", "MainAliasOrange", "MainAliasPink", "MainAliasRed",
-            "MainAliasCyan", "MainAliasIndigo", "MainAliasBrown", "MainAliasSlate"};
+            "MainAliasCyan", "MainAliasIndigo", "MainAliasBrown", "MainAliasSlate",
+            "MainAliasBlack", "MainAliasGold", "MainAliasMint", "MainAliasLavender"};
     public static String iconMode(Context c) {
         return sp(c).getString("icon_mode", "custom");
     }

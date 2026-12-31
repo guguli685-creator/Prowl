@@ -415,12 +415,6 @@ const _str = <String, List<String>>{
   ],
   'timeout': ['超时', 'Timeout', 'タイムアウト', '시간 초과'],
   'testFailed': ['失败', 'Failed', '失敗', '실패'],
-  'testAnomaly': [
-    '测速异常，已显示全部',
-    'Speed test looks wrong; showing all',
-    '測定異常のため全て表示',
-    '속도 측정 이상, 전체 표시',
-  ],
   'hiddenTimeout': [
     '{n} 个超时节点',
     '{n} timed-out nodes',
@@ -784,6 +778,7 @@ const _str = <String, List<String>>{
     '프리셋과 색상환',
   ],
   'permissions': ['权限', 'Permissions', '権限', '권한'],
+  'permAll': ['全部开启', 'Enable all', 'すべて有効化', '모두 켜기'],
   'permSub': [
     '查看全部权限状态',
     'View all permission states',
@@ -5102,7 +5097,6 @@ class _GroupSheetState extends State<GroupSheet> {
           }).toList();
     final hiddenCount = hiddenItems.length;
     final sortOn = snap.boolOr('sortByDelay', true);
-    final anomaly = data.delayAnomaly && snap.boolOr('hideTimeout', true);
     // 固定八成高：内容多少/搜索展开都不跳高；点空白遮罩返回
     // （isDismissible），键盘靠列表底部 inset 让位。
     return FractionallySizedBox(
@@ -5319,7 +5313,7 @@ class _GroupSheetState extends State<GroupSheet> {
                             final est =
                                 math.max(48.0, 14.5 * 1.3 * factor + 20) + 1;
                             final target =
-                                (selIdx - 1) * est + (anomaly ? 30 : 0);
+                                (selIdx - 1) * est;
                             final max =
                                 scrollController.position.maxScrollExtent;
                             scrollController.jumpTo(
@@ -5353,24 +5347,9 @@ class _GroupSheetState extends State<GroupSheet> {
                                 16,
                           ),
                           itemCount:
-                              items.length +
-                              (hiddenCount > 0 ? 1 : 0) +
-                              (anomaly ? 1 : 0),
+                              items.length + (hiddenCount > 0 ? 1 : 0),
                           itemBuilder: (context, i) {
-                            if (anomaly && i == 0) {
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Text(
-                                  t('testAnomaly'),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    height: 1.25,
-                                    color: cs.error,
-                                  ),
-                                ),
-                              );
-                            }
-                            final idx = anomaly ? i - 1 : i;
+                            final idx = i;
                             if (idx >= items.length) {
                               // 超时分类卡：一行干净，展开卡内全是超时节点。
                               return Padding(
@@ -6661,21 +6640,6 @@ class _HomePageState extends State<HomePage> {
           // 分组列表（v0.40）：只剩组行，点组打开底部窗口
           // 看全部节点，首页不再被成员撑长。
           final data = displayGroupsOf(snap);
-          if (data.delayAnomaly && snap.boolOr('hideTimeout', true)) {
-            children.add(
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  t('testAnomaly'),
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.25,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                ),
-              ),
-            );
-          }
           final cs = Theme.of(context).colorScheme;
           final sig = StringBuffer()
             ..write('${cs.primary.toARGB32()}/${cs.brightness}');
@@ -10725,136 +10689,47 @@ class _CrashLogPageState extends State<CrashLogPage> {
     _load();
   }
 
-  Widget _circleAction({
-    required Key key,
-    required IconData icon,
-    required String label,
-    required Color bg,
-    required Color fg,
-    required VoidCallback onTap,
-  }) {
-    return SizedBox(
-      width: 72,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Material(
-            color: bg,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              key: key,
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                child: Center(
-                  child: _optIcon(icon, size: _iconAction, color: fg),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            maxLines: 1,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, height: 1.3, color: fg),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final empty = _logs.trim().isEmpty;
     return Scaffold(
       appBar: AppBar(
         leading: _backButton(context),
         title: Text(t(widget.core ? 'coreLog' : 'crashLog')),
         elevation: 0,
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(_s16, _s6, _s16, 0),
-            child: Text(
-              t(widget.core ? 'coreLogSub' : 'crashFullNote'),
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.3,
-                color: cs.onSurfaceVariant,
-              ),
+      body: _page([
+        _card(context, [
+          _row(
+            context,
+            icon: Icons.content_copy,
+            title: t('copy'),
+            onTap: () async {
+              await _call(widget.core ? 'copyCoreLog' : 'copyCrashLog');
+              if (context.mounted) _toast(context, t('copied'));
+            },
+          ),
+          _row(
+            context,
+            icon: Icons.delete_outline,
+            title: t('clear'),
+            onTap: () async {
+              await _call(widget.core ? 'clearCoreLog' : 'clearCrashLog');
+              if (mounted) setState(() => _logs = '');
+            },
+          ),
+        ]),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(_s16),
+            child: SelectableText(
+              _logs.trim().isEmpty
+                  ? t(widget.core ? 'noCoreLog' : 'noCrash')
+                  : _logs,
+              style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
             ),
           ),
-          Expanded(
-            child: empty
-                ? Center(
-                    child: Text(
-                      t(widget.core ? 'noCoreLog' : 'noCrash'),
-                      key: const ValueKey('crash-empty'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.3,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(_s16, _s16, _s16, _s16),
-                    child: SelectableText(
-                      _logs,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        height: 1.45,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                  ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(_s16, _s10, _s16, _s16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _circleAction(
-                    key: const ValueKey('crash-copy'),
-                    icon: Icons.content_copy,
-                    label: t('copy'),
-                    bg: cs.primaryContainer,
-                    fg: cs.onPrimaryContainer,
-                    onTap: () async {
-                      await _call(widget.core ? 'copyCoreLog' : 'copyCrashLog');
-                      if (context.mounted) _toast(context, t('copied'));
-                    },
-                  ),
-                  const SizedBox(width: 32),
-                  _circleAction(
-                    key: const ValueKey('crash-delete'),
-                    icon: Icons.delete_outline,
-                    label: t('clear'),
-                    bg: cs.errorContainer,
-                    fg: cs.onErrorContainer,
-                    onTap: () async {
-                      await _call(
-                        widget.core ? 'clearCoreLog' : 'clearCrashLog',
-                      );
-                      if (mounted) setState(() => _logs = '');
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ]),
     );
   }
 }
@@ -12368,6 +12243,26 @@ class PermissionsPage extends StatelessWidget {
         valueListenable: _snap,
         builder: (context, snap, _) => _page([
           _card(context, [
+            _row(
+              context,
+              icon: Icons.lock_open_outlined,
+              title: t('permAll'),
+              trailing: _switch(
+                main: true,
+                value: snap
+                    .list('permissions')
+                    .every((p) => (p as Map)['granted'] == true),
+                onChanged: (v) async {
+                  if (!v) return;
+                  try {
+                    await _call('permAll');
+                  } catch (e) {
+                    if (context.mounted) _toast(context, '$e');
+                  }
+                  await _refresh();
+                },
+              ),
+            ),
             for (final p in snap.list('permissions'))
               _row(
                 context,

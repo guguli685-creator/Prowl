@@ -10,15 +10,15 @@ void main() {
   final manifest =
       File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
 
-  test('12 个图标别名都是 activity-alias 且指向 MainActivity', () {
-    expect('<activity-alias'.allMatches(manifest).length, 12);
+  test('16 个图标别名都是 activity-alias 且指向 MainActivity', () {
+    expect('<activity-alias'.allMatches(manifest).length, 16);
     expect('android:targetActivity=".MainActivity"'
         .allMatches(manifest)
-        .length, 12);
+        .length, 16);
     const aliases = [
       'MainAliasTeal', 'MainAliasPurple', 'MainAliasBlue', 'MainAliasGreen',
       'MainAliasRose', 'MainAliasOrange', 'MainAliasPink', 'MainAliasRed',
-      'MainAliasCyan', 'MainAliasIndigo', 'MainAliasBrown', 'MainAliasSlate',
+      'MainAliasCyan', 'MainAliasIndigo', 'MainAliasBrown', 'MainAliasSlate', 'MainAliasBlack', 'MainAliasGold', 'MainAliasMint', 'MainAliasLavender',
     ];
     for (final a in aliases) {
       expect(manifest, contains('android:name=".$a"'), reason: a);
@@ -31,15 +31,15 @@ void main() {
     }
     // 恰好一个别名默认启用（蓝），其余禁用
     expect('android:enabled="true"'.allMatches(manifest).length, 1);
-    expect('android:enabled="false"'.allMatches(manifest).length, 11);
+    expect('android:enabled="false"'.allMatches(manifest).length, 15);
   });
 
   test('MainActivity singleTask、无 taskAffinity、无 singleTop 残留', () {
     expect('android:launchMode="singleTask"'.allMatches(manifest).length, 1);
     expect(manifest, isNot(contains('taskAffinity')));
     expect(manifest, isNot(contains('singleTop')));
-    // 深链仍在：MainActivity + 12 别名
-    expect('android:scheme="clash"'.allMatches(manifest).length, 13);
+    // 深链仍在：MainActivity + 16 别名
+    expect('android:scheme="clash"'.allMatches(manifest).length, 17);
   });
 
   test('拉起 MainActivity 的入口统一 NEW_TASK|CLEAR_TOP|SINGLE_TOP', () {
