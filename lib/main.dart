@@ -29,8 +29,9 @@ const double _rInner = 16, _rChip = 12, _rSheet = 28;
 // 图标档位（光学对齐，Jamie 2026-12-29）：同档同一视觉尺寸，
 // 容器固定、中心线一条线；字形留白/重心不同靠 _optIcon 微调
 // 缩放与偏移，不靠改容器大小。行内小图标 18、底栏/顶栏/表头
-// 动作 22、勾选圆 22、应用图标 36、行图标块 32。
-const double _iconRow = 18, _iconAction = 22, _iconCheck = 22;
+// 动作 22、勾选圆 28（与它替换的 32 图标块等比例，Jamie
+// 2027-01-01：内圆太小与行容器圆角 24 不成比例）、应用图标 36、行图标块 32。
+const double _iconRow = 18, _iconAction = 22, _iconCheck = 28;
 
 /// 全 app 动效 token（Jamie 2026-12-30「现在我们少了动效」）：
 /// 一套时长一套曲线，150–320ms，只动 transform/opacity 不动
@@ -988,16 +989,16 @@ const _str = <String, List<String>>{
     'Java · TUN 및 구독',
   ],
   'aboutText': [
-    'v1.20：活动页 DNS 页签采集真实 DNS 查询记录。v1.19：修配置窗口三个点压小白条、恢复上拉。v1.18：配置窗口顶栏三个点悬浮菜单导入，高度贴内容。v1.17：配置窗口布局统一，每行可进编辑、长按多选；活动全部不带重复计数。v1.16：修 mihomo/Concord 启动失败回退，智能模式 DNS 的 .cn 不再误写进 geosite 列表。v1.15：配置窗口滚回 v1.09 原样，导入三行直显、点选关窗；活动筛选单菜单与活跃计数同源保留。v1.09：点当前配置底部弹窗选配置/导入，不跳页。v1.08：活动详情去重，判定标签只留顶部一处。v1.07：活动连接加生效判定标签，国内直连、国外代理、没生效一眼可见。v1.06：MTU 改苹果设置行式与等宽分段预设，范围小字移卡下。v1.05：同订阅再次导入直接生成副本并自动编号（1）（2），不弹窗限制分享；剪贴板同链接自动复制、异链接弹窗确认。智能模式国内站真直连，配置编译器三核统一生成、校验失败自动回滚。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'v1.20: Activity DNS tab collects real DNS query records. v1.19: Fixed config sheet overflow overlapping handle, drag-up restored. v1.18: Config sheet import via top-bar overflow floating menu, height fits content. v1.17: Config sheet layout unified, per-row edit and long-press multi-select; activity All no longer repeats the count. v1.16: Fixed mihomo/Concord startup fallback; .cn is no longer written into the geosite list in smart-mode DNS. v1.15: Config sheet rolled back to the v1.09 form, three import rows shown directly, tap to switch and close; activity filter menu and active counts kept. v1.09: Tap the current config for a bottom sheet to switch or import, no page jump. v1.08: Activity details deduped; the verdict label appears once at the top. v1.07: Activity connections now carry verdict labels for China bypass, proxy, and not-working cases. v1.06: MTU uses an Apple settings row with equal segmented presets. v1.05: re-importing the same subscription creates a numbered copy (1)(2) with no blocking prompt; clipboard duplicates copy automatically, new links ask first. Smart mode keeps domestic sites direct; config compiler unifies all three cores with rollback. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'v1.20：アクティビティ DNS タブに実際の DNS クエリ記録を表示。v1.19：設定シートのメニュー位置とドラッグ修正。v1.18：設定シート上部メニューからインポート。v1.17：設定シートのレイアウト統一、行ごと編集と長押し複数選択。v1.16：mihomo/Concord の起動失敗を修正。スマート DNS で .cn を geosite 一覧に誤記しない。v1.15：設定シートは v1.09 の形に戻し、読み込み三行を直接表示、タップで切替して閉じる。アクティビティのフィルタメニューと接続数は維持。v1.09：現在の設定をタップすると下部シートで切替・読み込み。v1.08：アクティビティ詳細の重複を整理し、判定ラベルは上部に一度だけ表示。v1.07：アクティビティ接続に有効判定ラベルを追加。v1.06：MTU を Apple 設定行と等幅セグメントに変更。v1.05：同じ購読の再読み込みは番号付きコピー（1）（2）を作成し、共有を妨げません。クリップボードの同一リンクは自動コピー、新規リンクは確認します。スマート国内直結と設定コンパイラ三コア一本化・自動復元。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'v1.20: 활동 DNS 탭에 실제 DNS 쿼리 기록 표시. v1.19: 설정 시트 메뉴 위치와 드래그 수정. v1.18: 설정 시트 상단 메뉴에서 가져오기. v1.17: 설정 시트 레이아웃 통일, 행별 편집과 길게 눌러 다중 선택. v1.16: mihomo/Concord 시작 실패 수정. 스마트 DNS에서 .cn을 geosite 목록에 잘못 쓰지 않음. v1.15: 설정 시트를 v1.09 형태로 되돌리고 가져오기 세 줄을 직접 표시, 눌러 전환 후 닫힘. 활동 필터 메뉴와 연결 수는 유지. v1.09: 현재 설정을 누르면 하단 시트에서 전환·가져오기. v1.08: 활동 상세 중복 정리, 판정 라벨은 상단에 한 번만 표시. v1.07: 활동 연결에 작동 판정 라벨 추가. v1.06: MTU를 Apple 설정 행과 등폭 세그먼트로 변경. v1.05: 같은 구독을 다시 가져오면 번호 복사본(1)(2)을 만들며 공유를 막지 않습니다. 클립보드 동일 링크는 자동 복사, 새 링크는 먼저 확인합니다. 스마트 국내 직결과 설정 컴파일러 세 코어 일원화·자동 복원. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.22：多选勾选圆放大，与行容器圆角等比例。v1.21：配置窗口高度固定为适中比例，不再拉满屏；多选选中底色铺满整行。v1.20：活动页 DNS 页签采集真实 DNS 查询记录。v1.19：修配置窗口三个点压小白条、恢复上拉。v1.18：配置窗口顶栏三个点悬浮菜单导入，高度贴内容。v1.17：配置窗口布局统一，每行可进编辑、长按多选；活动全部不带重复计数。v1.16：修 mihomo/Concord 启动失败回退，智能模式 DNS 的 .cn 不再误写进 geosite 列表。v1.15：配置窗口滚回 v1.09 原样，导入三行直显、点选关窗；活动筛选单菜单与活跃计数同源保留。v1.09：点当前配置底部弹窗选配置/导入，不跳页。v1.08：活动详情去重，判定标签只留顶部一处。v1.07：活动连接加生效判定标签，国内直连、国外代理、没生效一眼可见。v1.06：MTU 改苹果设置行式与等宽分段预设，范围小字移卡下。v1.05：同订阅再次导入直接生成副本并自动编号（1）（2），不弹窗限制分享；剪贴板同链接自动复制、异链接弹窗确认。智能模式国内站真直连，配置编译器三核统一生成、校验失败自动回滚。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.22: Multi-select check circle enlarged to match row corner proportion. v1.21: Config sheet height fixed at a moderate proportion, no longer full-screen. v1.20: Activity DNS tab collects real DNS query records. v1.19: Fixed config sheet overflow overlapping handle, drag-up restored. v1.18: Config sheet import via top-bar overflow floating menu, height fits content. v1.17: Config sheet layout unified, per-row edit and long-press multi-select; activity All no longer repeats the count. v1.16: Fixed mihomo/Concord startup fallback; .cn is no longer written into the geosite list in smart-mode DNS. v1.15: Config sheet rolled back to the v1.09 form, three import rows shown directly, tap to switch and close; activity filter menu and active counts kept. v1.09: Tap the current config for a bottom sheet to switch or import, no page jump. v1.08: Activity details deduped; the verdict label appears once at the top. v1.07: Activity connections now carry verdict labels for China bypass, proxy, and not-working cases. v1.06: MTU uses an Apple settings row with equal segmented presets. v1.05: re-importing the same subscription creates a numbered copy (1)(2) with no blocking prompt; clipboard duplicates copy automatically, new links ask first. Smart mode keeps domestic sites direct; config compiler unifies all three cores with rollback. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.22：複数選択のチェック円を行の角丸と釣り合う大きさに拡大。v1.21：設定シートの高さを適度な割合に固定し、全画面にしない。v1.20：アクティビティ DNS タブに実際の DNS クエリ記録を表示。v1.19：設定シートのメニュー位置とドラッグ修正。v1.18：設定シート上部メニューからインポート。v1.17：設定シートのレイアウト統一、行ごと編集と長押し複数選択。v1.16：mihomo/Concord の起動失敗を修正。スマート DNS で .cn を geosite 一覧に誤記しない。v1.15：設定シートは v1.09 の形に戻し、読み込み三行を直接表示、タップで切替して閉じる。アクティビティのフィルタメニューと接続数は維持。v1.09：現在の設定をタップすると下部シートで切替・読み込み。v1.08：アクティビティ詳細の重複を整理し、判定ラベルは上部に一度だけ表示。v1.07：アクティビティ接続に有効判定ラベルを追加。v1.06：MTU を Apple 設定行と等幅セグメントに変更。v1.05：同じ購読の再読み込みは番号付きコピー（1）（2）を作成し、共有を妨げません。クリップボードの同一リンクは自動コピー、新規リンクは確認します。スマート国内直結と設定コンパイラ三コア一本化・自動復元。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.22: 다중 선택 체크 원을 행 모서리 비율에 맞게 확대. v1.21: 설정 시트 높이를 적당한 비율로 고정, 전체 화면 아님. v1.20: 활동 DNS 탭에 실제 DNS 쿼리 기록 표시. v1.19: 설정 시트 메뉴 위치와 드래그 수정. v1.18: 설정 시트 상단 메뉴에서 가져오기. v1.17: 설정 시트 레이아웃 통일, 행별 편집과 길게 눌러 다중 선택. v1.16: mihomo/Concord 시작 실패 수정. 스마트 DNS에서 .cn을 geosite 목록에 잘못 쓰지 않음. v1.15: 설정 시트를 v1.09 형태로 되돌리고 가져오기 세 줄을 직접 표시, 눌러 전환 후 닫힘. 활동 필터 메뉴와 연결 수는 유지. v1.09: 현재 설정을 누르면 하단 시트에서 전환·가져오기. v1.08: 활동 상세 중복 정리, 판정 라벨은 상단에 한 번만 표시. v1.07: 활동 연결에 작동 판정 라벨 추가. v1.06: MTU를 Apple 설정 행과 등폭 세그먼트로 변경. v1.05: 같은 구독을 다시 가져오면 번호 복사본(1)(2)을 만들며 공유를 막지 않습니다. 클립보드 동일 링크는 자동 복사, 새 링크는 먼저 확인합니다. 스마트 국내 직결과 설정 컴파일러 세 코어 일원화·자동 복원. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'aboutTextTest': [
-    'v1.20-test 测试版：DNS 记录采集验证。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'v1.20-test: DNS record collection. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'v1.20-test：DNS 記録収集の検証。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'v1.20-test: DNS 기록 수집 검증. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.22-test 测试版：多选勾选圆比例验证。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.22-test: Multi-select check circle proportion. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.22-test：複数選択チェック円の比例検証。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.22-test: 다중 선택 체크 원 비율 검증. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'startFailed': ['启动失败', 'Failed to start', '起動に失敗', '시작 실패'],
   'reloadFailed': ['重载失败', 'Reload failed', '再読み込み失敗', '다시 로드 실패'],
@@ -3995,12 +3996,7 @@ Future<void> showConfigSheet(BuildContext context) {
   // 单实例守卫：重复点/快照刷新不许再叠一层窗口
   if (_configSheetOpen) return Future.value();
   _configSheetOpen = true;
-  final count = _snap.value.list('configs').length;
-  final screenH = MediaQuery.sizeOf(context).height;
-  final bottomPad = MediaQuery.paddingOf(context).bottom;
-  // 初始高度贴内容（顶栏44+配置行约68/行+底距），可上拉展开
-  final contentH = 44.0 + count * 68.0 + 16 + bottomPad;
-  final initial = (contentH / screenH).clamp(0.18, 0.85);
+  // 高度固定屏幕 60%（Jamie 2027-01-01：满屏太极端，这个比例最好）
   final sheetCtl = DraggableScrollableController();
   return _showProwlSheet<void>(
     context: context,
@@ -4011,9 +4007,9 @@ Future<void> showConfigSheet(BuildContext context) {
     shape: _shellSheetShape,
     builder: (ctx) => DraggableScrollableSheet(
       controller: sheetCtl,
-      initialChildSize: initial,
+      initialChildSize: 0.6,
       minChildSize: 0.18,
-      maxChildSize: 1.0,
+      maxChildSize: 0.6,
       snap: false,
       expand: false,
       builder: (ctx, scrollController) => _ConfigSheetBody(
@@ -4153,12 +4149,12 @@ class _ConfigSheetBodyState extends State<_ConfigSheetBody> {
           return Column(
             children: [
               GestureDetector(
-                // 小白条/顶栏可拖：上拉满屏无上限，下拉关闭
+                // 小白条/顶栏可拖：高度固定 60%，只往下关
                 behavior: HitTestBehavior.opaque,
                 onVerticalDragUpdate: (d) {
                   final h = MediaQuery.sizeOf(context).height;
                   final next = (widget.sheetController.size - d.delta.dy / h)
-                      .clamp(0.18, 1.0);
+                      .clamp(0.18, 0.6);
                   widget.sheetController.jumpTo(next);
                 },
                 onVerticalDragEnd: (d) {
@@ -4167,7 +4163,7 @@ class _ConfigSheetBodyState extends State<_ConfigSheetBody> {
                     Navigator.of(context).pop();
                   } else if (v < -700) {
                     widget.sheetController.animateTo(
-                      1.0,
+                      0.6,
                       duration: const Duration(milliseconds: 280),
                       curve: Curves.easeOutCubic,
                     );
@@ -4305,6 +4301,7 @@ class _ConfigSheetBodyState extends State<_ConfigSheetBody> {
         title: c['name'] as String? ?? '',
         subtitle: subtitle.isEmpty ? null : subtitle,
         strong: isCurrent,
+        picked: picked,
         singleLine: true,
         onTap: () =>
             setState(() => picked ? _selected.remove(id) : _selected.add(id)),
@@ -4789,6 +4786,7 @@ Widget _row(
   VoidCallback? onTap,
   VoidCallback? onLongPress,
   bool selected = false,
+  bool picked = false,
   bool strong = false,
   bool singleLine = false,
   bool danger = false,
@@ -4936,7 +4934,15 @@ Widget _row(
     focusColor: Colors.transparent,
     hoverColor: Colors.transparent,
     borderRadius: BorderRadius.circular(_radius),
-    child: content,
+    // 多选选中浅蓝底铺满整行，圆角靠卡片裁切同心，不露白边
+    child: picked
+        ? Ink(
+            decoration: BoxDecoration(
+              color: cs.primaryContainer.withValues(alpha: 0.55),
+            ),
+            child: content,
+          )
+        : content,
   );
 }
 
@@ -8425,6 +8431,9 @@ class _CustomRoutesPageState extends State<CustomRoutesPage> {
     final enabled = r['enabled'] != false;
     final picked = _selected.contains(id);
     return Card(
+      color: _edit && picked
+          ? cs.primaryContainer.withValues(alpha: 0.55)
+          : null,
       child: InkWell(
         borderRadius: BorderRadius.circular(_radius),
         onTap: _edit
@@ -9188,6 +9197,7 @@ class _ConfigsPageState extends State<ConfigsPage> {
         title: name,
         subtitle: subtitle0,
         strong: isCurrent,
+        picked: picked,
         singleLine: true,
         onTap: () =>
             setState(() => picked ? _selected.remove(id) : _selected.add(id)),
@@ -10296,10 +10306,10 @@ Widget _appFallback(ColorScheme cs, {double size = 36}) => Container(
 );
 
 /// 应用选择行统一模板（代理范围页与自定义路由选应用共用
-/// 一套几何）：左内边距 16、勾选圆 22、间距 10、应用图标
-/// 36、间距 10、名称/包名左缘 = 94，分隔线缩进同为 94；
+/// 一套几何）：左内边距 16、勾选圆 28、间距 10、应用图标
+/// 36、间距 10、名称/包名左缘 = 100，分隔线缩进同为 100；
 /// 勾选圆/图标/文字块垂直居中同一中心线，大字体行高自长。
-const double _appRowTextLeft = _s16 + _iconCheck + 10 + 36 + 10; // 94
+const double _appRowTextLeft = _s16 + _iconCheck + 10 + 36 + 10; // 100
 
 Widget _appPickRow(
   BuildContext context, {
@@ -10313,53 +10323,60 @@ Widget _appPickRow(
   return InkWell(
     key: ValueKey('app-row-$pkg'),
     onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: _s16, vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          _checkCircle(context, selected),
-          const SizedBox(width: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(_rChip - 4),
-            child: icon.isNotEmpty
-                ? Image.memory(
-                    _iconBytes(icon),
-                    width: 36,
-                    height: 36,
-                    cacheWidth: 72,
-                    gaplessPlayback: true,
-                    errorBuilder: (_, _, _) => _appFallback(cs),
-                  )
-                : _appFallback(cs),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '${app['name']}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 15, height: 1.25),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  pkg,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.3,
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-              ],
+    child: Ink(
+      decoration: BoxDecoration(
+        color: selected
+            ? cs.primaryContainer.withValues(alpha: 0.55)
+            : Colors.transparent,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: _s16, vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _checkCircle(context, selected),
+            const SizedBox(width: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(_rChip - 4),
+              child: icon.isNotEmpty
+                  ? Image.memory(
+                      _iconBytes(icon),
+                      width: 36,
+                      height: 36,
+                      cacheWidth: 72,
+                      gaplessPlayback: true,
+                      errorBuilder: (_, _, _) => _appFallback(cs),
+                    )
+                  : _appFallback(cs),
             ),
-          ),
-        ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '${app['name']}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 15, height: 1.25),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    pkg,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.3,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -14940,6 +14957,7 @@ class _KernelPageState extends State<KernelPage> {
               ].where((e) => e.isNotEmpty).join(' · '),
         strong: enabled,
         selected: enabled,
+        picked: picked && deletable,
         singleLine: true,
         onTap: deletable
             ? () => setState(

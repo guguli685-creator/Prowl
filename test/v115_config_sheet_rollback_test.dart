@@ -70,23 +70,23 @@ void main() {
     expect(find.byKey(const ValueKey('config-edit-c1')), findsOneWidget);
     expect(find.byKey(const ValueKey('config-edit-c2')), findsOneWidget);
     expect(find.textContaining('· 1/2'), findsNothing);
-    // 当前配置打勾，高度随配置数（不是固定八成高 640）
+    // 当前配置打勾，高度固定屏幕 60%（v1.21 Jamie 定比例）
     expect(find.byKey(const ValueKey('config-check')), findsOneWidget);
     final sheetH = tester
         .getSize(find.byKey(const ValueKey('config-sheet')))
         .height;
-    expect(sheetH, lessThan(640));
-    expect(sheetH, lessThan(400));
+    expect(sheetH, closeTo(480, 1));
     // 系统 sheet 层隐形（防叠层保留）
     final sheetWidget = tester.widget<BottomSheet>(find.byType(BottomSheet));
     expect(sheetWidget.showDragHandle, isFalse);
     expect(sheetWidget.backgroundColor, Colors.transparent);
-    // 可上拉展开、无吸附（v1.19）
+    // 高度固定 60%、无吸附、不能上拉满屏（v1.21）
     final draggable = tester.widget<DraggableScrollableSheet>(
       find.byType(DraggableScrollableSheet),
     );
     expect(draggable.snap, isFalse);
-    expect(draggable.maxChildSize, greaterThan(draggable.initialChildSize));
+    expect(draggable.initialChildSize, 0.6);
+    expect(draggable.maxChildSize, 0.6);
     // 三个点在小白条右侧，不重叠
     final handleC = tester.getCenter(find.byKey(const ValueKey('sheet-handle')));
     final dotsC = tester.getCenter(

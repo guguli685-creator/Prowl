@@ -68,9 +68,9 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(tester.takeException(), isNull);
-    // 名称左缘 = 页边距16 + 行内16 + 勾选圆22 + 10 + 图标36 + 10
+    // 名称左缘 = 页边距16 + 行内16 + 勾选圆28 + 10 + 图标36 + 10
     final nameRect = tester.getRect(find.text('App A'));
-    expect(nameRect.left, closeTo(110, 1));
+    expect(nameRect.left, closeTo(116, 1));
     final pkgRect = tester.getRect(find.text('com.a'));
     expect(pkgRect.left, closeTo(nameRect.left, 1));
     // 勾选圆中心与名称/包名文字块中心同一水平线
