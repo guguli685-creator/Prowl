@@ -425,6 +425,7 @@
             android:process=":kernel"
             android:exported="true"
             android:permission="android.permission.BIND_VPN_SERVICE"
+            android:stopWithTask="false"
             android:foregroundServiceType="systemExempted">
             <intent-filter>
                 <action android:name="android.net.VpnService" />

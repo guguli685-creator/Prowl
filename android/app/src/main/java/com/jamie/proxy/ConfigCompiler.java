@@ -93,6 +93,8 @@ final class ConfigCompiler {
                 "mode=" + r.mode
                         + " sha=" + r.sha256.substring(0, 12)
                         + " input=" + r.inputSha256.substring(0, 12)
+                        + (r.mode == 0
+                                ? " baseline=cn-first" : "")
                         + (r.rolledBack ? " rolled-back" : ""));
     }
 

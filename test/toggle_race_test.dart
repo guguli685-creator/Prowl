@@ -19,7 +19,7 @@ void main() {
   test('期望状态一处管理，手动标记防自动抢', () {
     expect(box, contains('static volatile int desiredOn = -1;'));
     expect(box, contains('static volatile boolean manualControl'));
-    expect(main, contains('if (!Box.manualControl && Box.state == Box.STOPPED)'));
+    expect(main, contains('scheduleDesiredRestore'));
   });
 
   test('STOPPING 中点按记期望开不被吞，停完自动重启', () {
@@ -32,9 +32,9 @@ void main() {
     expect(svc, contains('start aborted: user desired off'));
   });
 
-  test('开关永远可点，显示期望状态', () {
+  test('开关永远可点，显示真实状态', () {
     expect(dart, isNot(contains('snap.state == 3 ? null : (_) => _toggle()')));
-    expect(dart, contains("m['desiredOn']"));
+    expect(dart, contains('bool get on => state == 1 || state == 2;'));
   });
 
   test('Reality 强制 uTLS 全路径', () {

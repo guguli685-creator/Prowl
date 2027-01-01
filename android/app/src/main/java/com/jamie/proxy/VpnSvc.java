@@ -170,12 +170,8 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         }
         Box.desiredOn = 1;
         Prefs.setDesiredOn(this, 1); // 用户开：冷启动接着开
-        if (Box.state == Box.STARTED || Box.state == Box.STARTING
-                || Box.state == Box.STOPPING) {
-            return START_NOT_STICKY;
-        }
-        Box.setState(Box.STARTING, null);
-        Box.step("service-start");
+        // FGS 覆盖整个切换/启动窗口：toggle 一进来先上前台，
+        // 不等内核连接成功，划后台/importance 不掉后台级。
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(NOTIF_ID, buildNotification(),
                     android.content.pm.ServiceInfo
@@ -184,8 +180,36 @@ public class VpnSvc extends VpnService implements PlatformInterface,
             startForeground(NOTIF_ID, buildNotification());
         }
         Box.step("foreground-started");
+        CoreLog.log(this, Kernels.baseEngineId(this),
+                "fgs", "started", -1, "state=" + Box.state);
+        if (Box.state == Box.STARTED || Box.state == Box.STARTING
+                || Box.state == Box.STOPPING) {
+            return START_STICKY;
+        }
+        Box.setState(Box.STARTING, null);
+        Box.step("service-start");
         startKernelThread();
-        return START_NOT_STICKY;
+        // 连接中被系统/HyperOS 杀进程或划掉后台后，系统可
+        // 重建服务；desired=1 落盘，重建走 ACTION_START 恢复。
+        // 用户手动关/fail 都 stopSelf，不会被 sticky 复活。
+        return START_STICKY;
+    }
+
+    /** 连接中划掉后台任务：VPN 前台服务保活，不停内核、
+     *  不清 desired；OEM 强杀进程则靠 START_STICKY+desired
+     *  落盘在重开/系统重建时恢复。 */
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        Box.appendLog("task removed desired=" + Box.desiredOn
+                + " state=" + Box.state);
+        CoreLog.log(this, Kernels.baseEngineId(this),
+                "task-removed", Box.desiredOn == 1 ? "keep" : "idle",
+                -1, "state=" + Box.state);
+        if (Box.desiredOn == 1
+                && (Box.state == Box.STARTED
+                        || Box.state == Box.STARTING)) {
+            updateNotification(true);
+        }
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override public IBinder onBind(Intent intent) {
@@ -193,7 +217,10 @@ public class VpnSvc extends VpnService implements PlatformInterface,
     }
 
     @Override public void onRevoke() {
-        Box.appendLog("VPN permission revoked by system");
+        Box.appendLog("VPN 被系统收回或被其他应用接管，已断开");
+        CoreLog.log(this, Kernels.baseEngineId(this),
+                "vpn-revoke", "disconnected", -1,
+                "VPN 被其他应用接管或系统收回");
         Box.desiredOn = 0;
         Prefs.setDesiredOn(this, 0); // 授权被收回：不自动恢复
         stopBox();
@@ -708,6 +735,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
         if (meta == null) {
             // 配置删光了：停掉内核，不许继续跑已删除的配置
             Box.desiredOn = 0;
+            Prefs.setDesiredOn(this, 0);
             stopBox();
             return;
         }
@@ -1200,6 +1228,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
 
     private void fail(String message) {
         Box.desiredOn = 0;
+        Prefs.setDesiredOn(this, 0);
         Box.appendLog("start failed: " + message);
         // 启动失败也进崩溃日志并提示未读，界面报错不退桌面。
         App.appendCrash(this, "start-failed", "vpn", String.valueOf(message));
@@ -1348,13 +1377,23 @@ public class VpnSvc extends VpnService implements PlatformInterface,
                 defaultNetwork = picked;
                 lastDnsServersKey = dnsServersKey(picked);
                 pushDefaultInterface();
-                if (changed) scheduleNodeDnsRefresh();
+                if (changed) {
+                    CoreLog.log(VpnSvc.this,
+                            Kernels.baseEngineId(VpnSvc.this),
+                            "network-change", "available", -1,
+                            "默认网络已切换，接口与 DNS 已刷新");
+                    scheduleNodeDnsRefresh();
+                }
             }
             @Override public void onLost(Network network) {
                 if (network.equals(defaultNetwork)) {
                     defaultNetwork = pickDefaultNetwork();
                     lastDnsServersKey = dnsServersKey(defaultNetwork);
                     pushDefaultInterface();
+                    CoreLog.log(VpnSvc.this,
+                            Kernels.baseEngineId(VpnSvc.this),
+                            "network-change", "lost", -1,
+                            "默认网络断开，已切到可用网络");
                     scheduleNodeDnsRefresh();
                 }
             }
@@ -1852,6 +1891,7 @@ public class VpnSvc extends VpnService implements PlatformInterface,
 
     @Override public void serviceStop() {
         Box.desiredOn = 0;
+        Prefs.setDesiredOn(this, 0);
         stopBox();
     }
 

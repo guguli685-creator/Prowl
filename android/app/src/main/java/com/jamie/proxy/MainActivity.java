@@ -121,6 +121,7 @@ public class MainActivity extends FlutterActivity {
     private String deepLinkHost = "";
     private int deepLinkSeq = 0;
     private static boolean launchAutoTried = false;
+    private boolean firstSnapshotLogged = false;
 
     // 状态栏/导航栏颜色 API35 起弃用（系统强制 edge-to-edge），
     // API<35 仍需显式透明，保留调用。
@@ -149,7 +150,10 @@ public class MainActivity extends FlutterActivity {
             w.setStatusBarContrastEnforced(false);
             w.setNavigationBarContrastEnforced(false);
         }
-        syncAccentSurfaces();
+        // 图标对账/位图/通知刷新不堵首帧，首屏后做。
+        handler.postDelayed(this::syncAccentSurfaces, 900);
+        CoreLog.log(this, "-", "startup", "activity-create",
+                System.currentTimeMillis() - App.processStartAt, "");
         // 打开自动连接（默认关）：每进程只试一次，走正常
         // toggleConnect 链（VPN 未授权会弹系统授权，不绕过）
         // 冷启动恢复（v0.80 状态记忆）：上次开着（desired_on=1）
@@ -158,29 +162,26 @@ public class MainActivity extends FlutterActivity {
         // 不打扰），自动连接开着才走原授权弹窗。手动关过
         // desired_on=0 永不复活。开机仍只归自动连接开关管。
         boolean rememberedOn = Prefs.desiredOn(this) == 1;
-        if (Box.desiredOn < 0 && rememberedOn
-                && Box.state == Box.STOPPED) {
-            Box.desiredOn = 1; // 开关先显记住的状态
-        }
-        if (!launchAutoTried
-                && (Prefs.autoConnect(this) || rememberedOn)
-                && Box.state == Box.STOPPED
-                && Store.selected(this) != null
-                && (Prefs.autoConnect(this)
-                        || VpnService.prepare(this) == null)) {
+        // 假状态修复（v1.04）：自动连接关时 desired 不恢复、
+        // 不冒充已连接；等桥接回报真实 VPN 状态后对账，
+        // VPN 真死了清 desired 显示未连接，还活着才已连接。
+        if (!launchAutoTried && Prefs.autoConnect(this)
+                && rememberedOn) {
             launchAutoTried = true;
+            if (Box.desiredOn < 0) Box.desiredOn = 1;
+            scheduleDesiredRestore(0);
+        } else if (rememberedOn && !Prefs.autoConnect(this)) {
             handler.postDelayed(() -> {
-                // 自动连接不抢手动：用户已操作过就让位，
-                // 不许 600ms 后把用户刚关的又打开。
-                if (!Box.manualControl && Box.state == Box.STOPPED) {
-                    toggleConnect(new MethodChannel.Result() {
-                        @Override public void success(Object r) { }
-                        @Override public void error(String c,
-                                String m, Object d) { }
-                        @Override public void notImplemented() { }
-                    }, false);
+                if (Box.state == Box.STOPPED
+                        && !Prefs.autoConnect(this)) {
+                    Box.desiredOn = 0;
+                    Prefs.setDesiredOn(this, 0);
+                    CoreLog.log(this, "-", "fake-state",
+                            "cleared", -1,
+                            "vpn-dead auto-connect-off");
+                    pushSnapshot(true);
                 }
-            }, 600);
+            }, 1500);
         }
     }
 
@@ -221,6 +222,8 @@ public class MainActivity extends FlutterActivity {
 
     @Override
     public void configureFlutterEngine(@NonNull FlutterEngine engine) {
+        CoreLog.log(this, "-", "startup", "engine-configure",
+                System.currentTimeMillis() - App.processStartAt, "");
         super.configureFlutterEngine(engine);
         new MethodChannel(engine.getDartExecutor().getBinaryMessenger(), METHOD)
                 .setMethodCallHandler(this::onMethodCall);
@@ -370,11 +373,34 @@ public class MainActivity extends FlutterActivity {
         boolean curForce = force;
         while (true) {
             Map<String, Object> snap = null;
+            long snapStart = System.currentTimeMillis();
             try { snap = snapshot(curForce); }
             catch (Throwable e) {
                 Box.appendLog("snapshot failed: " + e);
+                CoreLog.log(this, "-", "startup", "snapshot-failed",
+                        System.currentTimeMillis() - snapStart,
+                        String.valueOf(e));
+                // 失败也必须回 Dart，绝不让冷启动无限等。
+                snap = new HashMap<>();
+                snap.put("configs", Store.list(this).isEmpty()
+                        ? new ArrayList<>()
+                        : snapshotConfigsOnly());
+                snap.put("_full", false);
+            }
+            long snapMs = System.currentTimeMillis() - snapStart;
+            if (snapMs > 500) {
+                CoreLog.log(this, "-", "startup", "snapshot-slow",
+                        snapMs, "force=" + curForce);
             }
             if (snap != null) {
+                if (!firstSnapshotLogged) {
+                    firstSnapshotLogged = true;
+                    CoreLog.log(this, "-", "startup", "first-snapshot",
+                            System.currentTimeMillis()
+                                    - App.processStartAt,
+                            "buildMs=" + (System.currentTimeMillis()
+                                    - snapStart));
+                }
                 final Map<String, Object> out = snap;
                 java.util.List<MethodChannel.Result> waiting;
                 synchronized (snapshotExec) {
@@ -414,6 +440,22 @@ public class MainActivity extends FlutterActivity {
     }
 
     // ---- 状态快照 ----
+
+    /** 快照构建失败兜底：至少把配置列表给 Dart，
+     *  不让掉配置/空状态无限等待。 */
+    private List<Map<String, Object>> snapshotConfigsOnly() {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Store.ConfigMeta c : Store.list(this)) {
+            Map<String, Object> cm = new HashMap<>();
+            cm.put("id", c.id);
+            cm.put("name", c.name);
+            cm.put("isSub", c.isSub);
+            cm.put("url", c.url);
+            cm.put("nodeCount", 0);
+            out.add(cm);
+        }
+        return out;
+    }
 
     private Map<String, Object> snapshot(boolean full) {
         Map<String, Object> m = new HashMap<>();
@@ -748,6 +790,7 @@ public class MainActivity extends FlutterActivity {
         m.put("animations", Prefs.animations(this));
         m.put("navPage", Prefs.navPage(this));
         m.put("guideSeen", Prefs.guideSeen(this));
+        m.put("legacyInstalled", legacyInstalled());
         m.put("navShowText", Prefs.navShowText(this));
         m.put("navShowHome", Prefs.navShow(this, "nav_show_home"));
         m.put("navShowConfigs", Prefs.navShow(this, "nav_show_configs"));
@@ -1602,6 +1645,17 @@ public class MainActivity extends FlutterActivity {
             case "importClipboard":
                 importFromClipboard(result);
                 break;
+            case "clipboardCandidate":
+                result.success(clipboardCandidate());
+                break;
+            case "markClipboardAutoHandled":
+                Prefs.setAutoClipHash(this,
+                        call.<String>argument("hash"));
+                result.success(true);
+                break;
+            case "openLegacyApp":
+                openLegacyApp(result);
+                break;
             case "importUrl":
                 fetchUrl(call.<String>argument("url"), "", result);
                 break;
@@ -2130,6 +2184,37 @@ public class MainActivity extends FlutterActivity {
         }
     }
 
+    /** 脏退出恢复：desired=1 且配置还在、VPN 已授权时，
+     *  等状态落到 STOPPED 后自动拉起；STOPPING 退避重试，
+     *  手动操作/手动关优先，绝不复活 desired=0。 */
+    private void scheduleDesiredRestore(int attempt) {
+        handler.postDelayed(() -> {
+            if (Box.manualControl
+                    || !Prefs.autoConnect(this)
+                    || Prefs.desiredOn(this) == 0) return;
+            if (Box.state == Box.STARTED || Box.state == Box.STARTING) {
+                Box.desiredOn = 1;
+                return;
+            }
+            if (Box.state == Box.STOPPING && attempt < 10) {
+                scheduleDesiredRestore(attempt + 1);
+                return;
+            }
+            if (Box.state != Box.STOPPED
+                    || Store.selected(this) == null
+                    || VpnService.prepare(this) != null) {
+                return;
+            }
+            Box.appendLog("desired restore after dirty exit");
+            toggleConnect(new MethodChannel.Result() {
+                @Override public void success(Object r) { }
+                @Override public void error(String c,
+                        String m, Object d) { }
+                @Override public void notImplemented() { }
+            }, false);
+        }, attempt == 0 ? 600 : 1000);
+    }
+
     private void syncDesiredToKernel(boolean manual) {
         try {
             org.json.JSONObject args =
@@ -2202,6 +2287,7 @@ public class MainActivity extends FlutterActivity {
                         || Box.state == Box.STARTING);
         if (!manual) wantOn = true;
         Box.desiredOn = wantOn ? 1 : 0;
+        Prefs.setDesiredOn(this, Box.desiredOn);
         Box.desiredLocalAt = System.currentTimeMillis();
         CoreLog.log(this, Kernels.baseEngineId(this),
                 "toggle", wantOn ? "on" : "off", -1,
@@ -2237,6 +2323,7 @@ public class MainActivity extends FlutterActivity {
         }
         if (Store.selected(this) == null) {
             Box.desiredOn = 0;
+            Prefs.setDesiredOn(this, 0);
             result.success("noConfig");
             return;
         }
@@ -2253,6 +2340,7 @@ public class MainActivity extends FlutterActivity {
         } catch (Throwable e) {
             pendingVpnResult = null;
             Box.desiredOn = 0;
+            Prefs.setDesiredOn(this, 0);
             Box.appendLog("toggle connect failed: " + e);
             Box.setState(Box.STOPPED, String.valueOf(e));
             result.error("start", String.valueOf(e), null);
@@ -2288,6 +2376,142 @@ public class MainActivity extends FlutterActivity {
         }
     }
 
+    // ---- 旧包迁移：只检测/打开，不读旧沙盒 ----
+    private volatile long legacyCacheAt = 0;
+    private volatile boolean legacyCacheVal = false;
+
+    private boolean legacyInstalled() {
+        if ("com.jamie.proxy".equals(getPackageName())) return false;
+        long now = System.currentTimeMillis();
+        if (now - legacyCacheAt < 30000) return legacyCacheVal;
+        legacyCacheAt = now;
+        try {
+            getPackageManager().getPackageInfo("com.jamie.proxy", 0);
+            legacyCacheVal = true;
+        } catch (Throwable e) {
+            legacyCacheVal = false;
+        }
+        return legacyCacheVal;
+    }
+
+    private void openLegacyApp(MethodChannel.Result result) {
+        try {
+            Intent intent = getPackageManager()
+                    .getLaunchIntentForPackage("com.jamie.proxy");
+            if (intent == null) {
+                result.error("legacy", t("importFailed"), null);
+                return;
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+            result.success(true);
+        } catch (Throwable e) {
+            result.error("legacy", String.valueOf(e.getMessage()), null);
+        }
+    }
+
+    /** 剪贴板候选：只回状态与 SHA-256，不把订阅内容给 Dart。
+     *  严格识别单个订阅 URL / 节点串；同 URL 已导入回
+     *  duplicate（Dart 直接导入副本不弹窗），异链接回
+     *  candidate（弹窗确认）；autoHandled 防同一链接
+     *  每次开引导都复制一份。 */
+    private java.util.Map<String, Object> clipboardCandidate() {
+        java.util.Map<String, Object> out = new java.util.HashMap<>();
+        out.put("status", "none");
+        out.put("hash", "");
+        out.put("configCount", Store.list(this).size());
+        out.put("autoHandled", false);
+        String candidate = clipboardImportCandidate();
+        if (candidate == null) return out;
+        String hash = sha256Hex(candidate);
+        out.put("hash", hash);
+        out.put("autoHandled", hash.equals(Prefs.autoClipHash(this)));
+        // 脱敏信息供确认弹窗：只给域名/类型，不给完整链接
+        String host = "";
+        String type = "subscription";
+        try {
+            java.net.URI uri = new java.net.URI(candidate);
+            host = uri.getHost() == null ? "" : uri.getHost();
+            if (!"http".equalsIgnoreCase(uri.getScheme())
+                    && !"https".equalsIgnoreCase(uri.getScheme())) {
+                type = "node";
+            }
+        } catch (Exception ignored) { }
+        out.put("host", host);
+        out.put("type", type);
+        for (Store.ConfigMeta m : Store.list(this)) {
+            if (m.isSub && candidate.equals(
+                    m.url == null ? "" : m.url.trim())) {
+                out.put("status", "duplicate");
+                return out;
+            }
+        }
+        out.put("status", "candidate");
+        return out;
+    }
+
+    private String clipboardText() {
+        try {
+            ClipboardManager cm = (ClipboardManager)
+                    getSystemService(CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()
+                    || cm.getPrimaryClip() == null
+                    || cm.getPrimaryClip().getItemCount() == 0) return null;
+            CharSequence text = cm.getPrimaryClip()
+                    .getItemAt(0).coerceToText(this);
+            return text == null ? null : text.toString().trim();
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    /** 从剪贴板提取可导入内容：纯链接/节点串直接用；
+     *  混在说明文字里的单个 http(s) 链接也能提取。 */
+    private String clipboardImportCandidate() {
+        String text = clipboardText();
+        if (text == null || text.isEmpty()) return null;
+        String lower = text.toLowerCase(java.util.Locale.US);
+        String[] schemes = {"vless://", "vmess://", "trojan://",
+                "ss://", "hysteria2://", "hy2://", "tuic://",
+                "anytls://"};
+        for (String scheme : schemes) {
+            if (lower.startsWith(scheme)
+                    && !text.contains(" ") && !text.contains("\n")) {
+                return text;
+            }
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "https?://[^\\s<>\"']+",
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text);
+        if (!m.find()) return null;
+        String url = m.group();
+        while (!url.isEmpty() && ".,;:!?)]}。，；）】"
+                .indexOf(url.charAt(url.length() - 1)) >= 0) {
+            url = url.substring(0, url.length() - 1);
+        }
+        try {
+            java.net.URL parsed = new java.net.URL(url);
+            if (parsed.getHost() == null || parsed.getHost().isEmpty()
+                    || !parsed.getHost().contains(".")) return null;
+        } catch (Exception e) {
+            return null;
+        }
+        return url;
+    }
+
+    private String sha256Hex(String value) {
+        try {
+            byte[] digest = java.security.MessageDigest
+                    .getInstance("SHA-256").digest(value.getBytes(
+                            java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : digest) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return String.valueOf(value.hashCode());
+        }
+    }
+
     /** 剪贴板是否有可导入链接/节点串：只回布尔，不记录内容。
      *  Android 10+ 只有前台聚焦时读得到，读不到回 false。 */
     private volatile long clipCacheAt = 0;
@@ -2304,27 +2528,7 @@ public class MainActivity extends FlutterActivity {
     }
 
     private boolean clipboardHasLinkNow() {
-        try {
-            ClipboardManager cm = (ClipboardManager)
-                    getSystemService(CLIPBOARD_SERVICE);
-            if (cm == null || !cm.hasPrimaryClip()
-                    || cm.getPrimaryClip() == null
-                    || cm.getPrimaryClip().getItemCount() == 0) {
-                return false;
-            }
-            CharSequence text = cm.getPrimaryClip()
-                    .getItemAt(0).coerceToText(this);
-            if (text == null) return false;
-            String v = text.toString().trim().toLowerCase(
-                    java.util.Locale.US);
-            return v.startsWith("http://") || v.startsWith("https://")
-                    || v.startsWith("vless://") || v.startsWith("vmess://")
-                    || v.startsWith("trojan://") || v.startsWith("ss://")
-                    || v.startsWith("hysteria2://")
-                    || v.startsWith("hy2://");
-        } catch (Throwable e) {
-            return false;
-        }
+        return clipboardImportCandidate() != null;
     }
 
     /** 跳电池优化白名单申请页；失败回退应用详情。 */
@@ -2421,23 +2625,21 @@ public class MainActivity extends FlutterActivity {
     // ---- 导入 ----
 
     private void importFromClipboard(MethodChannel.Result result) {
-        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        if (cm == null || !cm.hasPrimaryClip()
-                || cm.getPrimaryClip() == null
-                || cm.getPrimaryClip().getItemCount() == 0) {
+        String content = clipboardText();
+        if (content == null || content.isEmpty()) {
             result.error("clipboard", t("clipboardEmpty"), null);
             return;
         }
-        CharSequence text = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
-        if (text == null || text.toString().trim().isEmpty()) {
-            result.error("clipboard", t("clipboardEmpty"), null);
-            return;
-        }
-        String content = text.toString().trim();
-        if (content.startsWith("http://") || content.startsWith("https://")) {
-            fetchUrl(content, "", result);
+        String candidate = clipboardImportCandidate();
+        if (candidate != null
+                && (candidate.startsWith("http://")
+                        || candidate.startsWith("https://"))) {
+            // 同链接再次导入：真导入为副本，Store 自动编号
+            // （1）（2），不弹窗、不短路假成功。
+            fetchUrl(candidate, "", result);
         } else {
-            importContent(t("clipboardName"), content, result);
+            importContent(t("clipboardName"),
+                    candidate == null ? content : candidate, result);
         }
     }
 

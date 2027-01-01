@@ -511,6 +511,16 @@ public final class Prefs {
     public static boolean guideSeen(Context c) {
         return sp(c).getBoolean("guide_seen", false);
     }
+    /** 剪贴板自动识别已处理哈希：同一链接只自动处理一次，
+     *  防每次开引导都复制一份；清数据后随偏好一起消失，
+     *  全新安装仍弹窗确认。手动导入不受此限制。 */
+    public static String autoClipHash(Context c) {
+        return sp(c).getString("auto_clip_hash", "");
+    }
+    public static void setAutoClipHash(Context c, String hash) {
+        sp(c).edit().putString("auto_clip_hash",
+                hash == null ? "" : hash).commit();
+    }
     public static void setBool(Context c, String key, boolean v) {
         sp(c).edit().putBoolean(key, v).apply();
     }

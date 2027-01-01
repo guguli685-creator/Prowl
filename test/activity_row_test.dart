@@ -55,7 +55,7 @@ void main() {
     );
     expect(chipRect.right, lessThanOrEqualTo(360));
     // 直连出口同样完整可见
-    expect(find.text('Direct'), findsOneWidget);
+    expect(find.text('direct'), findsOneWidget);
     // 流量右对齐：两行流量右缘一致
     final t1 = tester.getRect(find.textContaining('↓11.5 KB'));
     final t2 = tester.getRect(find.textContaining('↓1.5 KB'));

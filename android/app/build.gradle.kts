@@ -40,8 +40,8 @@ android {
             dimension = "channel"
             applicationIdSuffix = ".test"
             // 测试版独立版本线，正式版 version 不动
-            versionName = "1.02-test"
-            versionCode = 102
+            versionName = "1.08-test"
+            versionCode = 108
         }
     }
 

@@ -57,6 +57,8 @@ final class KernelClient {
             java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static volatile int lastBridgePid = -1;
     private static volatile long lastBridgeAt = 0;
+    private static int unexpectedDeathRecoveries = 0;
+    private static long unexpectedDeathWindowAt = 0;
 
     static boolean isSwitching() { return switching; }
     private static Context appContext;
@@ -181,6 +183,48 @@ final class KernelClient {
                                                 + " failed: " + e);
                             }
                         }, 800);
+                    }
+                    // 内核进程意外死亡且用户期望开：自动恢复，
+                    // 5 分钟最多 3 次防崩溃循环；手动关不复活。
+                    if (appContext != null && !restarting
+                            && !switching
+                            && Prefs.desiredOn(appContext) == 1) {
+                        long nowMs = System.currentTimeMillis();
+                        if (nowMs - unexpectedDeathWindowAt > 300_000) {
+                            unexpectedDeathWindowAt = nowMs;
+                            unexpectedDeathRecoveries = 0;
+                        }
+                        if (unexpectedDeathRecoveries < 3) {
+                            unexpectedDeathRecoveries++;
+                            CoreLog.log(appContext, "-", "kernel-death",
+                                    "auto-recover", -1,
+                                    "attempt="
+                                            + unexpectedDeathRecoveries);
+                            Box.setState(Box.STARTING,
+                                    "内核进程已退出，正在自动恢复");
+                            new Handler(Looper.getMainLooper())
+                                    .postDelayed(() -> {
+                                try {
+                                    Intent i = new Intent(appContext,
+                                            VpnSvc.class).setAction(
+                                                    VpnSvc.ACTION_START);
+                                    if (android.os.Build.VERSION.SDK_INT
+                                            >= android.os.Build
+                                                    .VERSION_CODES.O) {
+                                        appContext
+                                                .startForegroundService(i);
+                                    } else {
+                                        appContext.startService(i);
+                                    }
+                                } catch (Throwable e) {
+                                    Box.appendLog("kernel death recover"
+                                            + " failed: " + e);
+                                }
+                            }, 800);
+                        } else {
+                            CoreLog.log(appContext, "-", "kernel-death",
+                                    "recover-exhausted", -1, "");
+                        }
                     }
                     // 自动重绑拿 snapshot（进程会被拉起）
                     if (appContext != null) {
@@ -569,6 +613,7 @@ final class KernelClient {
         lastBridgePid = s.optInt("pid", -1);
         lastBridgeAt = System.currentTimeMillis();
         Box.state = s.optInt("state", Box.STOPPED);
+        if (Box.state == Box.STARTED) unexpectedDeathRecoveries = 0;
         int desired = s.optInt("desiredOn", -1);
         // 本地刚点期望优先：3 秒内迟到镜像不许抢回开关
         if (desired != -1) {
@@ -580,9 +625,28 @@ final class KernelClient {
                         "ignored-stale", age,
                         "mirror=" + desired
                                 + " local=" + Box.desiredOn);
+            } else if (appContext != null
+                    && Prefs.desiredOn(appContext) >= 0
+                    && desired != Prefs.desiredOn(appContext)) {
+                CoreLog.log(appContext, "-", "desired-mirror",
+                        "drift-ignored", -1,
+                        "mirror=" + desired + " persisted="
+                                + Prefs.desiredOn(appContext));
+                Box.desiredOn = Prefs.desiredOn(appContext);
             } else {
                 Box.desiredOn = desired;
             }
+        }
+        // VPN 真死 + 自动连接关：清 desired，不留假连接
+        if (appContext != null && Box.state == Box.STOPPED
+                && !Prefs.autoConnect(appContext)
+                && System.currentTimeMillis()
+                        - Box.desiredLocalAt > 3000
+                && Prefs.desiredOn(appContext) == 1) {
+            Box.desiredOn = 0;
+            Prefs.setDesiredOn(appContext, 0);
+            CoreLog.log(appContext, "-", "fake-state",
+                    "cleared", -1, "bridge-stopped");
         }
         Box.manualControl = s.optBoolean("manualControl");
         Box.lastError = s.isNull("lastError") ? null

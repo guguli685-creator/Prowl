@@ -746,7 +746,11 @@ final class RuleSets {
                 String key = keyOf(rs.optString("tag"),
                         rs.optString("type"), url,
                         rs.optString("path"));
-                if (disabledKeys.contains(key)) {
+                // 智能基线集不可停用（v1.04）
+                boolean baselineSet = "geosite-cn".equals(
+                        rs.optString("tag"))
+                        || "geoip-cn".equals(rs.optString("tag"));
+                if (!baselineSet && disabledKeys.contains(key)) {
                     removedTags.add(rs.optString("tag"));
                     stripped++;
                 } else {

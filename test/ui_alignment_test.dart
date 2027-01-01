@@ -38,7 +38,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pump();
     expect(calls, contains('clearCrashLog'));
-    expect(find.textContaining('crash'), findsWidgets);
+    expect(find.textContaining(t('noCrash')), findsWidgets);
   });
 
   testWidgets('per-app page: row geometry and bottom three segments', (

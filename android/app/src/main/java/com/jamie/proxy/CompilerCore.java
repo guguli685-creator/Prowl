@@ -424,6 +424,13 @@ final class CompilerCore {
             if (siteAt < 0) fail("baseline-no-geosite-cn");
             if (geoAt < 0) fail("baseline-geoip-not-pure-ip");
             if (siteAt > geoAt) fail("baseline-domain-after-geoip");
+            // 基线必须排广告拒绝之前（v1.04 国内站被抢类）
+            for (int i = 0; i < siteAt; i++) {
+                Map<String, Object> r = asMap(rules.get(i));
+                if (r != null && ruleSetIs(r, "category-ads-all")) {
+                    fail("baseline-after-ads");
+                }
+            }
             if (dns == null) fail("baseline-no-dns");
             boolean fake = dnsTypes.containsValue("fakeip");
             if (!fake) fail("baseline-no-fakeip");
@@ -432,9 +439,11 @@ final class CompilerCore {
             if (dnsRules != null) {
                 for (Object r : dnsRules) {
                     Map<String, Object> dr = asMap(r);
+                    String srvType = dr == null ? ""
+                            : dnsTypes.get(asStr(dr.get("server")));
                     if (dr != null && ruleSetIs(dr, "geosite-cn")
-                            && "local".equals(
-                                    dnsTypes.get(asStr(dr.get("server"))))) {
+                            && ("local".equals(srvType)
+                                    || "https".equals(srvType))) {
                         cnLocal = true;
                     }
                 }
@@ -545,6 +554,14 @@ final class CompilerCore {
             if (siteAt < 0) fail("yaml-no-geosite-cn");
             if (geoAt < 0) fail("yaml-geoip-not-no-resolve");
             if (siteAt > geoAt) fail("yaml-domain-after-geoip");
+            if (!yaml.contains("DOMAIN-SUFFIX,cn,DIRECT")) {
+                fail("yaml-no-cn-tld");
+            }
+            int adsAt = yaml.indexOf(
+                    "GEOSITE,category-ads-all,REJECT");
+            if (adsAt >= 0 && adsAt < siteAt) {
+                fail("yaml-baseline-after-ads");
+            }
             if (yaml.contains("GEOIP,cn,DIRECT'")) {
                 fail("yaml-geoip-unconditional");
             }

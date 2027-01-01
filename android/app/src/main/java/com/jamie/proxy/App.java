@@ -16,6 +16,7 @@ import io.nekohasekai.libbox.SetupOptions;
 
 /** 应用入口：libbox 初始化（只做一次）+ 崩溃日志落盘。 */
 public class App extends Application {
+    static final long processStartAt = System.currentTimeMillis();
     /** 进程判定：:kernel 进程只跑内核，主进程只跑 UI+壳。 */
     static volatile boolean kernelProcess = false;
     private static volatile boolean libboxReady = false;
@@ -63,6 +64,8 @@ public class App extends Application {
         kernelProcess = proc != null
                 && proc.endsWith(":kernel");
         Box.initLog(this);
+        CoreLog.log(this, "-", "startup", "app-create", -1,
+                "proc=" + proc);
         CoreLog.init(this);
         installCrashLog();
         if (kernelProcess) {
@@ -108,11 +111,17 @@ public class App extends Application {
                     || reason == android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE;
             if (abnormal) {
                 pendingExitProcess = info.getProcessName();
-                pendingExitDetail =
-                        "reason=" + reason + " status=" + info.getStatus()
+                boolean systemKill =
+                        reason == android.app.ApplicationExitInfo.REASON_SIGNALED
+                        || reason == android.app.ApplicationExitInfo.REASON_LOW_MEMORY;
+                pendingExitDetail = (systemKill
+                        ? "系统杀进程，非应用崩溃；配置未丢，"
+                                + "重开会按上次开关状态恢复。\n"
+                        : "")
+                        + "reason=" + reason + " status=" + info.getStatus()
                         + " importance=" + info.getImportance()
                         + " description=" + info.getDescription();
-                Box.appendLog("last process exit abnormal: reason=" + reason
+                Box.appendLog("last process exit: reason=" + reason
                         + " status=" + info.getStatus()
                         + " " + info.getDescription());
             }

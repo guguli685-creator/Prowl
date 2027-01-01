@@ -19,6 +19,7 @@ const _events = EventChannel('com.jamie.proxy/events');
 /// 官网地址单一来源（关于页入口）。
 const _websiteUrl = 'https://guguli685-creator.github.io/Prowl/';
 const _websiteHost = 'guguli685-creator.github.io/Prowl';
+const _qqGroupUrl = 'https://qm.qq.com/q/rJ9e04g0WO';
 
 const double _s6 = 6, _s10 = 10, _s16 = 16, _s26 = 26;
 const double _rowH = 48, _radius = 24;
@@ -553,8 +554,8 @@ const _str = <String, List<String>>{
   ],
   'logs': ['日志', 'Logs', 'ログ', '로그'],
   'diagnosticLog': ['诊断日志', 'Diagnostic log', '診断ログ', '진단 로그'],
-  'crashLog': ['崩溃日志', 'Crash log', 'クラッシュログ', '충돌 로그'],
-  'crashLogSub': ['查看崩溃记录', 'View crash records', 'クラッシュ記録', '충돌 기록'],
+  'crashLog': ['异常日志', 'Issue log', 'クラッシュログ', '충돌 로그'],
+  'crashLogSub': ['查看异常记录', 'View issue records', 'クラッシュ記録', '충돌 기록'],
   'coreLog': ['核心日志', 'Core log', 'コアログ', '코어 로그'],
   'coreLogSub': [
     '切换与启动记录',
@@ -563,8 +564,8 @@ const _str = <String, List<String>>{
     '전환과 시작 기록',
   ],
   'noCoreLog': ['暂无核心日志', 'No core log yet', 'コアログなし', '코어 로그 없음'],
-  'crashUnread': ['有新的崩溃日志', 'New crash log', '新しいクラッシュログ', '새 충돌 로그'],
-  'noCrash': ['暂无崩溃记录', 'No crashes recorded', '記録なし', '기록 없음'],
+  'crashUnread': ['有新的异常日志', 'New issue log', '新しいクラッシュログ', '새 충돌 로그'],
+  'noCrash': ['暂无异常记录', 'No issues recorded', '記録なし', '기록 없음'],
   'crashFullNote': [
     '摘要版 · 完整原文见 crash-full.log',
     'Summary · full text in crash-full.log',
@@ -604,6 +605,22 @@ const _str = <String, List<String>>{
   'diagTimeline': ['时间线', 'Timeline', 'タイムライン', '타임라인'],
   'diagInfo': ['信息', 'Info', '情報', '정보'],
   'diagRuleHit': ['规则命中', 'Rule matched', 'ルール一致', '규칙 일치'],
+  // 气泡简写（Jamie）：国内/国外/拦截/直连/代理一眼看，
+  // 绕过大陆判定用英文 Bypassed / Not bypassed。
+  'verdictBypassOk': ['Bypassed', 'Bypassed', 'Bypassed', 'Bypassed'],
+  'verdictProxyOk': ['Proxied', 'Proxied', 'Proxied', 'Proxied'],
+  'verdictBypassFail': [
+    'Not bypassed',
+    'Not bypassed',
+    'Not bypassed',
+    'Not bypassed',
+  ],
+  'verdictGlobal': ['全局', 'Global', '全体', '전체'],
+  'verdictDirect': ['直连', 'Direct', '直接', '직접'],
+  'verdictBlocked': ['拦截', 'Blocked', 'ブロック', '차단'],
+  'siteDomestic': ['国内', 'Domestic', '国内', '국내'],
+  'siteForeign': ['国外', 'Foreign', '海外', '해외'],
+  'siteBlocked': ['拦截', 'Blocked', 'ブロック', '차단'],
   'diagDefaultRoute': ['默认出口', 'Default route', '既定の出口', '기본 출구'],
   'diagNode': ['节点', 'Node', 'ノード', '노드'],
   'diagDelay': ['延迟', 'Delay', '遅延', '지연'],
@@ -619,6 +636,8 @@ const _str = <String, List<String>>{
   'diagClosedAt': ['关闭时间', 'Closed', '終了時刻', '종료 시간'],
   'diagDuration': ['持续', 'Duration', '継続', '지속'],
   'copy': ['复制', 'Copy', 'コピー', '복사'],
+  'show': ['显示', 'Show', '表示', '표시'],
+  'hide': ['隐藏', 'Hide', '非表示', '숨기기'],
   'copyFailureReport': [
     '复制脱敏失败报告',
     'Copy sanitized report',
@@ -874,7 +893,8 @@ const _str = <String, List<String>>{
   'subName': ['名称', 'Name', '名前', '이름'],
   'subUrl': ['订阅链接', 'Subscription URL', '購読URL', '구독 URL'],
   'subAuto': ['自动更新', 'Auto update', '自動更新', '자동 업데이트'],
-  'subInterval': ['更新间隔（分钟）', 'Interval (minutes)', '間隔（分）', '간격(분)'],
+  'subInterval': ['更新间隔', 'Interval', '更新間隔', '업데이트 간격'],
+  'minutesUnit': ['分钟', 'minutes', '分', '분'],
   'subUpdateNow': ['立即更新', 'Update now', '今すぐ更新', '지금 업데이트'],
   'subLastUpdate': ['更新时间', 'Updated', '更新日時', '업데이트 시간'],
   'subSize': ['大小', 'Size', 'サイズ', '크기'],
@@ -908,6 +928,7 @@ const _str = <String, List<String>>{
   'author': ['作者', 'Author', '作者', '제작자'],
   'coreVersion': ['内核', 'Core', 'コア', '코어'],
   'website': ['官网', 'Website', '公式サイト', '공식 웹사이트'],
+  'qqGroup': ['QQ 群聊', 'QQ group', 'QQグループ', 'QQ 그룹'],
   'projectUrl': ['项目地址', 'Project', 'プロジェクト', '프로젝트'],
   'checkUpdate': ['检查更新', 'Check for updates', 'アップデート確認', '업데이트 확인'],
   'autoCheckUpdate': ['自动检查更新', 'Auto check updates', '自動確認', '자동 확인'],
@@ -966,16 +987,16 @@ const _str = <String, List<String>>{
     'Java · TUN 및 구독',
   ],
   'aboutText': [
-    'v1.02：配置编译器上线，三核统一生成，校验失败自动回滚上一份可用配置；智能模式内置国内直连基线，三核互切不用重启；无配置直达设置引导。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'v1.02: config compiler is live — one generation pipeline for all three cores, with automatic rollback to the last good config on validation failure; built-in China-direct Smart baseline; core switching needs no restart; setup guide opens first with no config. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'v1.02：設定コンパイラを正式採用。三コア生成を一本化し、検証失敗時は前回の正常設定へ自動で戻します。国内直結はスマートに内蔵、コア切替に再起動不要。設定なしではガイドを直接表示。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'v1.02: 설정 컴파일러 정식 적용 — 세 코어 생성을 일원화하고 검증 실패 시 이전 정상 설정으로 자동 복원합니다. 국내 직결은 스마트 내장, 코어 전환 시 재시작 불필요. 설정이 없으면 가이드를 바로 표시. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.08：活动详情去重，判定标签只留顶部一处。v1.07：活动连接加生效判定标签，国内直连、国外代理、没生效一眼可见。v1.06：MTU 改苹果设置行式与等宽分段预设，范围小字移卡下。v1.05：同订阅再次导入直接生成副本并自动编号（1）（2），不弹窗限制分享；剪贴板同链接自动复制、异链接弹窗确认。智能模式国内站真直连，配置编译器三核统一生成、校验失败自动回滚。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.08: Activity details deduped; the verdict label appears once at the top. v1.07: Activity connections now carry verdict labels for China bypass, proxy, and not-working cases. v1.06: MTU uses an Apple settings row with equal segmented presets. v1.05: re-importing the same subscription creates a numbered copy (1)(2) with no blocking prompt; clipboard duplicates copy automatically, new links ask first. Smart mode keeps domestic sites direct; config compiler unifies all three cores with rollback. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.08：アクティビティ詳細の重複を整理し、判定ラベルは上部に一度だけ表示。v1.07：アクティビティ接続に有効判定ラベルを追加。v1.06：MTU を Apple 設定行と等幅セグメントに変更。v1.05：同じ購読の再読み込みは番号付きコピー（1）（2）を作成し、共有を妨げません。クリップボードの同一リンクは自動コピー、新規リンクは確認します。スマート国内直結と設定コンパイラ三コア一本化・自動復元。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.08: 활동 상세 중복 정리, 판정 라벨은 상단에 한 번만 표시. v1.07: 활동 연결에 작동 판정 라벨 추가. v1.06: MTU를 Apple 설정 행과 등폭 세그먼트로 변경. v1.05: 같은 구독을 다시 가져오면 번호 복사본(1)(2)을 만들며 공유를 막지 않습니다. 클립보드 동일 링크는 자동 복사, 새 링크는 먼저 확인합니다. 스마트 국내 직결과 설정 컴파일러 세 코어 일원화·자동 복원. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'aboutTextTest': [
-    'v1.02-test 测试版：配置编译器流水线——三核生成统一入口，生成前校验、失败保留上一份可用配置，核心日志记阶段与类别。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'v1.02-test: config compiler pipeline — one generation entry for all three cores, validated before use, last good config kept on failure, stage and category logged. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'v1.02-test：設定コンパイラ——三コア生成を一本化、事前検証、失敗時は前回の正常設定を保持、段階と種別を記録。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'v1.02-test: 설정 컴파일러 — 세 코어 생성 일원화, 사전 검증, 실패 시 이전 정상 설정 유지, 단계와 종류 기록. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.08-test 测试版：活动详情去重验证。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.08-test: Activity detail dedupe. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.08-test：アクティビティ詳細の重複整理を検証。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.08-test: 활동 상세 중복 정리 검증. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'startFailed': ['启动失败', 'Failed to start', '起動に失敗', '시작 실패'],
   'reloadFailed': ['重载失败', 'Reload failed', '再読み込み失敗', '다시 로드 실패'],
@@ -987,7 +1008,7 @@ const _str = <String, List<String>>{
     '電池最適化の除外（常駐）',
     '배터리 최적화 제외(유지)',
   ],
-  'onboardTitle': ['三步就能用', 'Ready in 3 steps', '3ステップで使える', '3단계면 사용 가능'],
+  'onboardTitle': ['两步就能用', 'Ready in 2 steps', '2ステップで使える', '2단계면 사용 가능'],
   'onboardPaste': [
     '粘贴订阅链接导入',
     'Paste subscription link to import',
@@ -995,8 +1016,8 @@ const _str = <String, List<String>>{
     '구독 링크 붙여넣어 가져오기',
   ],
   'onboardNote': [
-    '导入后国内直连、国外走代理、自动选最快节点都已配好，不用改设置。',
-    'China direct, abroad via proxy, fastest node auto-selected — preconfigured.',
+    '导入成功自动回首页，用首页开关连接；国内直连和自动选节点已配好。',
+    'After import you return Home; connect with the Home switch. China-direct and auto-select are ready.',
     '国内直結・海外プロキシ・最速ノード自動選択は設定済みです。',
     '국내 직결·해외 프록시·최速 노드 자동 선택이 설정되어 있습니다.',
   ],
@@ -1004,17 +1025,10 @@ const _str = <String, List<String>>{
   'setupGuide': ['设置引导', 'Setup guide', 'セットアップガイド', '설정 가이드'],
   'guideImport': ['导入订阅', 'Import subscription', '購読を読み込む', '구독 가져오기'],
   'guideImportSub': [
-    '复制机场给的订阅链接，粘贴就能导入',
-    'Copy your subscription link and paste to import',
+    '复制订阅链接，回来自动导入',
+    'Copy a subscription link; returning imports it automatically',
     '購読リンクをコピーして貼り付けるだけ',
     '구독 링크를 복사해 붙여넣으면 됩니다',
-  ],
-  'guideConnect': ['打开开关连接', 'Turn on to connect', 'スイッチを入れて接続', '스위치를 켜서 연결'],
-  'guideConnectSub': [
-    '系统弹窗选允许 VPN，之后打开自动连',
-    'Allow VPN in the system dialog; auto-connects after',
-    'システムでVPNを許可。以後は自動接続',
-    '시스템 창에서 VPN 허용, 이후 자동 연결',
   ],
   'guideNode': ['选节点', 'Pick a node', 'ノードを選ぶ', '노드 선택'],
   'guideNodeSub': [
@@ -1049,18 +1063,51 @@ const _str = <String, List<String>>{
     'sing-box / mihomo / Concord 切替',
     'sing-box / mihomo / Concord 전환',
   ],
-  'guideConnectBtn': ['立即连接', 'Connect now', '今すぐ接続', '지금 연결'],
-  'guideDone': [
-    '已连接，可以用了',
-    "Connected — you're set",
-    '接続済み、使えます',
-    '연결됨, 사용 가능',
-  ],
   'guideImportFirst': [
     '先导入订阅，再连接',
     'Import a subscription first',
     '先に購読を読み込んでください',
     '먼저 구독을 가져오세요',
+  ],
+  'legacyTitle': [
+    '检测到旧版 Prowl',
+    'Old Prowl found',
+    '旧版 Prowl があります',
+    '이전 Prowl 발견',
+  ],
+  'legacySub': [
+    '旧版配置在旧应用里，不会自动过来。打开旧版复制订阅链接，回来自动导入；本地配置用文件导入。',
+    'Configs stay in the old app. Open it, copy the subscription link, then return here to import automatically; use file import for local configs.',
+    '設定は旧アプリ内にあります。旧版で購読リンクをコピーして戻ると自動で読み込みます。ローカル設定はファイルから。',
+    '설정은 이전 앱에 있습니다. 이전 앱에서 구독 링크를 복사해 돌아오면 자동 가져오기됩니다. 로컬 설정은 파일로 가져오세요.',
+  ],
+  'openLegacy': ['打开旧版', 'Open old app', '旧版を開く', '이전 앱 열기'],
+  'emptyConfigTitle': ['还没有配置', 'No config yet', '設定がありません', '설정 없음'],
+  'emptyConfigSub': [
+    '复制订阅链接后打开引导，会识别并弹窗确认导入；也可以用上面的导入入口。',
+    'Copy a subscription link and open the guide to import automatically, or use the import entries above.',
+    '購読リンクをコピーしてガイドを開くと自動で読み込みます。上の入口も使えます。',
+    '구독 링크를 복사하고 가이드를 열면 자동 가져오기됩니다. 위 항목도 사용할 수 있습니다.',
+  ],
+  'openGuide': ['打开设置引导', 'Open setup guide', 'ガイドを開く', '설정 가이드 열기'],
+  'clipFoundTitle': [
+    '发现订阅链接',
+    'Subscription link found',
+    '購読リンクを検出',
+    '구독 링크 발견',
+  ],
+  'clipFoundSub': [
+    '剪贴板里有订阅，导入吗？',
+    'Import the subscription from clipboard?',
+    'クリップボードの購読を読み込みますか？',
+    '클립보드 구독을 가져올까요?',
+  ],
+  'clipImport': ['导入', 'Import', '読み込む', '가져오기'],
+  'autoImported': [
+    '已自动导入',
+    'Imported automatically',
+    '自動で読み込みました',
+    '자동으로 가져왔습니다',
   ],
   'failVpn': [
     '没拿到 VPN 权限，连接开不了。点重新授权，在系统弹窗选允许。',
@@ -1360,11 +1407,8 @@ String t(String key) {
 class Snap {
   Map<dynamic, dynamic> m = {};
   int get state => (m['state'] as num?)?.toInt() ?? 0;
-  bool get on {
-    final desired = (m['desiredOn'] as num?)?.toInt() ?? -1;
-    if (desired >= 0) return desired == 1;
-    return state == 1 || state == 2;
-  }
+  // 真实状态为准：desired 只是意图，不冒充已连接（v1.04）
+  bool get on => state == 1 || state == 2;
 
   String get lastError => (m['lastError'] as String?) ?? '';
   String get lastErrorDetail => (m['lastErrorDetail'] as String?) ?? '';
@@ -1464,6 +1508,26 @@ bool shouldResumeInstall({
   required String state,
 }) => pending && canInstall && state == 'ready';
 
+/// 无配置引导判定：只冷启动首次、无配置、根页面且不在
+/// 设置页、无弹窗时自动推。设置页只点引导按钮才打开；
+/// 回前台/快照到达/删光配置都不自动弹。
+bool shouldAutoShowGuide({
+  required bool configsKnown,
+  required int configCount,
+  required bool shownThisEpisode,
+  required bool rootRoute,
+  required bool dialogBusy,
+  bool coldStart = true,
+  bool onSettingsPage = false,
+}) =>
+    coldStart &&
+    !onSettingsPage &&
+    configsKnown &&
+    configCount == 0 &&
+    !shownThisEpisode &&
+    rootRoute &&
+    !dialogBusy;
+
 /// 更新说明简洁版：去掉 Markdown 标记与下载表格/链接段，
 /// 只留标题行与条目，弹窗里一眼看完。
 String cleanUpdateNotes(String raw) {
@@ -1488,6 +1552,7 @@ String cleanUpdateNotes(String raw) {
 
 /// 深链导入成功后跳配置页的请求（Shell 监听）。
 final _pageRequest = ValueNotifier<int>(-1);
+final _currentPage = ValueNotifier<int>(0);
 int _deepHandledSeq = 0;
 bool _deepDialogShowing = false;
 
@@ -1814,7 +1879,9 @@ void _sampleRates(Snap snap) {
 
 Future<void> _refresh() async {
   try {
-    final r = await _methods.invokeMethod<Map<dynamic, dynamic>>('getSnapshot');
+    final r = await _methods
+        .invokeMethod<Map<dynamic, dynamic>>('getSnapshot')
+        .timeout(const Duration(seconds: 4));
     // 合并进现有快照：单飞构建可能回增量图，大块不能丢
     if (r != null) {
       _snap.value = Snap()..m = mergeSnapMap(_snap.value.m, r);
@@ -2229,28 +2296,59 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
     }
   }
 
-  bool _firstGuideShown = false;
+  bool _guideShownThisEpisode = false;
+  bool _guidePushQueued = false;
+  bool _guideColdStartPending = true;
 
-  /// 初次/无配置：冷启动直接显示设置引导页；已有配置不弹。
-  /// 每进程只推一次，返回后不反复弹；权限在引导页内真入口，
-  /// 不自动跳系统设置盖住引导按钮。
+  /// 无配置引导：只冷启动首次判定（快照晚到可等到已知）。
+  /// 判定过即关闭自动路：回前台、快照变化、删光配置、
+  /// 进入设置页都不自动弹，设置里只点按钮打开。
   void _maybeFirstGuide() {
-    if (_firstGuideShown) return;
+    if (!_guideColdStartPending) return;
     final snap = _snap.value;
     if (!snap.m.containsKey('configs')) return;
-    if (snap.list('configs').isNotEmpty) {
-      _firstGuideShown = true;
+    final count = snap.list('configs').length;
+    if (count > 0) {
+      _guideColdStartPending = false;
+      _guideShownThisEpisode = false;
       _call('setPrefBool', {
         'key': 'guide_seen',
         'value': true,
       }).catchError((_) => null);
       return;
     }
-    final ctx = _navKey.currentContext;
-    if (ctx == null || !ctx.mounted) return;
-    _firstGuideShown = true;
-    Navigator.push(ctx, _route(ctx, const GuidePage()));
+    if (_guideShownThisEpisode || _guidePushQueued) return;
+    _guidePushQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _guidePushQueued = false;
+      if (!mounted) return;
+      final cur = _snap.value;
+      final nav = _navKey.currentState;
+      final ctx = _navKey.currentContext;
+      if (!shouldAutoShowGuide(
+        configsKnown: cur.m.containsKey('configs'),
+        configCount: cur.list('configs').length,
+        shownThisEpisode: _guideShownThisEpisode,
+        rootRoute: nav != null && !nav.canPop(),
+        dialogBusy: _deepDialogShowing || _updateDialogShowing,
+        coldStart: _guideColdStartPending,
+        onSettingsPage: _currentPage.value == 3,
+      )) {
+        // 冷启动判定已完成（有配置/在设置页/已弹过等）：
+        // 关闭自动路，之后只点引导按钮。弹窗忙时保留重试。
+        if (!_deepDialogShowing && !_updateDialogShowing) {
+          _guideColdStartPending = false;
+        }
+        return;
+      }
+      _guideColdStartPending = false;
+      if (ctx == null || !ctx.mounted) return;
+      _guideShownThisEpisode = true;
+      Navigator.push(ctx, _route(ctx, const GuidePage()));
+    });
   }
+
+  void _onSnapForGuide() => _maybeFirstGuide();
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -2277,6 +2375,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _snap.addListener(_onSnapForGuide);
     _fetchSheetRadius();
     _refresh().then((_) {
       _maybeFirstGuide();
@@ -2324,6 +2423,7 @@ class _ProxyAppState extends State<ProxyApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _snap.removeListener(_onSnapForGuide);
     _autoTestTimer?.cancel();
     _sub?.cancel();
     super.dispose();
@@ -2994,6 +3094,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     _pageRestored = true;
     _snap.removeListener(_restorePageOnce);
     final saved = restoredNavPage(snap.integer('navPage'), _visiblePages(snap));
+    _currentPage.value = saved;
     if (saved != _page && mounted) setState(() => _page = saved);
   }
 
@@ -3004,6 +3105,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     if (v == _page) return;
     _pageRestored = true; // 用户已选，冷启动恢复不再抢
     _tabDir = v > _page ? 1 : -1;
+    _currentPage.value = v;
     setState(() => _page = v);
     _call('setNavPage', {'value': v}).catchError((_) => null);
   }
@@ -3590,11 +3692,15 @@ Future<String?> _urlDialog(BuildContext context) {
       final c = TextEditingController();
       return AlertDialog(
         title: Text(t('importUrl')),
-        content: TextField(
-          controller: c,
-          keyboardType: TextInputType.url,
-          decoration: const InputDecoration(hintText: 'https://…/config.json'),
-        ),
+        content: _appleFormCard(ctx, [
+          _appleFieldRow(
+            ctx,
+            label: t('subUrl'),
+            controller: c,
+            keyboardType: TextInputType.url,
+            hint: 'https://…/config.json',
+          ),
+        ]),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -3650,7 +3756,9 @@ Future<T> _withImportProgress<T>(
 }
 
 /// 导入动作唯一一套：引导页与配置页共用，不各写一份。
-Future<void> importPasteAction(BuildContext context) async {
+/// 返回是否真导入成功，引导页据此自动回首页；失败不覆盖
+/// 已有配置（原生校验通过后才落盘）。
+Future<bool> importPasteAction(BuildContext context) async {
   try {
     final r = await _withImportProgress(
       context,
@@ -3660,26 +3768,30 @@ Future<void> importPasteAction(BuildContext context) async {
     if (context.mounted && r is String && r != 'cancelled') {
       _toast(context, r);
     }
+    return r is String && r != 'cancelled';
   } catch (e) {
     if (context.mounted) _toast(context, '$e');
+    return false;
   }
 }
 
-Future<void> importFileAction(BuildContext context) async {
+Future<bool> importFileAction(BuildContext context) async {
   try {
     final r = await _call('pickFile');
     await _refresh();
     if (context.mounted && r is String && r != 'cancelled') {
       _toast(context, r);
     }
+    return r is String && r != 'cancelled';
   } catch (e) {
     if (context.mounted) _toast(context, '$e');
+    return false;
   }
 }
 
-Future<void> importLinkAction(BuildContext context) async {
+Future<bool> importLinkAction(BuildContext context) async {
   final url = await _urlDialog(context);
-  if (url == null || url.isEmpty || !context.mounted) return;
+  if (url == null || url.isEmpty || !context.mounted) return false;
   try {
     final r = await _withImportProgress(
       context,
@@ -3687,22 +3799,47 @@ Future<void> importLinkAction(BuildContext context) async {
     );
     await _refresh();
     if (context.mounted && r is String) _toast(context, r);
+    return r is String;
+  } catch (e) {
+    if (context.mounted) _toast(context, '$e');
+    return false;
+  }
+}
+
+/// 打开旧包 com.jamie.proxy；旧沙盒读不到，只给真跳转，
+/// 用户在旧版复制订阅链接后回新版自动导入。
+Future<void> openLegacyAction(BuildContext context) async {
+  try {
+    await _call('openLegacyApp');
   } catch (e) {
     if (context.mounted) _toast(context, '$e');
   }
 }
 
-Future<void> connectAction(BuildContext context) async {
-  try {
-    final r = await _call('toggleConnect');
-    await _refresh();
-    if (context.mounted && r == 'noConfig') {
-      _toast(context, t('guideImportFirst'));
-    }
-  } catch (e) {
-    if (context.mounted) _toast(context, '$e');
-    await _refresh();
-  }
+/// 旧版迁移卡：引导页与配置页空状态共用一套。
+Widget legacyMigrationCard(BuildContext context) {
+  return _card(context, [
+    _row(
+      context,
+      icon: Icons.history_outlined,
+      title: t('legacyTitle'),
+      subtitle: t('legacySub'),
+    ),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(_s16, 4, _s16, _s16),
+      child: OutlinedButton.icon(
+        onPressed: () => openLegacyAction(context),
+        icon: _optIcon(Icons.open_in_new, size: _iconRow),
+        label: Text(t('openLegacy')),
+      ),
+    ),
+  ]);
+}
+
+/// 引导导入成功：回根页面并切首页，连接只用首页开关。
+void returnHomeFromGuide(BuildContext context) {
+  _pageRequest.value = 0;
+  Navigator.of(context).popUntil((route) => route.isFirst);
 }
 
 // ---- 通用行/卡 ----
@@ -3727,6 +3864,109 @@ Widget _card(
   // 不撑满窗口留大片空白（Jamie 截图 bug，全 app 同修）
   return Card(
     child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+  );
+}
+
+/// 苹果分组表单模板（全 app 同类输入统一）：灰底页上
+/// 分组白卡、行内标签+输入、发丝分隔、输入无填充底，
+/// 留白与光学对齐同 _row。搜索框与代码编辑器不属表单。
+Widget _appleFormCard(BuildContext context, List<Widget> rows) =>
+    _card(context, rows, dividerIndent: _s16);
+
+Widget _appleFieldRow(
+  BuildContext context, {
+  required String label,
+  required TextEditingController controller,
+  String? hint,
+  String? helper,
+  TextInputType? keyboardType,
+  bool obscureText = false,
+  int minLines = 1,
+  int maxLines = 1,
+  Widget? suffix,
+  TextAlign textAlign = TextAlign.start,
+  ValueChanged<String>? onChanged,
+  ValueChanged<String>? onSubmitted,
+}) {
+  final cs = Theme.of(context).colorScheme;
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: _s16, vertical: 6),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 40),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 104,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.3,
+                  fontWeight: FontWeight.w500,
+                  color: cs.onSurface,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: _s10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: controller,
+                  keyboardType: keyboardType,
+                  obscureText: obscureText,
+                  minLines: minLines,
+                  maxLines: maxLines,
+                  onChanged: onChanged,
+                  onSubmitted: onSubmitted,
+                  textAlign: textAlign,
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.35,
+                    color: cs.onSurface,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    filled: false,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    hintStyle: TextStyle(
+                      fontSize: 15,
+                      height: 1.35,
+                      color: cs.onSurfaceVariant.withValues(alpha: 0.75),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (helper != null) ...[
+            const SizedBox(width: _s10),
+            Text(
+              helper,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.3,
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+          ],
+          ?suffix,
+        ],
+      ),
+    ),
   );
 }
 
@@ -4810,14 +5050,15 @@ void _nodeDetailSheet(BuildContext context, Map im, String remark) {
                 ),
               ),
               const SizedBox(height: 16),
-              TextField(
-                controller: controller,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: t('nodeRemark'),
-                  hintText: t('nodeRemarkHint'),
+              _appleFormCard(ctx, [
+                _appleFieldRow(
+                  ctx,
+                  label: t('nodeRemark'),
+                  controller: controller,
+                  maxLines: 3,
+                  hint: t('nodeRemarkHint'),
                 ),
-              ),
+              ]),
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerRight,
@@ -7427,18 +7668,16 @@ class _CustomRoutesPageState extends State<CustomRoutesPage> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
-                controller: nameCtl,
-                decoration: InputDecoration(labelText: t('routeName')),
-              ),
-              const SizedBox(height: _s10),
-              TextField(
-                controller: urlCtl,
-                keyboardType: TextInputType.url,
-                decoration: const InputDecoration(
-                  hintText: 'https://…/rules.srs',
+              _appleFormCard(ctx, [
+                _appleFieldRow(ctx, label: t('routeName'), controller: nameCtl),
+                _appleFieldRow(
+                  ctx,
+                  label: t('subUrl'),
+                  controller: urlCtl,
+                  keyboardType: TextInputType.url,
+                  hint: 'https://…/rules.srs',
                 ),
-              ),
+              ]),
               const SizedBox(height: _s10),
               _actionChips(action, (v) => setDlg(() => action = v)),
             ],
@@ -7872,31 +8111,30 @@ class _CustomRoutesPageState extends State<CustomRoutesPage> {
                       ),
                     ),
                     const SizedBox(height: _s10),
-                    TextField(
-                      controller: nameCtl,
-                      decoration: InputDecoration(labelText: t('routeName')),
-                    ),
-                    const SizedBox(height: _s10),
-                    TextField(
-                      controller: domainCtl,
-                      minLines: 1,
-                      maxLines: 4,
-                      keyboardType: TextInputType.url,
-                      decoration: InputDecoration(
-                        labelText: t('routeDomains'),
-                        hintText: t('routeDomainsHint'),
+                    _appleFormCard(ctx, [
+                      _appleFieldRow(
+                        ctx,
+                        label: t('routeName'),
+                        controller: nameCtl,
                       ),
-                    ),
-                    const SizedBox(height: _s10),
-                    TextField(
-                      controller: cidrCtl,
-                      minLines: 1,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        labelText: t('routeCidrs'),
-                        hintText: t('routeCidrsHint'),
+                      _appleFieldRow(
+                        ctx,
+                        label: t('routeDomains'),
+                        controller: domainCtl,
+                        minLines: 1,
+                        maxLines: 4,
+                        keyboardType: TextInputType.url,
+                        hint: t('routeDomainsHint'),
                       ),
-                    ),
+                      _appleFieldRow(
+                        ctx,
+                        label: t('routeCidrs'),
+                        controller: cidrCtl,
+                        minLines: 1,
+                        maxLines: 3,
+                        hint: t('routeCidrsHint'),
+                      ),
+                    ]),
                     const SizedBox(height: _s10),
                     _card(ctx, [
                       _row(
@@ -7915,14 +8153,14 @@ class _CustomRoutesPageState extends State<CustomRoutesPage> {
                       ),
                     ]),
                     const SizedBox(height: _s10),
-                    TextField(
-                      controller: portCtl,
-                      keyboardType: TextInputType.text,
-                      decoration: InputDecoration(
-                        labelText: t('routePorts'),
-                        hintText: t('routePortsHint'),
+                    _appleFormCard(ctx, [
+                      _appleFieldRow(
+                        ctx,
+                        label: t('routePorts'),
+                        controller: portCtl,
+                        hint: t('routePortsHint'),
                       ),
-                    ),
+                    ]),
                     if (ruleSetUrl.isNotEmpty || ruleSetName.isNotEmpty) ...[
                       const SizedBox(height: _s10),
                       Text(
@@ -8453,14 +8691,33 @@ class _ConfigsPageState extends State<ConfigsPage> {
               child: _configRow(context, snap, e.$2 as Map),
             ),
           ),
-          'empty' => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: _s10),
-            child: Text(
-              t('noConfigFile'),
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
+          'empty' => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (snap.boolean('legacyInstalled')) ...[
+                legacyMigrationCard(context),
+                const SizedBox(height: _s16),
+              ],
+              _card(context, [
+                _row(
+                  context,
+                  icon: Icons.folder_off_outlined,
+                  title: t('emptyConfigTitle'),
+                  subtitle: t('emptyConfigSub'),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(_s16, 4, _s16, _s16),
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      _route(context, const GuidePage()),
+                    ),
+                    icon: _optIcon(Icons.auto_awesome_outlined, size: _iconRow),
+                    label: Text(t('openGuide')),
+                  ),
+                ),
+              ]),
+            ],
           ),
           _ => const SizedBox(height: _s16),
         };
@@ -8565,7 +8822,6 @@ class _ConfigsPageState extends State<ConfigsPage> {
       ],
     );
   }
-
 }
 
 /// 短时间：今天只显时分，今年显月-日 时分（秋风更新状态用）。
@@ -8783,6 +9039,7 @@ class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
   late final bool _trust = widget.config['trust'] == true;
   late final bool _rawMode = widget.config['rawMode'] == true;
   bool _busy = false;
+  bool _urlVisible = false;
 
   Future<void> _save() async {
     try {
@@ -8820,31 +9077,62 @@ class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
         ],
       ),
       body: _page([
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(_s16),
-            child: Column(
+        _appleFormCard(context, [
+          _appleFieldRow(context, label: t('subName'), controller: _name),
+          _appleFieldRow(
+            context,
+            label: t('subUrl'),
+            controller: _url,
+            keyboardType: TextInputType.url,
+            obscureText: !_urlVisible,
+            suffix: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
-                  controller: _name,
-                  decoration: InputDecoration(labelText: t('subName')),
+                IconButton(
+                  tooltip: _urlVisible ? t('hide') : t('show'),
+                  visualDensity: VisualDensity.compact,
+                  icon: _optIcon(
+                    _urlVisible
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: _iconRow,
+                  ),
+                  onPressed: () => setState(() => _urlVisible = !_urlVisible),
                 ),
-                const SizedBox(height: _s16),
-                TextField(
-                  controller: _url,
-                  keyboardType: TextInputType.url,
-                  decoration: InputDecoration(labelText: t('subUrl')),
-                ),
-                const SizedBox(height: _s16),
-                TextField(
-                  controller: _interval,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: t('subInterval')),
+                IconButton(
+                  tooltip: t('copy'),
+                  visualDensity: VisualDensity.compact,
+                  icon: _optIcon(Icons.content_copy, size: _iconRow),
+                  onPressed: () async {
+                    await Clipboard.setData(
+                      ClipboardData(text: _url.text.trim()),
+                    );
+                    if (context.mounted) _toast(context, t('copied'));
+                  },
                 ),
               ],
             ),
           ),
-        ),
+          _appleFieldRow(
+            context,
+            label: t('subInterval'),
+            controller: _interval,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.end,
+            suffix: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                t('minutesUnit'),
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.3,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ]),
         _card(context, [
           _switchRow(
             context,
@@ -9030,16 +9318,9 @@ class _ConfigEditorPageState extends State<ConfigEditorPage> {
         padding: const EdgeInsets.all(_s16),
         child: Column(
           children: [
-            TextField(
-              controller: _name,
-              decoration: InputDecoration(
-                labelText: t('subName'),
-                prefixIcon: _optIcon(
-                  Icons.drive_file_rename_outline,
-                  size: _iconAction,
-                ),
-              ),
-            ),
+            _appleFormCard(context, [
+              _appleFieldRow(context, label: t('subName'), controller: _name),
+            ]),
             const SizedBox(height: 6),
             Align(
               alignment: Alignment.centerLeft,
@@ -9624,6 +9905,46 @@ String connStatusKey(Map c, int nowMs) {
   return 'connUnknown';
 }
 
+/// 生效判定标签（与官网文档同口径）：mode 0 智能/1 全局/2 直连。
+/// 国内判定只认真实证据：命中 cn 规则集/GeoIP cn/.cn 域名/内网，
+/// 不凭印象猜站点国籍；无国内证据走节点按国外代理生效，
+/// 无国内证据直连只标直连，不冒充绕过大陆。
+bool connIsDomestic(Map c) {
+  final rule = (c['rule'] as String? ?? '').toLowerCase();
+  final domain = (c['domain'] as String? ?? c['destination'] as String? ?? '')
+      .toLowerCase()
+      .split(':')
+      .first;
+  return rule.contains('geosite-cn') ||
+      rule.contains('geosite cn') ||
+      rule.contains('geoip-cn') ||
+      rule.contains('geoip cn') ||
+      rule.contains('cn-direct') ||
+      rule.contains('domain-suffix,cn') ||
+      rule.contains('+.cn') ||
+      rule.contains('private') ||
+      domain.endsWith('.cn');
+}
+
+/// 站点气泡（同官网）：拦截/国内网站/国外网站。
+String connSiteKey(Map c) {
+  final outbound = (c['outbound'] as String? ?? '').toLowerCase();
+  if (outbound == 'block') return 'siteBlocked';
+  return connIsDomestic(c) ? 'siteDomestic' : 'siteForeign';
+}
+
+String connVerdictKey(Map c, int mode) {
+  final outbound = (c['outbound'] as String? ?? '').toLowerCase();
+  if (outbound == 'block') return 'verdictBlocked';
+  if (mode == 1) return 'verdictGlobal';
+  if (mode == 2) return 'verdictDirect';
+  final domestic = connIsDomestic(c);
+  if (outbound == 'direct') {
+    return domestic ? 'verdictBypassOk' : 'verdictDirect';
+  }
+  return domestic ? 'verdictBypassFail' : 'verdictProxyOk';
+}
+
 /// 一句人话结论，基于状态与出口真实判定。
 String connDiagnosis(Map c, int nowMs) {
   final status = connStatusKey(c, nowMs);
@@ -9689,7 +10010,7 @@ List<ConnStep> connTimeline(Map c, int nowMs) {
   final delay = (c['delay'] as num?)?.toInt() ?? 0;
   final lower = outbound.toLowerCase();
   final outLabel = lower == 'direct'
-      ? t('directLabel')
+      ? 'direct'
       : lower == 'block'
       ? t('actionBlock')
       : outbound;
@@ -9766,7 +10087,7 @@ void _showConnDiagnosis(BuildContext context, Map c) {
   final outbound = c['outbound'] as String? ?? '';
   final lower = outbound.toLowerCase();
   final outLabel = lower == 'direct'
-      ? t('directLabel')
+      ? 'direct'
       : lower == 'block'
       ? t('actionBlock')
       : shortNodeName(outbound);
@@ -9804,7 +10125,7 @@ void _showConnDiagnosis(BuildContext context, Map c) {
       );
       // 标签列固定宽不换行；值列弹性最多 2 行省略，
       // 长域名/包名中间省略保头尾，点按复制完整值。
-      Widget infoRow(String label, String value) => Padding(
+      Widget infoRow(String label, String value, {Widget? trailing}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -9842,6 +10163,7 @@ void _showConnDiagnosis(BuildContext context, Map c) {
                 ),
               ),
             ),
+            if (trailing != null) ...[const SizedBox(width: 8), trailing],
           ],
         ),
       );
@@ -9880,7 +10202,7 @@ void _showConnDiagnosis(BuildContext context, Map c) {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Expanded(
                           child: Text(
@@ -9901,8 +10223,8 @@ void _showConnDiagnosis(BuildContext context, Map c) {
                             color: cs.surfaceContainerHigh,
                             shape: const CircleBorder(),
                             child: SizedBox(
-                              width: 36,
-                              height: 36,
+                              width: 32,
+                              height: 32,
                               child: Center(
                                 child: _optIcon(
                                   Icons.copy_outlined,
@@ -9961,7 +10283,6 @@ void _showConnDiagnosis(BuildContext context, Map c) {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
                     Text(
                       [
                         if (appName.isNotEmpty) appName,
@@ -9975,12 +10296,15 @@ void _showConnDiagnosis(BuildContext context, Map c) {
                         color: cs.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
                       children: [
-                        if (outLabel.isNotEmpty)
+                        // 直连/拦截由判定标签表达，不再重复一枚
+                        if (outLabel.isNotEmpty &&
+                            lower != 'direct' &&
+                            lower != 'block')
                           chip(
                             outLabel,
                             lower == 'direct'
@@ -9994,19 +10318,70 @@ void _showConnDiagnosis(BuildContext context, Map c) {
                                 ? cs.onErrorContainer
                                 : cs.onPrimaryContainer,
                           ),
-                        chip(
-                          t(statusKey),
-                          cs.surfaceContainerHighest,
-                          cs.onSurfaceVariant,
+                        Builder(
+                          builder: (context) {
+                            final sk = connSiteKey(c);
+                            final (bg, fg) = switch (sk) {
+                              'siteBlocked' => (
+                                const Color(0xFFFDECEA),
+                                const Color(0xFFC0392B),
+                              ),
+                              'siteDomestic' =>
+                                lower == 'direct'
+                                    ? (
+                                        const Color(0xFFE3F4E8),
+                                        const Color(0xFF1E7A3C),
+                                      )
+                                    : (
+                                        const Color(0xFFFDECEA),
+                                        const Color(0xFFC0392B),
+                                      ),
+                              _ =>
+                                lower == 'direct'
+                                    ? (
+                                        cs.surfaceContainerHighest,
+                                        cs.onSurfaceVariant,
+                                      )
+                                    : (
+                                        const Color(0xFFE3ECFD),
+                                        const Color(0xFF1D5FD1),
+                                      ),
+                            };
+                            return chip(t(sk), bg, fg);
+                          },
+                        ),
+                        Builder(
+                          builder: (context) {
+                            final vk = connVerdictKey(
+                              c,
+                              _snap.value.integer('mode'),
+                            );
+                            final (bg, fg) = switch (vk) {
+                              'verdictBypassOk' || 'verdictProxyOk' => (
+                                const Color(0xFFE3F4E8),
+                                const Color(0xFF1E7A3C),
+                              ),
+                              'verdictBypassFail' => (
+                                const Color(0xFFFDECEA),
+                                const Color(0xFFC0392B),
+                              ),
+                              'verdictBlocked' => (
+                                cs.errorContainer,
+                                cs.onErrorContainer,
+                              ),
+                              _ => (cs.primaryContainer, cs.onPrimaryContainer),
+                            };
+                            return chip(t(vk), bg, fg);
+                          },
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
-                        vertical: 12,
+                        vertical: 10,
                       ),
                       decoration: BoxDecoration(
                         color: cs.primaryContainer.withValues(alpha: 0.6),
@@ -10022,7 +10397,7 @@ void _showConnDiagnosis(BuildContext context, Map c) {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
                       child: SegmentedButton<int>(
@@ -10136,11 +10511,7 @@ void _showConnDiagnosis(BuildContext context, Map c) {
                         ),
                     ] else ...[
                       sectionTitle(t('diagChain')),
-                      if (appPackage.isNotEmpty)
-                        infoRow(
-                          t('diagApp'),
-                          '$appPackage${uid > 0 ? ' · UID $uid' : ''}',
-                        ),
+                      if (uid > 0) infoRow(t('diagApp'), 'UID $uid'),
                       if (rule.isNotEmpty) infoRow(t('diagRule'), rule),
                       infoRow(
                         t('diagExit'),
@@ -10241,10 +10612,9 @@ void _showConnDiagnosis(BuildContext context, Map c) {
                         t('diagDest'),
                         orUnknown(c['destAddr'] as String? ?? ''),
                       ),
-                      infoRow(
-                        t('diagHost'),
-                        orUnknown(c['domain'] as String? ?? ''),
-                      ),
+                      if ((c['domain'] as String? ?? '').isNotEmpty &&
+                          c['domain'] != dest)
+                        infoRow(t('diagHost'), c['domain'] as String),
                       infoRow(
                         t('diagNetwork'),
                         '${network.isEmpty ? t('connUnknown') : network.toUpperCase()}'
@@ -10338,7 +10708,7 @@ class ConnRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final lower = outbound.toLowerCase();
     final outLabel = lower == 'direct'
-        ? t('directLabel')
+        ? 'direct'
         : lower == 'block'
         ? t('actionBlock')
         : shortNodeName(outbound);
@@ -10366,7 +10736,7 @@ class ConnRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: _rowH),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: _s16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: _s16, vertical: 6),
           child: Row(
             children: [
               ClipRRect(
@@ -10470,6 +10840,59 @@ class ConnRow extends StatelessWidget {
                             ),
                           ),
                         ),
+                        Builder(
+                          builder: (context) {
+                            final vk = connVerdictKey(
+                              c,
+                              _snap.value.integer('mode'),
+                            );
+                            final (bg, fg) = switch (vk) {
+                              'verdictBypassOk' || 'verdictProxyOk' => (
+                                const Color(0xFFE3F4E8),
+                                const Color(0xFF1E7A3C),
+                              ),
+                              'verdictBypassFail' => (
+                                const Color(0xFFFDECEA),
+                                const Color(0xFFC0392B),
+                              ),
+                              'verdictBlocked' => (
+                                cs.errorContainer,
+                                cs.onErrorContainer,
+                              ),
+                              _ => (cs.primaryContainer, cs.onPrimaryContainer),
+                            };
+                            return Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Container(
+                                    key: const ValueKey('conn-verdict'),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: bg,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      t(vk),
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        height: 1.3,
+                                        fontWeight: FontWeight.w600,
+                                        color: fg,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                         if (outLabel.isNotEmpty) ...[
                           const SizedBox(width: 8),
                           Flexible(
@@ -10542,7 +10965,7 @@ class _ActivityPageState extends State<ActivityPage> {
   String _groupLabel(int createdAt, int nowMs) {
     final diff = nowMs - createdAt;
     if (diff < 60 * 1000) return t('actJustNow');
-    if (diff < 60 * 60 * 1000) return '${diff ~/ 60000} min';
+    if (diff < 60 * 60 * 1000) return '${diff ~/ 60000} ${t('minutesUnit')}';
     return _clock(createdAt);
   }
 
@@ -10843,10 +11266,104 @@ Future<void> _resetDefaults(BuildContext context) async {
 
 /// 日志二级页（v0.87）：诊断/崩溃/核心归一类，箭头表达、无描述。
 
-/// 设置引导（v0.99，Jamie 定）：新手三步真动作——导入真导入、
-/// 连接真连接、常用设置真跳转；模式只讲清不摆假开关。
-class GuidePage extends StatelessWidget {
+/// 设置引导：只负责导入。复制订阅链接后打开/回到引导，
+/// 无配置时自动识别导入，成功直接回首页；连接只用首页
+/// 开关一处管理，引导不留连接按钮/开关/已连接状态。
+class GuidePage extends StatefulWidget {
   const GuidePage({super.key});
+  @override
+  State<GuidePage> createState() => _GuidePageState();
+}
+
+/// 本进程已自动尝试过的剪贴板哈希：失败不回前台反复重试，
+/// 手动粘贴按钮仍可重试；内容本身不进 Dart。
+final _autoClipAttempted = <String>{};
+
+class _GuidePageState extends State<GuidePage> with WidgetsBindingObserver {
+  bool _autoBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoImport());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _autoImport();
+  }
+
+  Future<void> _finishImport(Future<bool> action) async {
+    final ok = await action;
+    if (ok && mounted) returnHomeFromGuide(context);
+  }
+
+  /// 自动填充/识别：原生只回状态+哈希，非订阅文本不导入。
+  /// 同链接已有配置：不弹窗，直接导入副本自动编号
+  /// （1）（2）；无配置/异链接：弹窗确认，防清数据
+  /// 自动复活。同一剪贴板哈希只自动处理一次。
+  Future<void> _autoImport() async {
+    if (_autoBusy || !mounted) return;
+    await _refresh();
+    if (!mounted) return;
+    _autoBusy = true;
+    try {
+      final r = await _call('clipboardCandidate');
+      if (!mounted || r is! Map) return;
+      final status = '${r['status'] ?? 'none'}';
+      final hash = '${r['hash'] ?? ''}';
+      if (hash.isEmpty || r['autoHandled'] == true) return;
+      if (!_autoClipAttempted.add(hash)) return;
+      Future<void> markHandled() => _call('markClipboardAutoHandled', {
+        'hash': hash,
+      }).catchError((_) => null);
+      if (status == 'duplicate') {
+        await markHandled();
+        if (!mounted) return;
+        final ok = await importPasteAction(context);
+        if (ok && mounted) returnHomeFromGuide(context);
+        return;
+      }
+      if (status != 'candidate') return;
+      // 无配置/异链接弹窗确认；取消后同一链接不反复弹，
+      // 手动点粘贴仍直接导入。
+      final host = '${r['host'] ?? ''}';
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(t('clipFoundTitle')),
+          content: Text(
+            host.isEmpty ? t('clipFoundSub') : '${t('clipFoundSub')}\n$host',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(t('clipImport')),
+            ),
+          ],
+        ),
+      );
+      await markHandled();
+      if (confirmed != true || !mounted) return;
+      final ok = await importPasteAction(context);
+      if (ok && mounted) returnHomeFromGuide(context);
+    } catch (_) {
+      // 自动识别失败不打扰；手动粘贴会给明确错误。
+    } finally {
+      _autoBusy = false;
+    }
+  }
 
   Widget _stepNum(BuildContext context, int n) {
     final cs = Theme.of(context).colorScheme;
@@ -10883,8 +11400,12 @@ class GuidePage extends StatelessWidget {
       body: ValueListenableBuilder<Snap>(
         valueListenable: _snap,
         builder: (context, snap, _) {
-          final on = snap.state == 2;
           return _pageKeyed('guide', [
+            if (snap.boolean('legacyInstalled') &&
+                snap.list('configs').isEmpty) ...[
+              legacyMigrationCard(context),
+              const SizedBox(height: _s16),
+            ],
             _sectionTitle(context, t('onboardTitle')),
             _card(context, [
               _row(
@@ -10899,7 +11420,8 @@ class GuidePage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     FilledButton.icon(
-                      onPressed: () => importPasteAction(context),
+                      onPressed: () =>
+                          _finishImport(importPasteAction(context)),
                       icon: _optIcon(Icons.content_paste, size: _iconRow),
                       label: Text(t('onboardPaste')),
                     ),
@@ -10908,7 +11430,8 @@ class GuidePage extends StatelessWidget {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () => importFileAction(context),
+                            onPressed: () =>
+                                _finishImport(importFileAction(context)),
                             icon: _optIcon(
                               Icons.folder_open_outlined,
                               size: _iconRow,
@@ -10919,7 +11442,8 @@ class GuidePage extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () => importLinkAction(context),
+                            onPressed: () =>
+                                _finishImport(importLinkAction(context)),
                             icon: _optIcon(Icons.link, size: _iconRow),
                             label: Text(t('importUrl')),
                           ),
@@ -10932,23 +11456,6 @@ class GuidePage extends StatelessWidget {
               _row(
                 context,
                 leading: _stepNum(context, 2),
-                title: t('guideConnect'),
-                subtitle: t('guideConnectSub'),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(_s16, 4, _s16, _s16),
-                child: FilledButton.icon(
-                  onPressed: on ? null : () => connectAction(context),
-                  icon: _optIcon(
-                    on ? Icons.check_circle_outline : Icons.power_settings_new,
-                    size: _iconRow,
-                  ),
-                  label: Text(on ? t('guideDone') : t('guideConnectBtn')),
-                ),
-              ),
-              _row(
-                context,
-                leading: _stepNum(context, 3),
                 title: t('guideNode'),
                 subtitle: t('guideNodeSub'),
               ),
@@ -12964,13 +13471,15 @@ class NodeSubPage extends StatelessWidget {
                   context: context,
                   builder: (ctx) => AlertDialog(
                     title: Text(t('testUrl')),
-                    content: TextField(
-                      controller: controller,
-                      keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(
-                        hintText: 'https://cp.cloudflare.com/generate_204',
+                    content: _appleFormCard(ctx, [
+                      _appleFieldRow(
+                        ctx,
+                        label: t('testUrl'),
+                        controller: controller,
+                        keyboardType: TextInputType.url,
+                        hint: 'https://cp.cloudflare.com/generate_204',
                       ),
-                    ),
+                    ]),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx, false),
@@ -13494,35 +14003,94 @@ class _TunPageState extends State<TunPage> {
               onTap: () => setState(() => _stack = stack),
             ),
         ]),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(_s16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        _appleFormCard(context, [
+          // 苹果设置行式：左标签右数值；预设等宽分段胶囊整行
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _s16, vertical: 6),
+            child: Row(
               children: [
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final preset in const [9000, 1500, 1400])
-                      ChoiceChip(
-                        label: Text('$preset'),
-                        selected: _mtu.text.trim() == '$preset',
-                        onSelected: (_) =>
-                            setState(() => _mtu.text = '$preset'),
-                      ),
-                  ],
+                const Text(
+                  'MTU',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                 ),
-                const SizedBox(height: _s10),
-                TextField(
-                  controller: _mtu,
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    labelText: 'MTU',
-                    helperText: '576-65535',
+                const Spacer(),
+                SizedBox(
+                  width: 120,
+                  child: TextField(
+                    controller: _mtu,
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.end,
+                    onChanged: (_) => setState(() {}),
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.35,
+                      color: cs.onSurfaceVariant,
+                    ),
+                    decoration: const InputDecoration(
+                      filled: false,
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(vertical: 10),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                    ),
                   ),
                 ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_s16, 10, _s16, _s16),
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                children: [
+                  for (final preset in const [9000, 1500, 1400])
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(17),
+                        onTap: () => setState(() => _mtu.text = '$preset'),
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _mtu.text.trim() == '$preset'
+                                ? cs.surfaceContainerLowest
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(17),
+                          ),
+                          child: Text(
+                            '$preset',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 14,
+                              height: 1.3,
+                              fontWeight: _mtu.text.trim() == '$preset'
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(_s16 + _s10, 2, _s16, 0),
+          child: Text(
+            '576–65535',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.3,
+              color: cs.onSurfaceVariant,
             ),
           ),
         ),
@@ -14320,6 +14888,12 @@ class AboutPage extends StatelessWidget {
               'https://t.me/ProwlSuWanqing',
               icon: Icons.send_outlined,
             ),
+            linkRow(
+              t('qqGroup'),
+              'Prowl',
+              _qqGroupUrl,
+              icon: Icons.groups_outlined,
+            ),
           ], dividerIndent: _s16),
           section(t('archSection')),
           _card(context, [
@@ -14359,9 +14933,7 @@ class AboutPage extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(_s16),
               child: Text(
-                t(snap.boolean('isTestBuild')
-                    ? 'aboutTextTest'
-                    : 'aboutText'),
+                t(snap.boolean('isTestBuild') ? 'aboutTextTest' : 'aboutText'),
                 style: TextStyle(
                   fontSize: 13,
                   height: 1.6,

@@ -181,8 +181,8 @@ final class CrashLog {
                     case 4: return "Java 异常";
                     case 5: return "原生 abort";
                     case 6: return "ANR";
-                    case 3: return "系统杀进程（低内存）";
-                    case 2: return "系统杀进程（信号）";
+                    case 3: return "系统杀进程（低内存，非应用崩溃）";
+                    case 2: return "系统杀进程（信号，非应用崩溃）";
                     case 7: return "初始化失败";
                     default: return "系统退出（reason=" + reason + "）";
                 }

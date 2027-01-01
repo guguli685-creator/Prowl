@@ -29,9 +29,8 @@ FLAVOR="${1:-prod}"
 case "$FLAVOR" in
   prod) APP_ID="com.jamie.prowl"; OUT_APK="proxy.apk" ;;
   test) APP_ID="com.jamie.prowl.test"
-        # 测试版独立版本线：1.02-test/102，正式版 pubspec 不动
-        VERSION_NAME="1.02-test"
-        VERSION_CODE="102"
+        # 测试版同正式版版本线加 -test 后缀，code 相同
+        VERSION_NAME="${VERSION_NAME}-test"
         OUT_APK="$HOME/workspace/user/files/prowl-test.apk" ;;
   *) echo "未知 flavor: $FLAVOR（prod|test）" >&2; exit 1 ;;
 esac

@@ -166,6 +166,7 @@ final class MihomoYaml {
         // 全局全部代理不进 filter，直连全真实解析。
         if (mode == 0) {
             y.append("    - 'geosite:cn'\n");
+            y.append("    - '+.cn'\n");
         }
         // default-nameserver 只做 DoH 域名引导（doh.pub），
         // 不承担直连/节点解析；后两者一律 DoH，DIRECT
@@ -177,7 +178,7 @@ final class MihomoYaml {
             // 国内域名本地 DoH 直连解析；国外域名不进
             // policy，fake-ip 后由代理端解析。
             y.append("  nameserver-policy:\n"
-                    + "    'geosite:cn,private':\n"
+                    + "    'geosite:cn,private,+.cn':\n"
                     + "      - https://223.5.5.5/dns-query\n"
                     + "      - https://doh.pub/dns-query\n");
         }
@@ -368,9 +369,6 @@ final class MihomoYaml {
             rules.add("AND,((NETWORK,UDP),(DST-PORT,443)),REJECT");
         }
         if (mode == 0 && Prefs.rulesMaster(c)) {
-            if (Prefs.ruleCategoryOn(c, "custom")) {
-                addCustomRules(c, entry, rules);
-            }
             if (Prefs.ruleCategoryOn(c, "service")) {
                 java.util.Set<String> services =
                         Prefs.overrideServices(c);
@@ -386,10 +384,6 @@ final class MihomoYaml {
                     rules.add("DOMAIN-SUFFIX,mtalk.google.com,"
                             + entry);
                 }
-            }
-            if (Prefs.ruleCategoryOn(c, "basic")
-                    && Prefs.adBlock(c)) {
-                rules.add("GEOSITE,category-ads-all,REJECT");
             }
         }
         if (mode == 0) {
@@ -409,7 +403,20 @@ final class MihomoYaml {
             rules.add("IP-CIDR6,fe80::/10,DIRECT,no-resolve");
             rules.add("IP-CIDR6,fc00::/7,DIRECT,no-resolve");
             rules.add("GEOSITE,cn,DIRECT");
+            // .cn 整类兜底，geosite 漏收不逐站适配
+            rules.add("DOMAIN-SUFFIX,cn,DIRECT");
             rules.add("GEOIP,cn,DIRECT,no-resolve");
+        }
+        // 基线优先于广告/自定义：国内域名先直连，
+        // 不被广告拒绝或自定义规则抢走（v1.04）。
+        if (mode == 0 && Prefs.rulesMaster(c)) {
+            if (Prefs.ruleCategoryOn(c, "custom")) {
+                addCustomRules(c, entry, rules);
+            }
+            if (Prefs.ruleCategoryOn(c, "basic")
+                    && Prefs.adBlock(c)) {
+                rules.add("GEOSITE,category-ads-all,REJECT");
+            }
         }
         rules.add("MATCH," + (mode == 2 ? "DIRECT" : entry));
         for (String rule : rules) {

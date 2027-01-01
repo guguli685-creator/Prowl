@@ -13,8 +13,8 @@ void main() {
       expect(gradle, contains('isDefault = true'));
       expect(gradle, contains('create("test")'));
       expect(gradle, contains('applicationIdSuffix = ".test"'));
-      expect(gradle, contains('versionName = "1.02-test"'));
-      expect(gradle, contains('versionCode = 102'));
+      expect(gradle, contains('versionName = "1.08-test"'));
+      expect(gradle, contains('versionCode = 108'));
     });
 
     test('test 资源覆盖桌面名', () {

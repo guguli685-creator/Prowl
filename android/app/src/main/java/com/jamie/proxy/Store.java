@@ -50,26 +50,268 @@ final class Store {
         return d;
     }
 
-    private static JSONArray index(Context c) {
+    private static File indexFile(Context c) {
+        return new File(configDir(c), "index.json");
+    }
+
+    private static File indexBackupFile(Context c) {
+        return new File(configDir(c), "index.json.bak");
+    }
+
+    private static String readTextFile(File f) {
         try {
-            String s = Prefs.sp(c).getString("configIndex", "[]");
-            return new JSONArray(s);
+            if (!f.exists() || f.length() == 0) return null;
+            byte[] bytes = java.nio.file.Files.readAllBytes(f.toPath());
+            return new String(bytes, StandardCharsets.UTF_8);
         } catch (Exception e) {
-            return new JSONArray();
+            return null;
         }
     }
 
-    private static void saveIndex(Context c, JSONArray arr) {
-        Prefs.sp(c).edit().putString("configIndex", arr.toString()).commit();
+    private static JSONArray parseIndex(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return null;
+        try {
+            return new JSONArray(raw);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
-    /** 配置文件同步落盘（fsync）：导入成功即持久，进程被杀不丢。 */
+    private static int liveEntryCount(Context c, JSONArray arr) {
+        if (arr == null) return 0;
+        int n = 0;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o != null && new File(configDir(c),
+                    o.optString("id") + ".json").exists()) n++;
+        }
+        return n;
+    }
+
+    /** 配置索引三处备份：index.json / index.json.bak /
+     *  SharedPreferences。主索引空/坏但备份有活配置时自动
+     *  恢复并回写；全丢时从配置正文重建。绝不用空覆盖。 */
+    private static synchronized JSONArray index(Context c) {
+        JSONArray primary = parseIndex(readTextFile(indexFile(c)));
+        JSONArray backup = parseIndex(
+                readTextFile(indexBackupFile(c)));
+        JSONArray prefs = parseIndex(
+                Prefs.sp(c).getString("configIndex", null));
+        JSONArray[] sources = {primary, backup, prefs};
+        for (JSONArray arr : sources) {
+            if (liveEntryCount(c, arr) > 0) {
+                if (arr != primary) {
+                    Box.appendLog("config index recovered entries="
+                            + liveEntryCount(c, arr));
+                    CoreLog.log(c, "-", "config-recover", "index",
+                            -1, "entries=" + liveEntryCount(c, arr));
+                    saveIndexInternal(c, arr, false);
+                }
+                return mergeDuplicatesOnce(c, arr);
+            }
+        }
+        // 有合法空索引（用户删光）不重建，避免删掉的复活。
+        if (primary != null || backup != null || prefs != null) {
+            return primary != null ? primary
+                    : backup != null ? backup : prefs;
+        }
+        JSONArray rebuilt = rebuildIndexFromFiles(c);
+        if (rebuilt.length() > 0) {
+            Box.appendLog("config index rebuilt from files entries="
+                    + rebuilt.length());
+            CoreLog.log(c, "-", "config-recover", "rebuild",
+                    -1, "entries=" + rebuilt.length());
+            saveIndexInternal(c, rebuilt, false);
+        }
+        return rebuilt;
+    }
+
+
+    private static boolean duplicateMergeDone;
+
+    /** 同名不同配置自动编号：xxx、xxx（1）、xxx（2）。 */
+    static String uniqueConfigName(String name,
+            java.util.Collection<String> taken) {
+        String base = name == null || name.trim().isEmpty()
+                ? "subscription" : name.trim();
+        if (!taken.contains(base)) return base;
+        for (int i = 1; ; i++) {
+            String cand = base + "（" + i + "）";
+            if (!taken.contains(cand)) return cand;
+        }
+    }
+
+    /**
+     * 已有重复安全合并（启动一次）：只合并同 ID 的真重复
+     * （改名两个一起变、勾选串联的根因类），优先保留
+     * 当前选中；同订阅链接/同内容但 ID 不同是用户有意
+     * 导入的副本（好友分享），保留并自动编号（1）（2）。
+     * 先落索引再删多余正文，不丢配置。
+     */
+    private static synchronized JSONArray mergeDuplicatesOnce(
+            Context c, JSONArray arr) {
+        if (duplicateMergeDone || arr == null) return arr;
+        duplicateMergeDone = true;
+        try {
+            String selectedId = Prefs.selectedConfig(c);
+            java.util.Map<String, JSONObject> keepByKey =
+                    new java.util.LinkedHashMap<>();
+            java.util.List<JSONObject> entries = new ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o != null) entries.add(o);
+            }
+            java.util.Map<JSONObject, String> keyOf =
+                    new java.util.IdentityHashMap<>();
+            for (JSONObject o : entries) {
+                String id = o.optString("id");
+                // 只合并同 ID 真重复；同链接/同内容不同 ID
+                // 是有意副本，保留并在下面自动编号。
+                String idKey = "id:" + id;
+                JSONObject keeper = keepByKey.get(idKey);
+                if (keeper == null) {
+                    keepByKey.put(idKey, o);
+                    keyOf.put(o, idKey);
+                } else {
+                    keyOf.put(o, "drop:" + System.nanoTime());
+                }
+            }
+            JSONArray out = new JSONArray();
+            java.util.Set<String> names = new HashSet<>();
+            java.util.List<String> dropIds = new ArrayList<>();
+            String keptSelected = "";
+            for (JSONObject o : entries) {
+                String key = keyOf.get(o);
+                if (key == null || key.startsWith("drop:")) {
+                    if (!o.optString("id").equals(selectedId)) {
+                        dropIds.add(o.optString("id"));
+                    }
+                    continue;
+                }
+                String nm = uniqueConfigName(
+                        o.optString("name"), names);
+                o.put("name", nm);
+                names.add(nm);
+                out.put(o);
+                if (o.optString("id").equals(selectedId)) {
+                    keptSelected = selectedId;
+                }
+            }
+            boolean changed = out.length() != arr.length()
+                    || !out.toString().equals(arr.toString());
+            if (changed) {
+                if (!saveIndexInternal(c, out, true)) return arr;
+                java.util.Set<String> keptIds = new HashSet<>();
+                for (int i = 0; i < out.length(); i++) {
+                    keptIds.add(out.optJSONObject(i)
+                            .optString("id"));
+                }
+                for (String drop : dropIds) {
+                    if (keptIds.contains(drop)) continue;
+                    new File(configDir(c), drop + ".json").delete();
+                    new File(configDir(c),
+                            drop + ".json.bak").delete();
+                }
+                if (keptSelected.isEmpty() && out.length() > 0) {
+                    Prefs.setSelectedConfig(c, out.optJSONObject(0)
+                            .optString("id"));
+                }
+                CoreLog.log(c, "-", "config-dedupe", "merged",
+                        -1, "kept=" + out.length());
+            }
+            return out;
+        } catch (Exception e) {
+            return arr;
+        }
+    }
+
+    private static JSONArray rebuildIndexFromFiles(Context c) {
+        JSONArray arr = new JSONArray();
+        File[] files = configDir(c).listFiles((dir, name) ->
+                name.endsWith(".json") && !"index.json".equals(name));
+        if (files == null) return arr;
+        java.util.Arrays.sort(files,
+                java.util.Comparator.comparingLong(File::lastModified));
+        for (File f : files) {
+            String raw = readTextFile(f);
+            if (raw == null) continue;
+            try {
+                new JSONObject(raw);
+            } catch (Exception e) {
+                continue;
+            }
+            String id = f.getName().replaceFirst("\\.json$", "");
+            JSONObject o = new JSONObject();
+            try {
+                o.put("id", id);
+                o.put("name", id);
+                o.put("updated", f.lastModified());
+                o.put("size", f.length());
+            } catch (Exception ignored) { }
+            arr.put(o);
+        }
+        return arr;
+    }
+
+    private static boolean saveIndex(Context c, JSONArray arr) {
+        return saveIndexInternal(c, arr, false);
+    }
+
+    private static synchronized boolean saveIndexInternal(
+            Context c, JSONArray arr, boolean allowEmpty) {
+        if (arr == null) return false;
+        if (!allowEmpty && arr.length() == 0) {
+            // 空状态不许覆盖已有配置索引（掉配置根治）。
+            JSONArray backup = parseIndex(
+                    readTextFile(indexBackupFile(c)));
+            JSONArray prefs = parseIndex(
+                    Prefs.sp(c).getString("configIndex", null));
+            if (liveEntryCount(c, backup) > 0
+                    || liveEntryCount(c, prefs) > 0) {
+                Box.appendLog("config index empty overwrite blocked");
+                CoreLog.log(c, "-", "config-recover",
+                        "empty-overwrite-blocked", -1, "");
+                return false;
+            }
+        }
+        String raw = arr.toString();
+        boolean ok = false;
+        try {
+            writeFileSync(indexFile(c), raw);
+            writeFileSync(indexBackupFile(c), raw);
+            ok = true;
+        } catch (Exception e) {
+            Box.appendLog("config index file save failed: " + e);
+        }
+        boolean prefsOk = Prefs.sp(c).edit()
+                .putString("configIndex", raw).commit();
+        return ok || prefsOk;
+    }
+
+    /** 配置原子落盘：同目录 tmp 写满 fsync 后 rename，
+     *  中途被杀旧配置完好，不截断覆盖。 */
     private static void writeFileSync(File f, String content)
             throws Exception {
-        try (FileOutputStream out = new FileOutputStream(f)) {
-            out.write(content.getBytes(StandardCharsets.UTF_8));
-            out.flush();
-            out.getFD().sync();
+        File dir = f.getParentFile();
+        if (dir != null) dir.mkdirs();
+        File tmp = new File(dir, f.getName() + ".tmp-"
+                + System.nanoTime());
+        try {
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(content.getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                out.getFD().sync();
+            }
+            try {
+                java.nio.file.Files.move(tmp.toPath(), f.toPath(),
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (Exception atomicFail) {
+                java.nio.file.Files.move(tmp.toPath(), f.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            if (tmp.exists()) tmp.delete();
         }
     }
 
@@ -105,21 +347,28 @@ final class Store {
     }
 
     static String read(Context c, String id) {
-        try {
-            File f = new File(configDir(c), id + ".json");
-            FileInputStream in = new FileInputStream(f);
-            byte[] buf = new byte[(int) f.length()];
-            int off = 0;
-            while (off < buf.length) {
-                int n = in.read(buf, off, buf.length - off);
-                if (n < 0) break;
-                off += n;
-            }
-            in.close();
-            return new String(buf, 0, off, StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            return null;
+        File f = new File(configDir(c), id + ".json");
+        String raw = readTextFile(f);
+        if (raw != null && !raw.trim().isEmpty()) {
+            try {
+                new JSONObject(raw);
+                return raw;
+            } catch (Exception ignored) { }
         }
+        File bak = new File(configDir(c), id + ".json.bak");
+        String backup = readTextFile(bak);
+        if (backup != null && !backup.trim().isEmpty()) {
+            try {
+                new JSONObject(backup);
+                writeFileSync(f, backup);
+                Box.appendLog("config content recovered from backup id="
+                        + id);
+                CoreLog.log(c, "-", "config-recover", "content",
+                        -1, "id=" + id);
+                return backup;
+            } catch (Exception ignored) { }
+        }
+        return raw;
     }
 
     // ---- 快照缓存：每秒快照不重读文件、不重解析 JSON ----
@@ -217,34 +466,72 @@ final class Store {
     }
 
     static synchronized ConfigMeta add(Context c, String name, String content) {
-        String id = "c" + System.currentTimeMillis() + "-" + (int) (Math.random() * 100000);
+        return addInternal(c, name, content, false, "");
+    }
+
+    /** 文件原子落盘 + 完整元数据一次提交索引；任一步失败
+     *  清掉新文件并回 null，已有配置不受影响。 */
+    private static synchronized ConfigMeta addInternal(
+            Context c, String name, String content,
+            boolean isSub, String url) {
+        // 同订阅链接/同内容再次导入 = 有意副本（好友分享）：
+        // 不弹窗、不合并，唯一 ID 新增，同名自动编号
+        // xxx（1）、xxx（2），改名/多选各自独立。
+        java.util.Set<String> takenNames = new HashSet<>();
+        for (ConfigMeta old : list(c)) takenNames.add(old.name);
+        name = uniqueConfigName(name, takenNames);
+        String id = "c" + java.util.UUID.randomUUID()
+                .toString().replace("-", "");
+        File file = new File(configDir(c), id + ".json");
         try {
-            writeFileSync(new File(configDir(c), id + ".json"), content);
+            writeFileSync(file, content);
+            writeFileSync(new File(configDir(c), id + ".json.bak"),
+                    content);
         } catch (Exception e) {
             return null;
         }
-        JSONArray arr = index(c);
-        JSONObject o = new JSONObject();
-        try {
-            o.put("id", id);
-            o.put("name", name);
-            o.put("updated", System.currentTimeMillis());
-        } catch (Exception ignored) { }
-        arr.put(o);
-        saveIndex(c, arr);
         ConfigMeta m = new ConfigMeta();
         m.id = id;
         m.name = name;
         m.updated = System.currentTimeMillis();
+        m.isSub = isSub;
+        m.url = url == null ? "" : url;
+        m.autoUpdate = false;
+        m.lastUpdate = isSub ? System.currentTimeMillis() : 0;
+        m.size = content.getBytes(StandardCharsets.UTF_8).length;
+        JSONArray arr = index(c);
+        JSONObject o = new JSONObject();
+        try {
+            putMeta(o, m);
+        } catch (Exception e) {
+            file.delete();
+            return null;
+        }
+        arr.put(o);
+        if (!saveIndex(c, arr) || get(c, id) == null
+                || read(c, id) == null) {
+            file.delete();
+            return null;
+        }
         return m;
     }
 
     static synchronized void rename(Context c, String id, String name) {
         JSONArray arr = index(c);
+        java.util.Set<String> taken = new HashSet<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o != null && !id.equals(o.optString("id"))) {
+                taken.add(o.optString("name"));
+            }
+        }
+        String unique = uniqueConfigName(name, taken);
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
             if (o != null && id.equals(o.optString("id"))) {
-                try { o.put("name", name); } catch (Exception ignored) { }
+                try { o.put("name", unique); }
+                catch (Exception ignored) { }
+                break; // 改名只改一份
             }
         }
         saveIndex(c, arr);
@@ -276,6 +563,7 @@ final class Store {
             JSONObject o = arr.optJSONObject(i);
             if (o != null && meta.id.equals(o.optString("id"))) {
                 try { putMeta(o, meta); } catch (Exception ignored) { }
+                break;
             }
         }
         saveIndex(c, arr);
@@ -284,7 +572,13 @@ final class Store {
     /** 写配置内容并更新 updated/size（订阅更新/手动编辑共用）。 */
     static synchronized boolean writeContent(Context c, String id, String content) {
         try {
-            writeFileSync(new File(configDir(c), id + ".json"), content);
+            File target = new File(configDir(c), id + ".json");
+            String previous = readTextFile(target);
+            if (previous != null && !previous.isEmpty()) {
+                writeFileSync(new File(configDir(c), id + ".json.bak"),
+                        previous);
+            }
+            writeFileSync(target, content);
             ConfigMeta m = get(c, id);
             if (m != null) {
                 m.updated = System.currentTimeMillis();
@@ -299,14 +593,7 @@ final class Store {
 
     static synchronized ConfigMeta addSub(Context c, String name, String url,
                              String content) {
-        ConfigMeta m = add(c, name, content);
-        if (m == null) return null;
-        m.isSub = true;
-        m.url = url;
-        m.lastUpdate = System.currentTimeMillis();
-        m.size = content.getBytes(StandardCharsets.UTF_8).length;
-        saveMeta(c, m);
-        return m;
+        return addInternal(c, name, content, true, url);
     }
 
     static synchronized void delete(Context c, List<String> ids) {
@@ -315,13 +602,14 @@ final class Store {
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
             if (o == null) continue;
-            if (ids.contains(o.optString("id"))) {
-                new File(configDir(c), o.optString("id") + ".json").delete();
-            } else {
-                keep.put(o);
-            }
+            if (!ids.contains(o.optString("id"))) keep.put(o);
         }
-        saveIndex(c, keep);
+        // 先落索引再删正文：中途被杀不复活、不丢其余配置。
+        if (!saveIndexInternal(c, keep, true)) return;
+        for (String id : ids) {
+            new File(configDir(c), id + ".json").delete();
+            new File(configDir(c), id + ".json.bak").delete();
+        }
         if (ids.contains(Prefs.selectedConfig(c))) {
             List<ConfigMeta> rest = list(c);
             Prefs.setSelectedConfig(c, rest.isEmpty() ? "" : rest.get(0).id);
@@ -1830,6 +2118,174 @@ final class Store {
 
     /** 运行副本收尾统一过：jsdelivr 改写、直连解析、共享缓存、
      *  空 direct detour 清洗、selector default 失效修正。 */
+
+    /**
+     * 智能基线优先（v1.04 类修复）：国内站打不开而国外
+     * 正常，根因类是广告/自定义/导入规则排在绕过大陆
+     * 基线之前抢走或拒绝国内域名，且国内 DNS 依赖系统
+     * UDP。基线提到广告/自定义/其余规则之前（服务集
+     * 仍在基线之前：geosite-cn 与 googlevideo 类重叠
+     * 主机先判服务代理，不回退商店卡死问题）；DNS 同序，
+     * 国内域名改国内 DoH 直连解析。不加开关，模式最高。
+     */
+    private static void promoteSmartBaseline(JSONObject root) {
+        try {
+            JSONObject route = root.optJSONObject("route");
+            if (route == null) return;
+            ensureDirect(root);
+            JSONArray rules = route.optJSONArray("rules");
+            if (rules == null) {
+                rules = new JSONArray();
+                route.put("rules", rules);
+            }
+            java.util.List<Object> head = new ArrayList<>();
+            java.util.List<Object> service = new ArrayList<>();
+            java.util.List<Object> baseline = new ArrayList<>();
+            java.util.List<Object> rest = new ArrayList<>();
+            boolean hasSite = false, hasTld = false;
+            for (int i = 0; i < rules.length(); i++) {
+                JSONObject r = rules.optJSONObject(i);
+                if (r == null) { rest.add(rules.opt(i)); continue; }
+                String act = r.optString("action");
+                String t = r.toString().toLowerCase();
+                boolean direct = "direct".equals(
+                        r.optString("outbound"));
+                if ("sniff".equals(act)
+                        || "hijack-dns".equals(act)
+                        || "resolve".equals(act)
+                        || r.optBoolean("ip_is_private")
+                        || t.contains("connectivitycheck")
+                        || t.contains("captive.apple.com")
+                        || t.contains("msftconnecttest")
+                        || (t.contains("package_name")
+                                && t.contains("github.com"))) {
+                    head.add(r);
+                } else if (direct && t.contains("geosite-cn")) {
+                    baseline.add(r); hasSite = true;
+                } else if (direct && t.contains("\".cn\"")) {
+                    baseline.add(r); hasTld = true;
+                } else if (direct && t.contains("geoip-cn")) {
+                    baseline.add(r);
+                } else if (t.contains("geosite-google")
+                        || t.contains("geosite-youtube")
+                        || t.contains("geosite-telegram")
+                        || t.contains("geosite-github")
+                        || t.contains("geosite-microsoft")
+                        || t.contains("geosite-apple")
+                        || t.contains("geosite-steam")
+                        || t.contains("geosite-tiktok")
+                        || t.contains("category-ai")
+                        || t.contains("fcm.googleapis.com")
+                        || t.contains("mtalk.google.com")) {
+                    service.add(r);
+                } else {
+                    rest.add(r);
+                }
+            }
+            if (!hasTld) {
+                JSONObject tld = new JSONObject();
+                tld.put("domain_suffix",
+                        new JSONArray().put(".cn"));
+                tld.put("outbound", "direct");
+                baseline.add(hasSite ? 1 : 0, tld);
+            }
+            JSONArray merged = new JSONArray();
+            for (Object o : head) merged.put(o);
+            for (Object o : service) merged.put(o);
+            for (Object o : baseline) merged.put(o);
+            for (Object o : rest) merged.put(o);
+            route.put("rules", merged);
+            // DNS 同序 + 国内 DoH
+            JSONObject dns = root.optJSONObject("dns");
+            if (dns == null) return;
+            JSONArray servers = dns.optJSONArray("servers");
+            if (servers == null) {
+                servers = new JSONArray();
+                dns.put("servers", servers);
+            }
+            String cnTag = "";
+            java.util.Set<String> tags = new java.util.HashSet<>();
+            for (int i = 0; i < servers.length(); i++) {
+                JSONObject sv = servers.optJSONObject(i);
+                if (sv == null) continue;
+                tags.add(sv.optString("tag"));
+                if ("https".equals(sv.optString("type"))
+                        && "223.5.5.5".equals(
+                                sv.optString("server"))) {
+                    cnTag = sv.optString("tag");
+                }
+            }
+            if (cnTag.isEmpty()) {
+                cnTag = tags.contains("cn-dns")
+                        ? "cn-doh" : "cn-dns";
+                JSONObject sv = new JSONObject();
+                sv.put("type", "https");
+                sv.put("tag", cnTag);
+                sv.put("server", "223.5.5.5");
+                servers.put(sv);
+            }
+            JSONArray dnsRules = dns.optJSONArray("rules");
+            if (dnsRules == null) {
+                dnsRules = new JSONArray();
+                dns.put("rules", dnsRules);
+            }
+            java.util.List<Object> dHead = new ArrayList<>();
+            java.util.List<Object> dService = new ArrayList<>();
+            java.util.List<Object> dBase = new ArrayList<>();
+            java.util.List<Object> dRest = new ArrayList<>();
+            boolean dnsSite = false, dnsTld = false;
+            for (int i = 0; i < dnsRules.length(); i++) {
+                JSONObject r = dnsRules.optJSONObject(i);
+                if (r == null) {
+                    dRest.add(dnsRules.opt(i)); continue;
+                }
+                String t = r.toString().toLowerCase();
+                if (t.contains("\"aaaa\"")
+                        && "reject".equals(
+                                r.optString("action"))) {
+                    dHead.add(r);
+                } else if (t.contains("connectivitycheck")
+                        || t.contains("captive.apple.com")
+                        || t.contains("msftconnecttest")) {
+                    dHead.add(r);
+                } else if (t.contains("geosite-cn")) {
+                    r.put("server", cnTag);
+                    r.remove("action");
+                    dBase.add(r); dnsSite = true;
+                } else if (t.contains("\".cn\"")) {
+                    r.put("server", cnTag);
+                    r.remove("action");
+                    dBase.add(r); dnsTld = true;
+                } else if (t.contains("geosite-google")
+                        || t.contains("geosite-youtube")
+                        || t.contains("geosite-telegram")
+                        || t.contains("geosite-github")
+                        || t.contains("geosite-microsoft")
+                        || t.contains("geosite-apple")
+                        || t.contains("geosite-steam")
+                        || t.contains("geosite-tiktok")
+                        || t.contains("category-ai")) {
+                    dService.add(r);
+                } else {
+                    dRest.add(r);
+                }
+            }
+            if (!dnsTld) {
+                JSONObject tld = new JSONObject();
+                tld.put("domain_suffix",
+                        new JSONArray().put(".cn"));
+                tld.put("server", cnTag);
+                dBase.add(dnsSite ? 1 : 0, tld);
+            }
+            JSONArray dMerged = new JSONArray();
+            for (Object o : dHead) dMerged.put(o);
+            for (Object o : dService) dMerged.put(o);
+            for (Object o : dBase) dMerged.put(o);
+            for (Object o : dRest) dMerged.put(o);
+            dns.put("rules", dMerged);
+        } catch (Exception ignored) { }
+    }
+
     private static String finalizeRuntime(Context c, JSONObject root) {
         try {
             root.remove("_prowl"); // Prowl 元数据不喂内核
@@ -2042,6 +2498,7 @@ final class Store {
                 }
             }
         } catch (Exception ignored) { }
+        if (Prefs.mode(c) == 0) promoteSmartBaseline(root);
         pruneUnreferencedRuleSets(root);
         cleanEmptyDirectDetours(root);
         return root.toString();
@@ -3799,6 +4256,12 @@ final class Store {
         site.put("rule_set", "geosite-cn");
         site.put("outbound", "direct");
         out.put(site);
+        // .cn 顶级域名类兜底：geosite 清单漏收的国内站
+        // （如 juejin.cn 类）不逐站适配，整类直连。
+        JSONObject tld = new JSONObject();
+        tld.put("domain_suffix", new JSONArray().put(".cn"));
+        tld.put("outbound", "direct");
+        out.put(tld);
         JSONObject ip = new JSONObject();
         ip.put("type", "logical");
         ip.put("mode", "and");
@@ -4254,6 +4717,14 @@ final class Store {
             local.put("type", "local");
             local.put("tag", "local");
             servers.put(local);
+            // 国内域名走国内 DoH 直连解析，不依赖系统 UDP
+            // DNS（运营商 DNS 超时/劫持时国内站打不开，
+            // 国外 FakeIP 却正常）；与 mihomo 路同口径。
+            JSONObject cnDnsServer = new JSONObject();
+            cnDnsServer.put("type", "https");
+            cnDnsServer.put("tag", "cn-dns");
+            cnDnsServer.put("server", "223.5.5.5");
+            servers.put(cnDnsServer);
             JSONObject fakeip = new JSONObject();
             fakeip.put("type", "fakeip");
             fakeip.put("tag", "fakeip");
@@ -4264,8 +4735,13 @@ final class Store {
             JSONArray dnsRules = new JSONArray();
             JSONObject cnDns = new JSONObject();
             cnDns.put("rule_set", "geosite-cn");
-            cnDns.put("server", "local");
+            cnDns.put("server", "cn-dns");
             dnsRules.put(cnDns);
+            JSONObject tldDns = new JSONObject();
+            tldDns.put("domain_suffix",
+                    new JSONArray().put(".cn"));
+            tldDns.put("server", "cn-dns");
+            dnsRules.put(tldDns);
             JSONObject fakeRule = new JSONObject();
             fakeRule.put("query_type",
                     new JSONArray().put("A").put("AAAA"));
@@ -4411,8 +4887,10 @@ final class Store {
         JSONArray keepDns = new JSONArray();
         for (int i = 0; i < dnsRules.length(); i++) {
             JSONObject r = dnsRules.optJSONObject(i);
-            if (r != null && r.toString().toLowerCase()
-                    .contains("geosite-cn")) continue;
+            String rt = r == null ? ""
+                    : r.toString().toLowerCase();
+            if (rt.contains("geosite-cn")
+                    || rt.contains("\".cn\"")) continue;
             keepDns.put(dnsRules.opt(i));
         }
         try { dnsObj.put("rules", keepDns); } catch (Exception ignored) { }
@@ -4583,7 +5061,8 @@ final class Store {
                         String t = r.toString().toLowerCase();
                         // 模式最高：智能国内直连不被总开关压过
                         boolean cnDirect = (t.contains("geosite-cn")
-                                || t.contains("geoip-cn"))
+                                || t.contains("geoip-cn")
+                                || t.contains("\".cn\""))
                                 && "direct".equals(r.optString("outbound"));
                         if ("sniff".equals(act) || "hijack-dns".equals(act)
                                 || "resolve".equals(act)

@@ -13,7 +13,7 @@ plain-language rules page.
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v1.02-E91E63)
+![Version](https://img.shields.io/badge/version-v1.08-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20%2B%20mihomo%20%2B%20Concord-16283C)
@@ -24,18 +24,23 @@ plain-language rules page.
 
 <table width="100%">
 <tr><th align="left">Platform</th><th align="left">Direct link</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.02/Prowl-v1.02.apk">Prowl-v1.02.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.08/Prowl-v1.08.apk">Prowl-v1.08.apk</a></td></tr>
 </table>
 
-> v1.02 installs over v1.01 and keeps data. ⚠️ Since v1.00 the package is `com.jamie.prowl`, alongside the older app (`com.jamie.proxy`) with no automatic data migration; older users must re-import configs and grant VPN permission again.
+> v1.08 installs over v1.02 and keeps data. ⚠️ Since v1.00 the package is `com.jamie.prowl`, alongside the older app (`com.jamie.proxy`) with no automatic data migration; older users must re-import configs and grant VPN permission again.
 
-Website: [guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `36eee1608a52cd431ebbff617319cf39`
+Website: [guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `c4057900b141b4d63be1b1f1b0c571d7`
 
-### What's new in v1.02
+### What's new in v1.08 (v1.03–v1.08)
 
-- Config compiler: all three kernels generate through one pipeline with dry-run validation and automatic rollback to the last working config
-- First launch with no config goes straight to the setup guide; import and connect actions all work
-- Redundant no-config card on Home removed; one import entry set only
+- Configs no longer vanish: imports are persisted with backup on success and read back after the system kills the app or you swipe it away; uninstall / clear-data deletes cleanly
+- Smart-mode mainland-direct baseline now runs before ad / custom rules: mainland domains and `.cn` go direct with mainland DoH, foreign traffic still goes through your node
+- Re-importing the same subscription creates copies (1) (2) instead of being blocked; multi-select is independent per copy
+- Fake-connected state fixed: if the VPN is really down and auto-connect is off, reopening shows disconnected
+- Clipboard subscription detection asks first instead of importing silently
+- QQ group link in About, tap to join
+- Forms unified to Apple-style grouped cards; subscription link masked by default with view / copy
+- Activity bubble tags at a glance: mainland `Bypassed`, foreign `Proxied`, exit `direct`
 
 minSdk 29 · Android arm64 · by Su Wanqing
 

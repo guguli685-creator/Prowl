@@ -34,7 +34,7 @@ void main() {
   });
 
   test('DNS分工：policy国内DoH，direct/proxy-server全DoH', () {
-    expect(yaml, contains("'geosite:cn,private':"));
+    expect(yaml, contains("'geosite:cn,private,+.cn':"));
     expect(yaml, contains('direct-nameserver:\\n'));
     expect(yaml, contains('proxy-server-nameserver:\\n'));
     expect(yaml, contains('https://223.5.5.5/dns-query'));
