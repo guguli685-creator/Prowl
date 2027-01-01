@@ -28,10 +28,11 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ActivityPage()));
     await tester.pumpAndSettle();
 
-    // 默认只有一个菜单入口：当前项+计数+箭头，四项不平铺
+    // 右侧三个点开筛选悬浮菜单，搜索收成图标（v1.18）
     expect(find.byKey(const ValueKey('act-filter-menu')), findsOneWidget);
-    expect(find.text('${t('actAll')} 3'), findsOneWidget);
-    expect(find.byIcon(Icons.expand_more), findsOneWidget);
+    expect(find.byKey(const ValueKey('act-search-toggle')), findsOneWidget);
+    expect(find.byIcon(Icons.more_horiz), findsOneWidget);
+    expect(find.text(t('actAll')), findsNothing);
     expect(find.text('${t('actProxy')} 2'), findsNothing);
     expect(find.text('${t('directLabel')} 1'), findsNothing);
     // 列表本身不变：连接行照常显示
@@ -40,16 +41,16 @@ void main() {
     // 点开菜单：四项带各自计数，选中打勾
     await tester.tap(find.byKey(const ValueKey('act-filter-menu')));
     await tester.pumpAndSettle();
-    expect(find.text('${t('actAll')} 3'), findsWidgets);
+    expect(find.text(t('actAll')), findsWidgets);
     expect(find.text('${t('actProxy')} 2'), findsOneWidget);
     expect(find.text('${t('directLabel')} 1'), findsOneWidget);
     expect(find.text('${t('connClosed')} 1'), findsOneWidget);
     expect(find.byIcon(Icons.check), findsOneWidget);
 
-    // 点选直连：菜单收起、入口更新、原筛选生效
+    // 点选直连：菜单收起、原筛选生效
     await tester.tap(find.byKey(const ValueKey('act-filter-direct')));
     await tester.pumpAndSettle();
-    expect(find.text('${t('directLabel')} 1'), findsOneWidget);
+    expect(find.text('${t('directLabel')} 1'), findsNothing);
     expect(find.text('${t('actProxy')} 2'), findsNothing);
     expect(find.textContaining('c.example.cn:443'), findsOneWidget);
     expect(find.textContaining('a.qq.com:443'), findsNothing);

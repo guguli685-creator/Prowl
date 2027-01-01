@@ -7,7 +7,9 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.BufferedReader;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -162,10 +164,15 @@ final class MihomoEngine {
             closedKeep.clear();
         }
         records = new ArrayList<>();
+        DnsLedger.clear();
         pollThread = new Thread(() -> pollLoop(myGen),
                 "mihomo-poll");
         pollThread.setDaemon(true);
         pollThread.start();
+        Thread logThread = new Thread(() -> dnsLogLoop(myGen),
+                "mihomo-dns-log");
+        logThread.setDaemon(true);
+        logThread.start();
         probeOutbound(c, entry, myGen);
         return null;
     }
@@ -313,6 +320,7 @@ final class MihomoEngine {
         running = false;
         MihomoNative.stop();
         records = new ArrayList<>();
+        DnsLedger.clear();
         synchronized (connSeen) {
             connSeen.clear();
             closedKeep.clear();
@@ -350,6 +358,67 @@ final class MihomoEngine {
             catch (InterruptedException e) { return "interrupted"; }
         }
         return last;
+    }
+
+    /** DNS 记录采集：/logs?level=info 流式读 [DNS] 行，
+     *  代次守卫，断线 1s→10s 退避重连，首连/首败落
+     *  一条 CoreLog dns-log 判流是否连上。 */
+    private static void dnsLogLoop(int myGen) {
+        long backoff = 1000;
+        boolean logged = false;
+        while (running && myGen == gen) {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(
+                        "http://127.0.0.1:" + controllerPort
+                                + "/logs?level=info")
+                        .openConnection();
+                conn.setConnectTimeout(2000);
+                conn.setReadTimeout(0);
+                if (!secret.isEmpty()) {
+                    conn.setRequestProperty("Authorization",
+                            "Bearer " + secret);
+                }
+                int code = conn.getResponseCode();
+                if (code >= 400) {
+                    throw new Exception("mihomo logs " + code);
+                }
+                if (!logged) {
+                    logged = true;
+                    CoreLog.log(appContext, "mihomo", "dns-log",
+                            "ok", -1, "stream connected");
+                }
+                backoff = 1000;
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(conn.getInputStream(),
+                                StandardCharsets.UTF_8))) {
+                    String line;
+                    while (running && myGen == gen
+                            && (line = br.readLine()) != null) {
+                        String payload = line;
+                        try {
+                            JSONObject o = new JSONObject(line);
+                            payload = o.optString("payload", line);
+                        } catch (Throwable ignored) { }
+                        if (payload.contains("[DNS]")) {
+                            DnsLedger.ingest("mihomo", payload);
+                        }
+                    }
+                }
+            } catch (Throwable e) {
+                if (!logged) {
+                    logged = true;
+                    CoreLog.log(appContext, "mihomo", "dns-log",
+                            "fail", -1, String.valueOf(e));
+                }
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+            if (!running || myGen != gen) return;
+            try { Thread.sleep(backoff); }
+            catch (InterruptedException e) { return; }
+            backoff = Math.min(backoff * 2, 10000);
+        }
     }
 
     private static void pollLoop(int myGen) {

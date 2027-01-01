@@ -580,6 +580,8 @@ const _str = <String, List<String>>{
   'kernelMem': ['内核', 'Core', 'コア', '코어'],
   'goroutines': ['协程', 'Goroutines', 'ゴルーチン', '고루틴'],
   'connections': ['条连接', 'connections', '接続', '연결'],
+  'actConnections': ['连接', 'Connections', '接続', '연결'],
+  'noDns': ['暂无 DNS 记录', 'No DNS records', 'DNS 記録がありません', 'DNS 기록 없음'],
   'noActivity': ['暂无连接', 'No connections', '接続がありません', '연결 없음'],
   'connActive': ['活跃中', 'Active', '通信中', '활성'],
   'connConnected': ['已联通', 'Connected', '接続済み', '연결됨'],
@@ -771,11 +773,9 @@ const _str = <String, List<String>>{
   'kernelCapQuic': ['屏蔽 QUIC', 'Block QUIC', 'QUIC ブロック', 'QUIC 차단'],
   'kernelCapPerApp': ['分应用代理', 'Per-app proxy', 'アプリ別プロキシ', '앱별 프록시'],
   'diagAddress': ['地址', 'Address', 'アドレス', '주소'],
-  'actConnections': ['连接', 'Connections', '接続', '연결'],
   'actAll': ['全部', 'All', 'すべて', '전체'],
   'actProxy': ['代理', 'Proxy', 'プロキシ', '프록시'],
   'actSearch': ['搜索域名或应用', 'Search domain or app', 'ドメイン・アプリ検索', '도메인·앱 검색'],
-  'actNoDns': ['暂无 DNS 记录', 'No DNS records yet', 'DNS 記録なし', 'DNS 기록 없음'],
   'actJustNow': ['刚刚', 'Just now', 'たった今', '방금'],
   'setConnDiag': ['连接与诊断', 'Connection & diagnostics', '接続と診断', '연결 및 진단'],
   'setNetwork': ['网络与订阅', 'Network & subscriptions', 'ネットワークと購読', '네트워크 및 구독'],
@@ -988,16 +988,16 @@ const _str = <String, List<String>>{
     'Java · TUN 및 구독',
   ],
   'aboutText': [
-    'v1.16：修 mihomo/Concord 启动失败回退，智能模式 DNS 的 .cn 不再误写进 geosite 列表。v1.15：配置窗口滚回 v1.09 原样，导入三行直显、点选关窗；活动筛选单菜单与活跃计数同源保留。v1.09：点当前配置底部弹窗选配置/导入，不跳页。v1.08：活动详情去重，判定标签只留顶部一处。v1.07：活动连接加生效判定标签，国内直连、国外代理、没生效一眼可见。v1.06：MTU 改苹果设置行式与等宽分段预设，范围小字移卡下。v1.05：同订阅再次导入直接生成副本并自动编号（1）（2），不弹窗限制分享；剪贴板同链接自动复制、异链接弹窗确认。智能模式国内站真直连，配置编译器三核统一生成、校验失败自动回滚。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'v1.16: Fixed mihomo/Concord startup fallback; .cn is no longer written into the geosite list in smart-mode DNS. v1.15: Config sheet rolled back to the v1.09 form, three import rows shown directly, tap to switch and close; activity filter menu and active counts kept. v1.09: Tap the current config for a bottom sheet to switch or import, no page jump. v1.08: Activity details deduped; the verdict label appears once at the top. v1.07: Activity connections now carry verdict labels for China bypass, proxy, and not-working cases. v1.06: MTU uses an Apple settings row with equal segmented presets. v1.05: re-importing the same subscription creates a numbered copy (1)(2) with no blocking prompt; clipboard duplicates copy automatically, new links ask first. Smart mode keeps domestic sites direct; config compiler unifies all three cores with rollback. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'v1.16：mihomo/Concord の起動失敗を修正。スマート DNS で .cn を geosite 一覧に誤記しない。v1.15：設定シートは v1.09 の形に戻し、読み込み三行を直接表示、タップで切替して閉じる。アクティビティのフィルタメニューと接続数は維持。v1.09：現在の設定をタップすると下部シートで切替・読み込み。v1.08：アクティビティ詳細の重複を整理し、判定ラベルは上部に一度だけ表示。v1.07：アクティビティ接続に有効判定ラベルを追加。v1.06：MTU を Apple 設定行と等幅セグメントに変更。v1.05：同じ購読の再読み込みは番号付きコピー（1）（2）を作成し、共有を妨げません。クリップボードの同一リンクは自動コピー、新規リンクは確認します。スマート国内直結と設定コンパイラ三コア一本化・自動復元。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'v1.16: mihomo/Concord 시작 실패 수정. 스마트 DNS에서 .cn을 geosite 목록에 잘못 쓰지 않음. v1.15: 설정 시트를 v1.09 형태로 되돌리고 가져오기 세 줄을 직접 표시, 눌러 전환 후 닫힘. 활동 필터 메뉴와 연결 수는 유지. v1.09: 현재 설정을 누르면 하단 시트에서 전환·가져오기. v1.08: 활동 상세 중복 정리, 판정 라벨은 상단에 한 번만 표시. v1.07: 활동 연결에 작동 판정 라벨 추가. v1.06: MTU를 Apple 설정 행과 등폭 세그먼트로 변경. v1.05: 같은 구독을 다시 가져오면 번호 복사본(1)(2)을 만들며 공유를 막지 않습니다. 클립보드 동일 링크는 자동 복사, 새 링크는 먼저 확인합니다. 스마트 국내 직결과 설정 컴파일러 세 코어 일원화·자동 복원. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.20：活动页 DNS 页签采集真实 DNS 查询记录。v1.19：修配置窗口三个点压小白条、恢复上拉。v1.18：配置窗口顶栏三个点悬浮菜单导入，高度贴内容。v1.17：配置窗口布局统一，每行可进编辑、长按多选；活动全部不带重复计数。v1.16：修 mihomo/Concord 启动失败回退，智能模式 DNS 的 .cn 不再误写进 geosite 列表。v1.15：配置窗口滚回 v1.09 原样，导入三行直显、点选关窗；活动筛选单菜单与活跃计数同源保留。v1.09：点当前配置底部弹窗选配置/导入，不跳页。v1.08：活动详情去重，判定标签只留顶部一处。v1.07：活动连接加生效判定标签，国内直连、国外代理、没生效一眼可见。v1.06：MTU 改苹果设置行式与等宽分段预设，范围小字移卡下。v1.05：同订阅再次导入直接生成副本并自动编号（1）（2），不弹窗限制分享；剪贴板同链接自动复制、异链接弹窗确认。智能模式国内站真直连，配置编译器三核统一生成、校验失败自动回滚。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.20: Activity DNS tab collects real DNS query records. v1.19: Fixed config sheet overflow overlapping handle, drag-up restored. v1.18: Config sheet import via top-bar overflow floating menu, height fits content. v1.17: Config sheet layout unified, per-row edit and long-press multi-select; activity All no longer repeats the count. v1.16: Fixed mihomo/Concord startup fallback; .cn is no longer written into the geosite list in smart-mode DNS. v1.15: Config sheet rolled back to the v1.09 form, three import rows shown directly, tap to switch and close; activity filter menu and active counts kept. v1.09: Tap the current config for a bottom sheet to switch or import, no page jump. v1.08: Activity details deduped; the verdict label appears once at the top. v1.07: Activity connections now carry verdict labels for China bypass, proxy, and not-working cases. v1.06: MTU uses an Apple settings row with equal segmented presets. v1.05: re-importing the same subscription creates a numbered copy (1)(2) with no blocking prompt; clipboard duplicates copy automatically, new links ask first. Smart mode keeps domestic sites direct; config compiler unifies all three cores with rollback. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.20：アクティビティ DNS タブに実際の DNS クエリ記録を表示。v1.19：設定シートのメニュー位置とドラッグ修正。v1.18：設定シート上部メニューからインポート。v1.17：設定シートのレイアウト統一、行ごと編集と長押し複数選択。v1.16：mihomo/Concord の起動失敗を修正。スマート DNS で .cn を geosite 一覧に誤記しない。v1.15：設定シートは v1.09 の形に戻し、読み込み三行を直接表示、タップで切替して閉じる。アクティビティのフィルタメニューと接続数は維持。v1.09：現在の設定をタップすると下部シートで切替・読み込み。v1.08：アクティビティ詳細の重複を整理し、判定ラベルは上部に一度だけ表示。v1.07：アクティビティ接続に有効判定ラベルを追加。v1.06：MTU を Apple 設定行と等幅セグメントに変更。v1.05：同じ購読の再読み込みは番号付きコピー（1）（2）を作成し、共有を妨げません。クリップボードの同一リンクは自動コピー、新規リンクは確認します。スマート国内直結と設定コンパイラ三コア一本化・自動復元。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.20: 활동 DNS 탭에 실제 DNS 쿼리 기록 표시. v1.19: 설정 시트 메뉴 위치와 드래그 수정. v1.18: 설정 시트 상단 메뉴에서 가져오기. v1.17: 설정 시트 레이아웃 통일, 행별 편집과 길게 눌러 다중 선택. v1.16: mihomo/Concord 시작 실패 수정. 스마트 DNS에서 .cn을 geosite 목록에 잘못 쓰지 않음. v1.15: 설정 시트를 v1.09 형태로 되돌리고 가져오기 세 줄을 직접 표시, 눌러 전환 후 닫힘. 활동 필터 메뉴와 연결 수는 유지. v1.09: 현재 설정을 누르면 하단 시트에서 전환·가져오기. v1.08: 활동 상세 중복 정리, 판정 라벨은 상단에 한 번만 표시. v1.07: 활동 연결에 작동 판정 라벨 추가. v1.06: MTU를 Apple 설정 행과 등폭 세그먼트로 변경. v1.05: 같은 구독을 다시 가져오면 번호 복사본(1)(2)을 만들며 공유를 막지 않습니다. 클립보드 동일 링크는 자동 복사, 새 링크는 먼저 확인합니다. 스마트 국내 직결과 설정 컴파일러 세 코어 일원화·자동 복원. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'aboutTextTest': [
-    'v1.16-test 测试版：修 mihomo/Concord 启动失败回退验证。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'v1.16-test: mihomo/Concord startup fallback fix. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'v1.16-test：mihomo/Concord 起動失敗修正の検証。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'v1.16-test: mihomo/Concord 시작 실패 수정 검증. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.20-test 测试版：DNS 记录采集验证。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.20-test: DNS record collection. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.20-test：DNS 記録収集の検証。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.20-test: DNS 기록 수집 검증. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'startFailed': ['启动失败', 'Failed to start', '起動に失敗', '시작 실패'],
   'reloadFailed': ['重载失败', 'Reload failed', '再読み込み失敗', '다시 로드 실패'],
@@ -3983,12 +3983,11 @@ Future<bool> importLinkAction(BuildContext context) async {
   }
 }
 
-/// 当前配置底部弹窗（v1.09 原样，v1.15 按 Jamie 决定滚回）：
-/// 首页点当前配置开底部窗口不跳页；窗口里配置列表点选真
-/// 切换并关窗、当前打勾；导入三行在窗口里直接显示，点哪行
-/// 走原导入动作；配置页点配置行同款窗口。拖到哪停哪无吸附、
-/// 无标题×、灰底分组白卡、高度随配置数。单实例守卫与系统层
-/// 隐形保留（防叠层，是修 bug 不是改样子）。
+/// 当前配置底部弹窗：首页点当前配置开底部窗口不跳页；
+/// 配置列表点选真切换并关窗、当前打勾，每行铅笔进编辑，
+/// 长按进多选（蓝勾圆+完成+底部全选/已选/删除，与配置
+/// 页同一套）；顶栏三个点悬浮菜单导入。无
+/// 标题×、灰底分组白卡、高度贴内容。单实例守卫保留。
 bool _configSheetOpen = false;
 bool _groupSheetOpen = false;
 
@@ -3998,9 +3997,11 @@ Future<void> showConfigSheet(BuildContext context) {
   _configSheetOpen = true;
   final count = _snap.value.list('configs').length;
   final screenH = MediaQuery.sizeOf(context).height;
-  // 高度随配置数：手柄 + 配置卡 + 导入卡三行 + 间距/安全区
-  final contentH = 28.0 + (count > 0 ? count * 56.0 + 16 : 0) + 3 * 52.0 + 32;
-  final initial = (contentH / screenH).clamp(0.3, 0.85);
+  final bottomPad = MediaQuery.paddingOf(context).bottom;
+  // 初始高度贴内容（顶栏44+配置行约68/行+底距），可上拉展开
+  final contentH = 44.0 + count * 68.0 + 16 + bottomPad;
+  final initial = (contentH / screenH).clamp(0.18, 0.85);
+  final sheetCtl = DraggableScrollableController();
   return _showProwlSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -4009,142 +4010,358 @@ Future<void> showConfigSheet(BuildContext context) {
     barrierColor: Colors.black.withValues(alpha: 0.45),
     shape: _shellSheetShape,
     builder: (ctx) => DraggableScrollableSheet(
+      controller: sheetCtl,
       initialChildSize: initial,
-      minChildSize: 0.25,
-      maxChildSize: 0.92,
+      minChildSize: 0.18,
+      maxChildSize: 1.0,
       snap: false,
       expand: false,
-      builder: (ctx, scrollController) {
-        final cs = Theme.of(ctx).colorScheme;
-        return Container(
-          key: const ValueKey('config-sheet'),
-          decoration: BoxDecoration(
-            color: cs.surface,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(_sheetRadius.value),
-            ),
-          ),
-          child: Column(
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                key: const ValueKey('sheet-handle'),
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: cs.outlineVariant,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              Expanded(
-                child: ValueListenableBuilder<Snap>(
-                  valueListenable: _snap,
-                  builder: (ctx, snap, _) {
-                    final configs = snap.list('configs');
-                    final bottomPad = MediaQuery.paddingOf(ctx).bottom;
-                    void import(void Function() action) {
-                      Navigator.of(ctx).pop();
-                      action();
-                    }
-
-                    return ListView(
-                      controller: scrollController,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(
-                        _s16,
-                        14,
-                        _s16,
-                        bottomPad + 16,
-                      ),
-                      children: [
-                        if (configs.isNotEmpty) ...[
-                          _card(ctx, [
-                            for (final raw in configs)
-                              _configSheetRow(ctx, snap, raw as Map, () async {
-                                await _call('selectConfig', {
-                                  'id': raw['id'] as String? ?? '',
-                                });
-                                await _refresh();
-                                if (context.mounted) {
-                                  Navigator.of(context).pop();
-                                }
-                              }),
-                          ]),
-                          const SizedBox(height: 16),
-                        ],
-                        _card(ctx, [
-                          _row(
-                            ctx,
-                            key: const ValueKey('config-import-file'),
-                            icon: Icons.folder_open_outlined,
-                            title: t('importFile'),
-                            onTap: () =>
-                                import(() => importFileAction(context)),
-                          ),
-                          _row(
-                            ctx,
-                            key: const ValueKey('config-import-clipboard'),
-                            icon: Icons.content_paste,
-                            title: t('importClipboard'),
-                            onTap: () =>
-                                import(() => importPasteAction(context)),
-                          ),
-                          _row(
-                            ctx,
-                            key: const ValueKey('config-import-url'),
-                            icon: Icons.link,
-                            title: t('importUrl'),
-                            onTap: () =>
-                                import(() => importLinkAction(context)),
-                          ),
-                        ]),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (ctx, scrollController) => _ConfigSheetBody(
+        outer: context,
+        scrollController: scrollController,
+        sheetController: sheetCtl,
+      ),
     ),
   ).whenComplete(() => _configSheetOpen = false);
 }
 
-/// 配置窗口行（v1.09）：图标块、名称、剩余/节点数副标题、
-/// 当前右侧打勾；点选切换关窗，无铅笔、无长按多选。
-Widget _configSheetRow(
-  BuildContext context,
-  Snap snap,
-  Map c,
-  VoidCallback onSelect,
-) {
-  final id = c['id'] as String? ?? '';
-  final isCurrent = id == snap.str('selectedConfigId');
-  final isSub = c['isSub'] == true;
-  final subtitle = isSub
-      ? _subCardText(c['subInfo'] as String? ?? '')
-      : t('nodesN')
-            .replaceAll('%d', '${(c['nodeCount'] as num?)?.toInt() ?? 0}');
-  return _row(
-    context,
-    key: ValueKey('config-row-$id'),
-    icon: isSub ? Icons.cloud_download_outlined : Icons.description_outlined,
-    title: c['name'] as String? ?? '',
-    subtitle: subtitle.isEmpty ? null : subtitle,
-    strong: isCurrent,
-    selected: isCurrent,
-    singleLine: true,
-    trailing: isCurrent
-        ? _optIcon(
-            Icons.check,
-            key: const ValueKey('config-check'),
-            size: _iconRow,
-            color: Theme.of(context).colorScheme.primary,
-          )
-        : null,
-    onTap: onSelect,
-  );
+class _ConfigSheetBody extends StatefulWidget {
+  final BuildContext outer;
+  final ScrollController scrollController;
+  final DraggableScrollableController sheetController;
+  const _ConfigSheetBody({
+    required this.outer,
+    required this.scrollController,
+    required this.sheetController,
+  });
+  @override
+  State<_ConfigSheetBody> createState() => _ConfigSheetBodyState();
+}
+
+class _ConfigSheetBodyState extends State<_ConfigSheetBody> {
+  bool _edit = false;
+  final _selected = <String>{};
+
+  void _exitEdit() => setState(() {
+    _edit = false;
+    _selected.clear();
+  });
+
+  Widget _multiBar(List configs) {
+    final cs = Theme.of(context).colorScheme;
+    final allSelected =
+        configs.isNotEmpty && _selected.length >= configs.length;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        _s16,
+        _s6,
+        _s16,
+        MediaQuery.paddingOf(context).bottom + _s10,
+      ),
+      child: Container(
+        height: 64,
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: cs.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Center(
+                child: TextButton(
+                  key: const ValueKey('config-sheet-select-all'),
+                  onPressed: () => setState(() {
+                    if (allSelected) {
+                      _selected.clear();
+                    } else {
+                      _selected
+                        ..clear()
+                        ..addAll(
+                          configs.map((c) => (c as Map)['id'] as String),
+                        );
+                    }
+                  }),
+                  child: Text(
+                    allSelected ? t('deselectAll') : t('selectAll'),
+                    maxLines: 1,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                t('selectedN').replaceAll('%d', '${_selected.length}'),
+                maxLines: 1,
+                textAlign: TextAlign.center,
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: TextButton(
+                  key: const ValueKey('config-sheet-delete'),
+                  onPressed: _selected.isEmpty
+                      ? null
+                      : () async {
+                          await _call('deleteConfigs', {
+                            'ids': _selected.toList(),
+                          });
+                          if (!mounted) return;
+                          _exitEdit();
+                          await _refresh();
+                        },
+                  child: Text(
+                    t('delete'),
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: _selected.isEmpty
+                          ? cs.onSurfaceVariant.withValues(alpha: 0.5)
+                          : cs.error,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('config-sheet'),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(_sheetRadius.value),
+        ),
+      ),
+      child: ValueListenableBuilder<Snap>(
+        valueListenable: _snap,
+        builder: (ctx, snap, _) {
+          final configs = snap.list('configs');
+          if (_edit) {
+            final ids = configs.map((c) => (c as Map)['id']).toSet();
+            _selected.retainWhere(ids.contains);
+          }
+          final bottomPad = MediaQuery.paddingOf(ctx).bottom;
+          // 高度贴内容：不用可拖拽表撑高，内容多高窗口多高；
+          // 顶栏右侧三个点开悬浮菜单导入（Jamie 2027-01-01）
+          return Column(
+            children: [
+              GestureDetector(
+                // 小白条/顶栏可拖：上拉满屏无上限，下拉关闭
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragUpdate: (d) {
+                  final h = MediaQuery.sizeOf(context).height;
+                  final next = (widget.sheetController.size - d.delta.dy / h)
+                      .clamp(0.18, 1.0);
+                  widget.sheetController.jumpTo(next);
+                },
+                onVerticalDragEnd: (d) {
+                  final v = d.primaryVelocity ?? 0;
+                  if (v > 700 && widget.sheetController.size < 0.4) {
+                    Navigator.of(context).pop();
+                  } else if (v < -700) {
+                    widget.sheetController.animateTo(
+                      1.0,
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                    );
+                  }
+                },
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        key: const ValueKey('sheet-handle'),
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: cs.outlineVariant,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      Positioned(
+                        // 与下方铅笔同一列（Jamie 2027-01-01）
+                        right: 12,
+                        child: _edit
+                            ? TextButton(
+                                key: const ValueKey('config-sheet-done'),
+                                onPressed: _exitEdit,
+                                child: Text(t('done')),
+                              )
+                            : PopupMenuButton<String>(
+                                key: const ValueKey('config-import-menu'),
+                                icon: const Icon(Icons.more_horiz),
+                                tooltip: t('importTitle'),
+                                onSelected: (v) {
+                                  Navigator.of(ctx).pop();
+                                  if (!widget.outer.mounted) return;
+                                  if (v == 'file') {
+                                    importFileAction(widget.outer);
+                                  } else if (v == 'clipboard') {
+                                    importPasteAction(widget.outer);
+                                  } else {
+                                    importLinkAction(widget.outer);
+                                  }
+                                },
+                                itemBuilder: (ctx) => [
+                                  PopupMenuItem(
+                                    value: 'file',
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.folder_open_outlined,
+                                          size: _iconRow,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Text(t('importFile')),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'clipboard',
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.content_paste,
+                                          size: _iconRow,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Text(t('importClipboard')),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'url',
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.link, size: _iconRow),
+                                        const SizedBox(width: 12),
+                                        Text(t('importUrl')),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  controller: widget.scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    _s16,
+                    0,
+                    _s16,
+                    _edit ? 12 : bottomPad + 16,
+                  ),
+                  children: [
+                    if (configs.isNotEmpty)
+                      _sheetCard(ctx, [
+                        for (final raw in configs)
+                          _configSheetRow(ctx, snap, raw as Map),
+                      ]),
+                  ],
+                ),
+              ),
+              if (_edit) _multiBar(configs),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// 配置窗口行：图标块、名称、副标题、当前打勾、铅笔进
+  /// 编辑；点选切换关窗，长按进多选（与配置页同一套）。
+  Widget _configSheetRow(BuildContext context, Snap snap, Map c) {
+    final id = c['id'] as String? ?? '';
+    final isCurrent = id == snap.str('selectedConfigId');
+    final isSub = c['isSub'] == true;
+    final subtitle = isSub
+        ? _subCardText(c['subInfo'] as String? ?? '')
+        : t('nodesN')
+              .replaceAll('%d', '${(c['nodeCount'] as num?)?.toInt() ?? 0}');
+    if (_edit) {
+      final picked = _selected.contains(id);
+      return _row(
+        context,
+        key: ValueKey('config-row-$id'),
+        leading: SizedBox(
+          width: 32,
+          child: Center(child: _checkCircle(context, picked)),
+        ),
+        title: c['name'] as String? ?? '',
+        subtitle: subtitle.isEmpty ? null : subtitle,
+        strong: isCurrent,
+        singleLine: true,
+        onTap: () =>
+            setState(() => picked ? _selected.remove(id) : _selected.add(id)),
+      );
+    }
+    return _row(
+      context,
+      key: ValueKey('config-row-$id'),
+      icon: isSub ? Icons.cloud_download_outlined : Icons.description_outlined,
+      title: c['name'] as String? ?? '',
+      subtitle: subtitle.isEmpty ? null : subtitle,
+      strong: isCurrent,
+      selected: isCurrent,
+      singleLine: true,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isCurrent)
+            _optIcon(
+              Icons.check,
+              key: const ValueKey('config-check'),
+              size: _iconRow,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          IconButton(
+            key: ValueKey('config-edit-$id'),
+            icon: _optIcon(Icons.edit_outlined, size: _iconAction),
+            tooltip: t('editConfig'),
+            onPressed: () {
+              Navigator.of(context).pop();
+              if (widget.outer.mounted) {
+                Navigator.push(
+                  widget.outer,
+                  _route(
+                    widget.outer,
+                    isSub
+                        ? SubscriptionEditPage(config: c)
+                        : ConfigEditorPage(config: c),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+      onTap: () async {
+        final nav = Navigator.of(context);
+        await _call('selectConfig', {'id': id});
+        await _refresh();
+        if (mounted) nav.pop();
+      },
+      onLongPress: () => setState(() {
+        _edit = true;
+        _selected.add(id);
+      }),
+    );
+  }
 }
 
 /// 打开旧包 com.jamie.proxy；旧沙盒读不到，只给真跳转，
@@ -4189,6 +4406,7 @@ Widget _card(
   BuildContext context,
   List<Widget> children, {
   double dividerIndent = _s16 + 32 + 10,
+  double? radius,
 }) {
   final divider = Divider(
     height: 1,
@@ -4204,9 +4422,18 @@ Widget _card(
   // mainAxisSize.min：底部窗口里按内容自适应高度，
   // 不撑满窗口留大片空白（Jamie 截图 bug，全 app 同修）
   return Card(
+    shape: radius == null
+        ? null
+        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
     child: Column(mainAxisSize: MainAxisSize.min, children: rows),
   );
 }
+
+/// 底部窗口内卡片：窗口圆角减内距的同心档（16），不用
+/// 页面卡的 28——单行卡会成胶囊、与多行卡形状不一
+/// （Jamie 2027-01-01 截图）。同类窗口统一走这里。
+Widget _sheetCard(BuildContext context, List<Widget> children) =>
+    _card(context, children, radius: 16);
 
 /// 苹果分组表单模板（全 app 同类输入统一）：灰底页上
 /// 分组白卡、行内标签+输入、发丝分隔、输入无填充底，
@@ -7839,7 +8066,7 @@ class _CustomRoutesPageState extends State<CustomRoutesPage> {
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s16),
-          child: _card(ctx, [
+          child: _sheetCard(ctx, [
             _row(
               ctx,
               icon: Icons.folder_open_outlined,
@@ -7926,7 +8153,7 @@ class _CustomRoutesPageState extends State<CustomRoutesPage> {
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s16),
-          child: _card(ctx, [
+          child: _sheetCard(ctx, [
             _row(
               ctx,
               icon: Icons.save_alt_outlined,
@@ -7958,7 +8185,7 @@ class _CustomRoutesPageState extends State<CustomRoutesPage> {
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s16),
-          child: _card(ctx, [
+          child: _sheetCard(ctx, [
             _row(
               ctx,
               icon: Icons.add,
@@ -8346,7 +8573,7 @@ class _CustomRoutesPageState extends State<CustomRoutesPage> {
                       ),
                     ]),
                     const SizedBox(height: _s10),
-                    _card(ctx, [
+                    _sheetCard(ctx, [
                       _row(
                         ctx,
                         icon: Icons.apps_outlined,
@@ -10905,7 +11132,7 @@ void _showConnDiagnosis(BuildContext context, Map c) {
 /// DNS 记录判定（三核同一口径）：协议/出口为 dns、目标
 /// 53 端口，或内核内部 DoH 上游连接（mihomo/Concord
 /// fallback 1.1.1.1、8.8.8.8:443，无域名/无应用/无 uid）。
-/// 内部 DNS 只进 DNS 页，不刷连接列表；用户应用自己连
+/// 内部 DNS 不进连接列表；用户应用自己连
 /// 同一地址（有应用/uid）仍是普通连接，不误归。
 bool connIsDns(Map c) {
   final proto = '${c['protocol'] ?? ''}'.toLowerCase();
@@ -11192,11 +11419,10 @@ class ConnRow extends StatelessWidget {
   }
 }
 
-/// 活动页：连接/DNS 分段（吸收 FlClash 请求页结构，
-/// 样式咱们自己的）。连接可按全部/代理/直连/已断开筛选，
-/// 时间倒序+相对时间分组，顶部搜索。内部 DNS/DoH 连接
-/// 只进 DNS 页（connIsDns 三核同一判定），连接页只留
-/// 用户连接，计数同口径；无记录如实空状态。
+/// 活动页：只有连接列表（Jamie 2027-01-01 删 DNS 页签，
+/// 默认连接）。可按全部/代理/直连/已断开筛选，时间倒序
+/// +相对时间分组，标题栏搜索。内部 DNS/DoH 连接仍排除
+/// （connIsDns 三核同一判定），不污染列表。
 class ActivityPage extends StatefulWidget {
   const ActivityPage({super.key});
   @override
@@ -11207,6 +11433,7 @@ class _ActivityPageState extends State<ActivityPage> {
   int _tab = _keepActivityTab;
   String _filter = _keepActivityFilter;
   String _query = _keepActivityQuery;
+  bool _searchOpen = _keepActivityQuery.isNotEmpty;
   late final _queryCtl = TextEditingController(text: _keepActivityQuery);
   @override
   void dispose() {
@@ -11227,11 +11454,106 @@ class _ActivityPageState extends State<ActivityPage> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // 搜索与筛选放标题栏右上角（Jamie 2027-01-01），不挤胶囊
+    final userConnsTop = _snap.value
+        .list('connections')
+        .where((c) => !connIsDns(c as Map))
+        .toList();
+    final filterOptions = <(String, String, int?)>[
+      ('all', t('actAll'), null),
+      (
+        'proxy',
+        t('actProxy'),
+        userConnsTop.where((raw) {
+          final out = '${(raw as Map)['outbound'] ?? ''}'.toLowerCase();
+          return out != 'direct' && out != 'block';
+        }).length,
+      ),
+      (
+        'direct',
+        t('directLabel'),
+        userConnsTop
+            .where(
+              (raw) =>
+                  '${(raw as Map)['outbound'] ?? ''}'.toLowerCase() == 'direct',
+            )
+            .length,
+      ),
+      (
+        'closed',
+        t('connClosed'),
+        userConnsTop
+            .where((raw) => (((raw as Map)['closedAt'] as num?) ?? 0) > 0)
+            .length,
+      ),
+    ];
+    final currentFilter = filterOptions.firstWhere(
+      (o) => o.$1 == _filter,
+      orElse: () => filterOptions.first,
+    );
     return Scaffold(
       appBar: AppBar(
         leading: _backButton(context),
         title: Text(t('activity')),
         elevation: 0,
+        actions: [
+          IconButton(
+            key: const ValueKey('act-search-toggle'),
+            icon: Icon(_searchOpen ? Icons.search_off : Icons.search),
+            tooltip: t('actSearch'),
+            color: _query.isNotEmpty ? cs.primary : null,
+            onPressed: () => setState(() {
+              _searchOpen = !_searchOpen;
+              if (!_searchOpen) {
+                _query = '';
+                _queryCtl.clear();
+              }
+            }),
+          ),
+          if (_tab == 0)
+            PopupMenuButton<String>(
+              key: const ValueKey('act-filter-menu'),
+              icon: Icon(
+                Icons.more_horiz,
+                color: _filter != 'all' ? cs.primary : null,
+              ),
+              tooltip: currentFilter.$2,
+              onSelected: (v) => setState(() => _filter = v),
+              itemBuilder: (ctx) => [
+                for (final o in filterOptions)
+                  PopupMenuItem(
+                    key: ValueKey('act-filter-${o.$1}'),
+                    value: o.$1,
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 24,
+                          child: o.$1 == _filter
+                              ? _optIcon(
+                                  Icons.check,
+                                  size: _iconRow,
+                                  color: cs.primary,
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          o.$3 == null ? o.$2 : '${o.$2} ${o.$3}',
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontWeight: o.$1 == _filter
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: o.$1 == _filter ? cs.primary : cs.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+        ],
       ),
       body: ValueListenableBuilder<Snap>(
         valueListenable: _snap,
@@ -11272,41 +11594,6 @@ class _ActivityPageState extends State<ActivityPage> {
           final hPad =
               (w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16)) + (simple ? 8 : 0);
           final nowMs = DateTime.now().millisecondsSinceEpoch;
-          // 筛选四项合一菜单（Jamie：全部/代理/直连/已断开合在一起）：
-          // 平时只一个入口显示当前项+计数，点开子菜单选，口径不变。
-          final filterOptions = <(String, String, int)>[
-            ('all', t('actAll'), userConns.length),
-            (
-              'proxy',
-              t('actProxy'),
-              userConns.where((raw) {
-                final out = '${(raw as Map)['outbound'] ?? ''}'.toLowerCase();
-                return out != 'direct' && out != 'block';
-              }).length,
-            ),
-            (
-              'direct',
-              t('directLabel'),
-              userConns
-                  .where(
-                    (raw) =>
-                        '${(raw as Map)['outbound'] ?? ''}'.toLowerCase() ==
-                        'direct',
-                  )
-                  .length,
-            ),
-            (
-              'closed',
-              t('connClosed'),
-              userConns
-                  .where((raw) => (((raw as Map)['closedAt'] as num?) ?? 0) > 0)
-                  .length,
-            ),
-          ];
-          final currentFilter = filterOptions.firstWhere(
-            (o) => o.$1 == _filter,
-            orElse: () => filterOptions.first,
-          );
           return Column(
             children: [
               Padding(
@@ -11321,98 +11608,23 @@ class _ActivityPageState extends State<ActivityPage> {
                       selected: _tab,
                       onChanged: (v) => setState(() => _tab = v),
                     ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _queryCtl,
-                      onChanged: (v) => setState(() => _query = v.trim()),
-                      decoration: InputDecoration(
-                        hintText: t('actSearch'),
-                        prefixIcon: const Icon(Icons.search, size: 20),
-                        isDense: true,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          borderSide: BorderSide.none,
-                        ),
-                        filled: true,
-                        fillColor: cs.surfaceContainerHighest.withValues(
-                          alpha: 0.55,
-                        ),
-                      ),
-                    ),
-                    if (_tab == 0) ...[
+                    if (_searchOpen) ...[
                       const SizedBox(height: 10),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: PopupMenuButton<String>(
-                          key: const ValueKey('act-filter-menu'),
-                          onSelected: (v) => setState(() => _filter = v),
-                          itemBuilder: (ctx) => [
-                            for (final o in filterOptions)
-                              PopupMenuItem(
-                                key: ValueKey('act-filter-${o.$1}'),
-                                value: o.$1,
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 24,
-                                      child: o.$1 == _filter
-                                          ? _optIcon(
-                                              Icons.check,
-                                              size: _iconRow,
-                                              color: cs.primary,
-                                            )
-                                          : null,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      '${o.$2} ${o.$3}',
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        fontWeight: o.$1 == _filter
-                                            ? FontWeight.w600
-                                            : FontWeight.w400,
-                                        color: o.$1 == _filter
-                                            ? cs.primary
-                                            : cs.onSurface,
-                                        fontFeatures: const [
-                                          FontFeature.tabularFigures(),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-                            decoration: BoxDecoration(
-                              color: cs.primary,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '${currentFilter.$2} ${currentFilter.$3}',
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    height: 1.25,
-                                    fontWeight: FontWeight.w600,
-                                    color: cs.onPrimary,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 2),
-                                _optIcon(
-                                  Icons.expand_more,
-                                  size: 18,
-                                  color: cs.onPrimary,
-                                ),
-                              ],
-                            ),
+                      TextField(
+                        controller: _queryCtl,
+                        autofocus: true,
+                        onChanged: (v) => setState(() => _query = v.trim()),
+                        decoration: InputDecoration(
+                          hintText: t('actSearch'),
+                          prefixIcon: const Icon(Icons.search, size: 20),
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: BorderSide.none,
+                          ),
+                          filled: true,
+                          fillColor: cs.surfaceContainerHighest.withValues(
+                            alpha: 0.55,
                           ),
                         ),
                       ),
@@ -11433,7 +11645,7 @@ class _ActivityPageState extends State<ActivityPage> {
                             ),
                             const SizedBox(height: _s10),
                             Text(
-                              _tab == 1 ? t('actNoDns') : t('noActivity'),
+                              _tab == 1 ? t('noDns') : t('noActivity'),
                               style: TextStyle(
                                 fontSize: 14,
                                 color: cs.onSurfaceVariant,
@@ -13664,7 +13876,7 @@ class NodeSubPage extends StatelessWidget {
                   builder: (ctx) => SafeArea(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s16),
-                      child: _card(ctx, [
+                      child: _sheetCard(ctx, [
                         for (final h in const [0, 6, 12, 24, 72])
                           _row(
                             ctx,
@@ -13898,7 +14110,7 @@ class _PerAppPageState extends State<PerAppPage> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, _s16),
           child: StatefulBuilder(
-            builder: (ctx, setSheetState) => _card(ctx, [
+            builder: (ctx, setSheetState) => _sheetCard(ctx, [
               _row(
                 ctx,
                 icon: Icons.swap_horiz,

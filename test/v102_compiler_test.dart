@@ -67,22 +67,22 @@ void main() {
     expect(core, contains('绝不带订阅/节点秘密原文'));
   });
 
-  test('双渠道同版：正式 1.16/116，测试 1.16-test/116 并存', () {
+  test('双渠道同版：正式 1.20/120，测试 1.20-test/120 并存', () {
     final build = File('build.sh').readAsStringSync();
     expect(build, contains('-test'));
     expect(build, isNot(contains('VERSION_CODE="102"')));
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
-    expect(gradle, contains('versionName = "1.16-test"'));
-    expect(gradle, contains('versionCode = 116'));
+    expect(gradle, contains('versionName = "1.20-test"'));
+    expect(gradle, contains('versionCode = 120'));
     expect(
       File('pubspec.yaml').readAsStringSync(),
-      contains('version: 1.16.0+116'),
+      contains('version: 1.20.0+120'),
     );
     // 编译器严格路双渠道启用，无 isTestBuild 门控
     expect(compiler, isNot(contains('App.isTestBuild')));
     final dart = File('lib/main.dart').readAsStringSync();
     expect(dart, contains('aboutTextTest'));
-    expect(dart, contains('v1.16：修 mihomo/Concord 启动失败回退'));
-    expect(dart, contains('v1.16-test 测试版：修 mihomo/Concord 启动失败回退验证'));
+    expect(dart, contains('v1.20：活动页 DNS 页签采集真实 DNS 查询记录。v1.19：修配置窗口三个点压小白条、恢复上拉。v1.18：配置窗口顶栏三个点悬浮菜单导入，高度贴内容。v1.17：配置窗口布局统一，每行可进编辑、长按多选；活动全部不带重复计数'));
+    expect(dart, contains('v1.20-test 测试版：DNS 记录采集验证'));
   });
 }

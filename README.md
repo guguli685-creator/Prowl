@@ -11,7 +11,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v1.16-E91E63)
+![Version](https://img.shields.io/badge/version-v1.20-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20%2B%20mihomo%20%2B%20Concord-16283C)
@@ -22,14 +22,14 @@
 
 <table width="100%">
 <tr><th align="left">平台</th><th align="left">直链</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.16/Prowl-v1.16.apk">Prowl-v1.16.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.20/Prowl-v1.20.apk">Prowl-v1.20.apk</a></td></tr>
 </table>
 
-> v1.16 覆盖 v1.02 安装保留数据。⚠️ v1.00 起包名 `com.jamie.prowl`，与更旧版（`com.jamie.proxy`）并存、不自动迁移数据；更旧版用户需重新导入配置并重新授权 VPN。
+> v1.20 覆盖 v1.16 安装保留数据。⚠️ v1.00 起包名 `com.jamie.prowl`，与更旧版（`com.jamie.proxy`）并存、不自动迁移数据；更旧版用户需重新导入配置并重新授权 VPN。
 
-官网：[guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `c43fa11c6cc790a6803d5a9d7eb2c43e`
+官网：[guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `5c04c81f2822b09eac92e03776865798`
 
-### v1.16 更新（v1.03–v1.16）
+### v1.20 更新（v1.03–v1.20）
 
 - 配置不丢：导入成功即落盘备份，系统杀后台 / 划掉后台重开自动读回；卸载 / 清除数据干净删除
 - 智能模式国内直连基线排在广告 / 自定义规则之前，国内域名与 `.cn` 直连、国内 DNS 走国内 DoH，国外仍走节点
@@ -42,6 +42,9 @@
 - 点当前配置底部弹窗选配置 / 导入，不跳页，导入三行直显、点选关窗
 - 活动筛选收成单菜单，筛选结果与活跃计数同源
 - 修 mihomo / Concord 启动失败回退：智能模式 DNS 的 `.cn` 不再误写进 geosite 列表，三核切换恢复
+- 配置窗口布局统一，每行铅笔进编辑、长按多选删除；导入收进顶栏三个点悬浮菜单，小白条可上拉满屏
+- 活动页搜索与筛选收成标题栏右侧图标，「全部」不带重复计数
+- 活动页 DNS 页签采集真实 DNS 查询记录
 
 minSdk 29 · Android arm64 · 作者 Su Wanqing
 

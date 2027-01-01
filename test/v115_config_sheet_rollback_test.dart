@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:proxy/main.dart';
 
 void main() {
-  testWidgets('config sheet rolled back to v1.09 form, no stacking', (
+  testWidgets('config sheet: import rows, edit pencil, no stacking', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 800);
@@ -60,16 +60,15 @@ void main() {
     showConfigSheet(homeCtx);
     await tester.pumpAndSettle();
 
-    // v1.09 形态：一个窗口、一个手柄、导入三行直显
+    // 一个窗口、一个手柄、顶栏三个点悬浮菜单导入（v1.18）
     expect(find.byKey(const ValueKey('config-sheet')), findsOneWidget);
     expect(find.byKey(const ValueKey('sheet-handle')), findsOneWidget);
-    expect(find.text(t('importFile')), findsOneWidget);
-    expect(find.text(t('importClipboard')), findsOneWidget);
-    expect(find.text(t('importUrl')), findsOneWidget);
-    // 无三个点、无铅笔、无表头副标题
-    expect(find.byKey(const ValueKey('config-import-menu')), findsNothing);
-    expect(find.byIcon(Icons.more_horiz), findsNothing);
-    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    expect(find.byKey(const ValueKey('config-import-menu')), findsOneWidget);
+    expect(find.text(t('importFile')), findsNothing);
+    // 顶栏三个点；每行铅笔进编辑（v1.17 Jamie 要求补回）
+    expect(find.byIcon(Icons.more_horiz), findsOneWidget);
+    expect(find.byKey(const ValueKey('config-edit-c1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('config-edit-c2')), findsOneWidget);
     expect(find.textContaining('· 1/2'), findsNothing);
     // 当前配置打勾，高度随配置数（不是固定八成高 640）
     expect(find.byKey(const ValueKey('config-check')), findsOneWidget);
@@ -77,20 +76,27 @@ void main() {
         .getSize(find.byKey(const ValueKey('config-sheet')))
         .height;
     expect(sheetH, lessThan(640));
-    expect(sheetH, greaterThan(240));
+    expect(sheetH, lessThan(400));
     // 系统 sheet 层隐形（防叠层保留）
     final sheetWidget = tester.widget<BottomSheet>(find.byType(BottomSheet));
     expect(sheetWidget.showDragHandle, isFalse);
     expect(sheetWidget.backgroundColor, Colors.transparent);
-    // 拖拽无吸附
+    // 可上拉展开、无吸附（v1.19）
     final draggable = tester.widget<DraggableScrollableSheet>(
       find.byType(DraggableScrollableSheet),
     );
     expect(draggable.snap, isFalse);
+    expect(draggable.maxChildSize, greaterThan(draggable.initialChildSize));
+    // 三个点在小白条右侧，不重叠
+    final handleC = tester.getCenter(find.byKey(const ValueKey('sheet-handle')));
+    final dotsC = tester.getCenter(
+      find.byKey(const ValueKey('config-import-menu')),
+    );
+    expect(dotsC.dx, greaterThan(handleC.dx + 100));
 
-    // 无多选入口（窗口内多选已滚掉）
-    expect(find.text(t('done')), findsNothing);
-    expect(find.textContaining(t('selectedN').split('%').first), findsNothing);
+    // 非多选态无完成/删除栏（长按才进多选，v1.17）
+    expect(find.byKey(const ValueKey('config-sheet-done')), findsNothing);
+    expect(find.byKey(const ValueKey('config-sheet-delete')), findsNothing);
 
     // 点选真切换并关窗
     await tester.tap(find.byKey(const ValueKey('config-row-c2')));

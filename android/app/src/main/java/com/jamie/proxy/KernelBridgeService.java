@@ -341,6 +341,9 @@ public class KernelBridgeService extends Service {
 
     private Map<String, JSONObject> connRecords() {
         Map<String, JSONObject> out = new LinkedHashMap<>();
+        for (JSONObject rec : DnsLedger.snapshot()) {
+            out.put(rec.optString("id"), rec);
+        }
         if (ConcordEngine.running) {
             for (JSONObject rec : ConcordEngine.records) {
                 out.put(rec.optString("id"), rec);

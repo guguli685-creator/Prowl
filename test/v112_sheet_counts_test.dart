@@ -56,7 +56,7 @@ void main() {
     await tester.pumpAndSettle();
     // 只有一个菜单入口，四胶囊横排不存在
     expect(find.byKey(const ValueKey('act-filter-menu')), findsOneWidget);
-    expect(find.text('${t('actAll')} 3'), findsOneWidget);
+    expect(find.text(t('actAll')), findsNothing);
     expect(find.text('${t('actProxy')} 2'), findsNothing);
     expect(find.text('${t('directLabel')} 1'), findsNothing);
     expect(find.text('${t('connClosed')} 1'), findsNothing);
@@ -65,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('act-filter-closed')));
     await tester.pumpAndSettle();
-    expect(find.text('${t('connClosed')} 1'), findsOneWidget);
+    expect(find.text('${t('connClosed')} 1'), findsNothing);
     expect(find.textContaining('b.example.com:443'), findsOneWidget);
     expect(find.textContaining('a.example.com:443'), findsNothing);
   });

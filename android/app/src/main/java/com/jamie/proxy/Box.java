@@ -727,6 +727,7 @@ final class Box {
     }
 
     static synchronized void disconnectClient() {
+        DnsLedger.clear();
         CommandClient cl = client;
         client = null;
         clientConnecting = false;
@@ -1593,7 +1594,12 @@ final class Box {
                     }
                 }
                 // 收集期间可能已被新代次取代，落盘前再确认一次
-                if (current()) appendLogs(batch);
+                if (current()) {
+                    appendLogs(batch);
+                    for (String line : batch) {
+                        DnsLedger.ingest("sing-box", line);
+                    }
+                }
             } catch (Throwable ignored) { }
             notifyChanged();
         }

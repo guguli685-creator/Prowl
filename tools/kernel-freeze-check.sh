@@ -18,7 +18,8 @@ android/app/src/main/java/com/jamie/proxy/Kernel.java
 android/app/src/main/java/com/jamie/proxy/KernelBridgeService.java
 android/app/src/main/java/com/jamie/proxy/KernelClient.java
 android/app/src/main/java/com/jamie/proxy/CustomKernels.java
-android/app/src/main/java/com/jamie/proxy/VpnSvc.java"
+android/app/src/main/java/com/jamie/proxy/VpnSvc.java
+android/app/src/main/java/com/jamie/proxy/Store.java"
 if [ "$1" = "--update" ]; then
   echo "$FILES" | xargs sha256sum > "$MANIFEST"
   echo "kernel-frozen manifest updated"

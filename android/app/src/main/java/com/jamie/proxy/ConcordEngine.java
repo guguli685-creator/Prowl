@@ -196,6 +196,7 @@ final class ConcordEngine {
                 lastActive.clear();
             }
             records = new ArrayList<>();
+            DnsLedger.clear();
             running = true;
             trafficLogged = false;
             trafficNonzeroLogged = false;
@@ -213,6 +214,20 @@ final class ConcordEngine {
                     new JSONObject().put("credit", 64)
                             .put("maxBatchMs", 16), 6000);
             subs.put(conn.optLong("sub"), "connection");
+            // DNS 记录采集：容错订阅 log.watch，不支持只
+            // 落 CoreLog，不影响启动
+            try {
+                JSONObject log = call("log.watch",
+                        new JSONObject().put("level", "info")
+                                .put("credit", 64)
+                                .put("maxBatchMs", 16), 6000);
+                subs.put(log.optLong("sub"), "log");
+                CoreLog.log(c, "concord", "dns-log", "ok", -1,
+                        "sub=" + log.optLong("sub"));
+            } catch (Throwable e) {
+                CoreLog.log(c, "concord", "dns-log", "fail", -1,
+                        String.valueOf(e));
+            }
             JSONObject csnap = conn.optJSONObject("snapshot");
             if (csnap != null) applyOpened(
                     csnap.optJSONArray("connections"));
@@ -246,6 +261,7 @@ final class ConcordEngine {
             lastActive.clear();
         }
         records = new ArrayList<>();
+        DnsLedger.clear();
     }
 
     // ---- JSON-RPC ----
@@ -328,6 +344,26 @@ final class ConcordEngine {
                     if (events != null) {
                         for (int i = 0; i < events.length(); i++) {
                             applyDelta(events.optJSONObject(i));
+                        }
+                    }
+                } else if ("log".equals(kind)) {
+                    JSONArray events = p.optJSONArray("data");
+                    if (events != null) {
+                        for (int i = 0; i < events.length(); i++) {
+                            Object ev = events.opt(i);
+                            String line = null;
+                            if (ev instanceof String) {
+                                line = (String) ev;
+                            } else if (ev instanceof JSONObject) {
+                                JSONObject o = (JSONObject) ev;
+                                line = o.optString("message",
+                                        o.optString("payload",
+                                                o.optString("text",
+                                                        "")));
+                            }
+                            if (line != null && !line.isEmpty()) {
+                                DnsLedger.ingest("concord", line);
+                            }
                         }
                     }
                 }
