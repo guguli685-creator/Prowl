@@ -81,7 +81,9 @@ void dynamicColorDeletedTests() {
     expect(dart2, contains('timedOut == tested'));
     // v0.95 现代清爽：活动胶囊分段+轻筛选、内核当前大卡+勾选、
     // 规则三类一整张分组卡；换包名 com.jamie.prowl 组件全名不丢
-    expect(dart2, contains("ValueKey('act-filter-\$id')"));
+    // v1.11 筛选四项合一菜单：单入口 + 菜单项 key
+    expect(dart2, contains("ValueKey('act-filter-menu')"));
+    expect(dart2, contains("ValueKey('act-filter-\${o.\$1}')"));
     expect(dart2, contains("ValueKey('kernel-current')"));
     final act = dart2.substring(dart2.indexOf('class ActivityPage'));
     expect(act.substring(0, act.indexOf('class _ActivityPageState') + 4000),

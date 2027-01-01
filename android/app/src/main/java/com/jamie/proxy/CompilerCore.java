@@ -538,6 +538,15 @@ final class CompilerCore {
             fail("yaml-entry-missing");
         }
         String[] lines = yaml.split("\n");
+        // geosite: 前缀套逗号后每一项，+.cn 之类域名通配
+        // 混进同一键会被当 geosite 列表名，内核启动即
+        // 失败回退（v1.08 真机）。生成与回滚快照都拦。
+        for (String line : lines) {
+            if (line.contains("geosite:")
+                    && line.contains("+.")) {
+                fail("yaml-geosite-wildcard-mixed");
+            }
+        }
         String lastRule = "";
         for (String line : lines) {
             String t = line.trim();
@@ -573,7 +582,8 @@ final class CompilerCore {
                 if (!yaml.contains(cidr)) fail("yaml-private-cidr");
             }
             if (!yaml.contains("nameserver-policy:")
-                    || !yaml.contains("geosite:cn,private")) {
+                    || !yaml.contains("'geosite:cn,private':")
+                    || !yaml.contains("'+.cn':")) {
                 fail("yaml-dns-policy");
             }
             if (!yaml.contains("parse-pure-ip: true")) {

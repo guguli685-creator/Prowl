@@ -67,22 +67,22 @@ void main() {
     expect(core, contains('绝不带订阅/节点秘密原文'));
   });
 
-  test('双渠道同版：正式 1.08/108，测试 1.08-test/108 并存', () {
+  test('双渠道同版：正式 1.16/116，测试 1.16-test/116 并存', () {
     final build = File('build.sh').readAsStringSync();
     expect(build, contains('-test'));
     expect(build, isNot(contains('VERSION_CODE="102"')));
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
-    expect(gradle, contains('versionName = "1.08-test"'));
-    expect(gradle, contains('versionCode = 108'));
+    expect(gradle, contains('versionName = "1.16-test"'));
+    expect(gradle, contains('versionCode = 116'));
     expect(
       File('pubspec.yaml').readAsStringSync(),
-      contains('version: 1.08.0+108'),
+      contains('version: 1.16.0+116'),
     );
     // 编译器严格路双渠道启用，无 isTestBuild 门控
     expect(compiler, isNot(contains('App.isTestBuild')));
     final dart = File('lib/main.dart').readAsStringSync();
     expect(dart, contains('aboutTextTest'));
-    expect(dart, contains('v1.08：活动详情去重'));
-    expect(dart, contains('v1.08-test 测试版：活动详情去重'));
+    expect(dart, contains('v1.16：修 mihomo/Concord 启动失败回退'));
+    expect(dart, contains('v1.16-test 测试版：修 mihomo/Concord 启动失败回退验证'));
   });
 }

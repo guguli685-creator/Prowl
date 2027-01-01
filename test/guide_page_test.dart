@@ -118,9 +118,11 @@ void main() {
     );
     // 设置入口保留 + 配置页/引导页同一套导入动作
     expect('const GuidePage()'.allMatches(main).length, 3);
-    expect('importPasteAction(context)'.allMatches(main).length, 4);
-    expect('importFileAction(context)'.allMatches(main).length, 2);
-    expect('importLinkAction(context)'.allMatches(main).length, 2);
+    // 含定义共 6 处（弹窗三点菜单一处被格式化拆行）
+    expect('importPasteAction('.allMatches(main).length, 6);
+    // 含定义共 4 处（弹窗三点菜单一处被格式化拆行）
+    expect('importFileAction('.allMatches(main).length, 4);
+    expect('importLinkAction('.allMatches(main).length, 4);
   });
 
   test('auto guide decision matrix', () {

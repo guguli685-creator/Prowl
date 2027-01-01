@@ -34,7 +34,14 @@ void main() {
   });
 
   test('DNS分工：policy国内DoH，direct/proxy-server全DoH', () {
-    expect(yaml, contains("'geosite:cn,private,+.cn':"));
+    // geosite: 前缀套逗号后每一项，+.cn 混入会被当
+    // geosite 列表名致 mihomo/Concord 启动失败（v1.08
+    // 真机），必须独立成键，校验器同拦。
+    expect(yaml, contains("'geosite:cn,private':"));
+    expect(yaml, contains("'+.cn':"));
+    expect(yaml, isNot(contains('geosite:cn,private,+')));
+    expect(src('CompilerCore.java'),
+        contains('yaml-geosite-wildcard-mixed'));
     expect(yaml, contains('direct-nameserver:\\n'));
     expect(yaml, contains('proxy-server-nameserver:\\n'));
     expect(yaml, contains('https://223.5.5.5/dns-query'));

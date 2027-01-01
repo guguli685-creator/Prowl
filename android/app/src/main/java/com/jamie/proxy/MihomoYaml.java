@@ -177,8 +177,15 @@ final class MihomoYaml {
         if (mode == 0) {
             // 国内域名本地 DoH 直连解析；国外域名不进
             // policy，fake-ip 后由代理端解析。
+            // geosite: 前缀套逗号后每一项，+.cn 混进去会
+            // 被当 geosite 列表名去 geosite.dat 里找，
+            // 找不到 mihomo/Concord 双双启动失败回退
+            // （v1.08 真机 crash.log）。+.cn 必须独立成键。
             y.append("  nameserver-policy:\n"
-                    + "    'geosite:cn,private,+.cn':\n"
+                    + "    'geosite:cn,private':\n"
+                    + "      - https://223.5.5.5/dns-query\n"
+                    + "      - https://doh.pub/dns-query\n"
+                    + "    '+.cn':\n"
                     + "      - https://223.5.5.5/dns-query\n"
                     + "      - https://doh.pub/dns-query\n");
         }

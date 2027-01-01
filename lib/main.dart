@@ -460,6 +460,7 @@ const _str = <String, List<String>>{
   'modeGlobalSub': ['全部走代理', 'Everything via proxy', 'すべてプロキシ経由', '전부 프록시 경유'],
   'modeDirectSub': ['全部不走代理', 'Everything direct', 'すべて直接接続', '전부 직접 연결'],
   'currentConfig': ['当前配置', 'Current config', '現在の設定', '현재 설정'],
+  'useConfig': ['使用此配置', 'Use this config', 'この設定を使う', '이 설정 사용'],
   'nodesN': ['%d 个节点', '%d nodes', '%d ノード', '노드 %d개'],
   'localConfig': ['本地配置', 'Local config', 'ローカル設定', '로컬 설정'],
   'noConfig': ['还没有配置', 'No config yet', '設定がありません', '설정 없음'],
@@ -987,16 +988,16 @@ const _str = <String, List<String>>{
     'Java · TUN 및 구독',
   ],
   'aboutText': [
-    'v1.08：活动详情去重，判定标签只留顶部一处。v1.07：活动连接加生效判定标签，国内直连、国外代理、没生效一眼可见。v1.06：MTU 改苹果设置行式与等宽分段预设，范围小字移卡下。v1.05：同订阅再次导入直接生成副本并自动编号（1）（2），不弹窗限制分享；剪贴板同链接自动复制、异链接弹窗确认。智能模式国内站真直连，配置编译器三核统一生成、校验失败自动回滚。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'v1.08: Activity details deduped; the verdict label appears once at the top. v1.07: Activity connections now carry verdict labels for China bypass, proxy, and not-working cases. v1.06: MTU uses an Apple settings row with equal segmented presets. v1.05: re-importing the same subscription creates a numbered copy (1)(2) with no blocking prompt; clipboard duplicates copy automatically, new links ask first. Smart mode keeps domestic sites direct; config compiler unifies all three cores with rollback. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'v1.08：アクティビティ詳細の重複を整理し、判定ラベルは上部に一度だけ表示。v1.07：アクティビティ接続に有効判定ラベルを追加。v1.06：MTU を Apple 設定行と等幅セグメントに変更。v1.05：同じ購読の再読み込みは番号付きコピー（1）（2）を作成し、共有を妨げません。クリップボードの同一リンクは自動コピー、新規リンクは確認します。スマート国内直結と設定コンパイラ三コア一本化・自動復元。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'v1.08: 활동 상세 중복 정리, 판정 라벨은 상단에 한 번만 표시. v1.07: 활동 연결에 작동 판정 라벨 추가. v1.06: MTU를 Apple 설정 행과 등폭 세그먼트로 변경. v1.05: 같은 구독을 다시 가져오면 번호 복사본(1)(2)을 만들며 공유를 막지 않습니다. 클립보드 동일 링크는 자동 복사, 새 링크는 먼저 확인합니다. 스마트 국내 직결과 설정 컴파일러 세 코어 일원화·자동 복원. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.16：修 mihomo/Concord 启动失败回退，智能模式 DNS 的 .cn 不再误写进 geosite 列表。v1.15：配置窗口滚回 v1.09 原样，导入三行直显、点选关窗；活动筛选单菜单与活跃计数同源保留。v1.09：点当前配置底部弹窗选配置/导入，不跳页。v1.08：活动详情去重，判定标签只留顶部一处。v1.07：活动连接加生效判定标签，国内直连、国外代理、没生效一眼可见。v1.06：MTU 改苹果设置行式与等宽分段预设，范围小字移卡下。v1.05：同订阅再次导入直接生成副本并自动编号（1）（2），不弹窗限制分享；剪贴板同链接自动复制、异链接弹窗确认。智能模式国内站真直连，配置编译器三核统一生成、校验失败自动回滚。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.16: Fixed mihomo/Concord startup fallback; .cn is no longer written into the geosite list in smart-mode DNS. v1.15: Config sheet rolled back to the v1.09 form, three import rows shown directly, tap to switch and close; activity filter menu and active counts kept. v1.09: Tap the current config for a bottom sheet to switch or import, no page jump. v1.08: Activity details deduped; the verdict label appears once at the top. v1.07: Activity connections now carry verdict labels for China bypass, proxy, and not-working cases. v1.06: MTU uses an Apple settings row with equal segmented presets. v1.05: re-importing the same subscription creates a numbered copy (1)(2) with no blocking prompt; clipboard duplicates copy automatically, new links ask first. Smart mode keeps domestic sites direct; config compiler unifies all three cores with rollback. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.16：mihomo/Concord の起動失敗を修正。スマート DNS で .cn を geosite 一覧に誤記しない。v1.15：設定シートは v1.09 の形に戻し、読み込み三行を直接表示、タップで切替して閉じる。アクティビティのフィルタメニューと接続数は維持。v1.09：現在の設定をタップすると下部シートで切替・読み込み。v1.08：アクティビティ詳細の重複を整理し、判定ラベルは上部に一度だけ表示。v1.07：アクティビティ接続に有効判定ラベルを追加。v1.06：MTU を Apple 設定行と等幅セグメントに変更。v1.05：同じ購読の再読み込みは番号付きコピー（1）（2）を作成し、共有を妨げません。クリップボードの同一リンクは自動コピー、新規リンクは確認します。スマート国内直結と設定コンパイラ三コア一本化・自動復元。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.16: mihomo/Concord 시작 실패 수정. 스마트 DNS에서 .cn을 geosite 목록에 잘못 쓰지 않음. v1.15: 설정 시트를 v1.09 형태로 되돌리고 가져오기 세 줄을 직접 표시, 눌러 전환 후 닫힘. 활동 필터 메뉴와 연결 수는 유지. v1.09: 현재 설정을 누르면 하단 시트에서 전환·가져오기. v1.08: 활동 상세 중복 정리, 판정 라벨은 상단에 한 번만 표시. v1.07: 활동 연결에 작동 판정 라벨 추가. v1.06: MTU를 Apple 설정 행과 등폭 세그먼트로 변경. v1.05: 같은 구독을 다시 가져오면 번호 복사본(1)(2)을 만들며 공유를 막지 않습니다. 클립보드 동일 링크는 자동 복사, 새 링크는 먼저 확인합니다. 스마트 국내 직결과 설정 컴파일러 세 코어 일원화·자동 복원. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'aboutTextTest': [
-    'v1.08-test 测试版：活动详情去重验证。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'v1.08-test: Activity detail dedupe. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'v1.08-test：アクティビティ詳細の重複整理を検証。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'v1.08-test: 활동 상세 중복 정리 검증. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.16-test 测试版：修 mihomo/Concord 启动失败回退验证。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.16-test: mihomo/Concord startup fallback fix. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.16-test：mihomo/Concord 起動失敗修正の検証。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.16-test: mihomo/Concord 시작 실패 수정 검증. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'startFailed': ['启动失败', 'Failed to start', '起動に失敗', '시작 실패'],
   'reloadFailed': ['重载失败', 'Reload failed', '再読み込み失敗', '다시 로드 실패'],
@@ -1421,6 +1422,11 @@ class Snap {
 }
 
 final _snap = ValueNotifier<Snap>(Snap());
+
+/// 测试种子：只供 widget 测试注入配置列表。
+void debugSetSnapForTest(Map<dynamic, dynamic> m) {
+  _snap.value = Snap()..m = Map<dynamic, dynamic>.of(m);
+}
 
 /// 全风格底栏悬浮黄金比例（Jamie v0.95）：无贴底选项。
 bool _floatingNav(Snap snap) => true;
@@ -2097,6 +2103,7 @@ Future<T?> _showProwlSheet<T>({
   bool? showDragHandle,
   Color? backgroundColor,
   Color? barrierColor,
+  ShapeBorder? shape,
 }) => showModalBottomSheet<T>(
   context: context,
   builder: builder,
@@ -2106,6 +2113,7 @@ Future<T?> _showProwlSheet<T>({
   showDragHandle: showDragHandle ?? isDismissible,
   backgroundColor: backgroundColor,
   barrierColor: barrierColor,
+  shape: shape,
   sheetAnimationStyle: AnimationStyle(
     duration: ProwlMotion.of(context, ProwlMotion.sheet),
     reverseDuration: ProwlMotion.of(context, ProwlMotion.sheetReverse),
@@ -2113,6 +2121,175 @@ Future<T?> _showProwlSheet<T>({
     reverseCurve: ProwlMotion.emphasizedAccelerate,
   ),
 );
+
+/// 共用壳窗口的系统 sheet 层必须隐形（v1.14 根修叠层）：
+/// 主题 bottomSheetTheme 自带圆角形状背景、showDragHandle
+/// 自带手柄，与壳的圆角背景+手柄叠成双顶边横缝。壳窗口
+/// 一律透明底、方角、无系统手柄，顶边/手柄只剩壳一份。
+const _shellSheetShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.zero,
+);
+
+/// 节点组底部窗口壳：固定八成高、顶部圆角、手柄、表头、
+/// 拖拽下拉关闭（拖到哪停哪、无吸附点、无标题×）。
+/// 配置窗口 v1.15 已滚回 v1.09 原样，不再共用此壳。
+class _ProwlSheetShell extends StatefulWidget {
+  final Key? shellKey;
+  final Widget Function(
+    BuildContext context,
+    Widget Function(Widget child) dragArea,
+  )
+  builder;
+
+  const _ProwlSheetShell({this.shellKey, required this.builder});
+
+  @override
+  State<_ProwlSheetShell> createState() => _ProwlSheetShellState();
+}
+
+class _ProwlSheetShellState extends State<_ProwlSheetShell> {
+  double _dragDy = 0;
+  bool _closing = false;
+
+  void _close() {
+    if (_closing || !mounted) return;
+    _closing = true;
+    Navigator.pop(context);
+  }
+
+  /// 拖手柄/表头下拉：整窗跟手下移，松手过阈值/快甩关闭，
+  /// 不够则回弹原位（节点组窗口原逻辑，原样共用）。
+  Widget _dragArea(Widget child) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onVerticalDragUpdate: (d) =>
+        setState(() => _dragDy = (_dragDy + d.delta.dy).clamp(0.0, 320.0)),
+    onVerticalDragEnd: (d) {
+      final v = d.primaryVelocity ?? 0;
+      if (_dragDy > 60 || (v > 500 && _dragDy > 16)) {
+        _close();
+      } else {
+        setState(() => _dragDy = 0);
+      }
+    },
+    child: child,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AnimatedContainer(
+      duration: _dragDy > 0
+          ? Duration.zero
+          : ProwlMotion.of(context, ProwlMotion.fast),
+      curve: ProwlMotion.emphasized,
+      transform: Matrix4.translationValues(0, _dragDy, 0),
+      child: FractionallySizedBox(
+        key: widget.shellKey,
+        alignment: Alignment.bottomCenter,
+        heightFactor: 0.8,
+        child: Container(
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerLowest,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(_sheetRadius.value),
+            ),
+          ),
+          child: Column(
+            children: [
+              _dragArea(
+                Column(
+                  children: [
+                    const SizedBox(height: 10),
+                    Container(
+                      key: const ValueKey('sheet-handle'),
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: cs.outlineVariant,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: widget.builder(context, _dragArea)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 节点组窗口表头：左大标题+副标题，右上图标位，下方分隔线。
+Widget _sheetHeader(
+  BuildContext context, {
+  required String title,
+  Key? titleKey,
+  String? subtitle,
+  required List<Widget> actions,
+  Widget? below,
+  Widget? dividerOverlay,
+}) {
+  final cs = Theme.of(context).colorScheme;
+  return Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(_s16, 12, 8, 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    key: titleKey,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      height: 1.3,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.3,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            ...actions,
+          ],
+        ),
+      ),
+      ?below,
+      Stack(
+        children: [
+          Divider(
+            height: 1,
+            thickness: 0.6,
+            color: cs.outlineVariant.withValues(alpha: 0.5),
+          ),
+          if (dividerOverlay != null)
+            Positioned(
+              left: _s16,
+              right: _s16,
+              bottom: 0,
+              child: dividerOverlay,
+            ),
+        ],
+      ),
+    ],
+  );
+}
 
 /// 柔和粉彩 tonal：全部由 seed 同色相派生（只变饱和/明度，绝不移色相），
 /// 杜绝 fromSeed expressive 那种绿/粉串色。seed 为色盘选择，默认蓝。
@@ -3804,6 +3981,170 @@ Future<bool> importLinkAction(BuildContext context) async {
     if (context.mounted) _toast(context, '$e');
     return false;
   }
+}
+
+/// 当前配置底部弹窗（v1.09 原样，v1.15 按 Jamie 决定滚回）：
+/// 首页点当前配置开底部窗口不跳页；窗口里配置列表点选真
+/// 切换并关窗、当前打勾；导入三行在窗口里直接显示，点哪行
+/// 走原导入动作；配置页点配置行同款窗口。拖到哪停哪无吸附、
+/// 无标题×、灰底分组白卡、高度随配置数。单实例守卫与系统层
+/// 隐形保留（防叠层，是修 bug 不是改样子）。
+bool _configSheetOpen = false;
+bool _groupSheetOpen = false;
+
+Future<void> showConfigSheet(BuildContext context) {
+  // 单实例守卫：重复点/快照刷新不许再叠一层窗口
+  if (_configSheetOpen) return Future.value();
+  _configSheetOpen = true;
+  final count = _snap.value.list('configs').length;
+  final screenH = MediaQuery.sizeOf(context).height;
+  // 高度随配置数：手柄 + 配置卡 + 导入卡三行 + 间距/安全区
+  final contentH = 28.0 + (count > 0 ? count * 56.0 + 16 : 0) + 3 * 52.0 + 32;
+  final initial = (contentH / screenH).clamp(0.3, 0.85);
+  return _showProwlSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: 0.45),
+    shape: _shellSheetShape,
+    builder: (ctx) => DraggableScrollableSheet(
+      initialChildSize: initial,
+      minChildSize: 0.25,
+      maxChildSize: 0.92,
+      snap: false,
+      expand: false,
+      builder: (ctx, scrollController) {
+        final cs = Theme.of(ctx).colorScheme;
+        return Container(
+          key: const ValueKey('config-sheet'),
+          decoration: BoxDecoration(
+            color: cs.surface,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(_sheetRadius.value),
+            ),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                key: const ValueKey('sheet-handle'),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: cs.outlineVariant,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              Expanded(
+                child: ValueListenableBuilder<Snap>(
+                  valueListenable: _snap,
+                  builder: (ctx, snap, _) {
+                    final configs = snap.list('configs');
+                    final bottomPad = MediaQuery.paddingOf(ctx).bottom;
+                    void import(void Function() action) {
+                      Navigator.of(ctx).pop();
+                      action();
+                    }
+
+                    return ListView(
+                      controller: scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        _s16,
+                        14,
+                        _s16,
+                        bottomPad + 16,
+                      ),
+                      children: [
+                        if (configs.isNotEmpty) ...[
+                          _card(ctx, [
+                            for (final raw in configs)
+                              _configSheetRow(ctx, snap, raw as Map, () async {
+                                await _call('selectConfig', {
+                                  'id': raw['id'] as String? ?? '',
+                                });
+                                await _refresh();
+                                if (context.mounted) {
+                                  Navigator.of(context).pop();
+                                }
+                              }),
+                          ]),
+                          const SizedBox(height: 16),
+                        ],
+                        _card(ctx, [
+                          _row(
+                            ctx,
+                            key: const ValueKey('config-import-file'),
+                            icon: Icons.folder_open_outlined,
+                            title: t('importFile'),
+                            onTap: () =>
+                                import(() => importFileAction(context)),
+                          ),
+                          _row(
+                            ctx,
+                            key: const ValueKey('config-import-clipboard'),
+                            icon: Icons.content_paste,
+                            title: t('importClipboard'),
+                            onTap: () =>
+                                import(() => importPasteAction(context)),
+                          ),
+                          _row(
+                            ctx,
+                            key: const ValueKey('config-import-url'),
+                            icon: Icons.link,
+                            title: t('importUrl'),
+                            onTap: () =>
+                                import(() => importLinkAction(context)),
+                          ),
+                        ]),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  ).whenComplete(() => _configSheetOpen = false);
+}
+
+/// 配置窗口行（v1.09）：图标块、名称、剩余/节点数副标题、
+/// 当前右侧打勾；点选切换关窗，无铅笔、无长按多选。
+Widget _configSheetRow(
+  BuildContext context,
+  Snap snap,
+  Map c,
+  VoidCallback onSelect,
+) {
+  final id = c['id'] as String? ?? '';
+  final isCurrent = id == snap.str('selectedConfigId');
+  final isSub = c['isSub'] == true;
+  final subtitle = isSub
+      ? _subCardText(c['subInfo'] as String? ?? '')
+      : t('nodesN')
+            .replaceAll('%d', '${(c['nodeCount'] as num?)?.toInt() ?? 0}');
+  return _row(
+    context,
+    key: ValueKey('config-row-$id'),
+    icon: isSub ? Icons.cloud_download_outlined : Icons.description_outlined,
+    title: c['name'] as String? ?? '',
+    subtitle: subtitle.isEmpty ? null : subtitle,
+    strong: isCurrent,
+    selected: isCurrent,
+    singleLine: true,
+    trailing: isCurrent
+        ? _optIcon(
+            Icons.check,
+            key: const ValueKey('config-check'),
+            size: _iconRow,
+            color: Theme.of(context).colorScheme.primary,
+          )
+        : null,
+    onTap: onSelect,
+  );
 }
 
 /// 打开旧包 com.jamie.proxy；旧沙盒读不到，只给真跳转，
@@ -5556,7 +5897,6 @@ class _GroupSheetState extends State<GroupSheet> {
   final _scroll = ScrollController();
   bool _timeoutOpen = false;
   String? _optimistic;
-  bool _closing = false;
   // 首开定位选中行一次，之后滚动/快照更新不跳。
   bool _located = false;
   bool _searchOpen = false;
@@ -5568,33 +5908,6 @@ class _GroupSheetState extends State<GroupSheet> {
     _scroll.dispose();
     _searchCtl.dispose();
     super.dispose();
-  }
-
-  void _close() {
-    if (_closing || !mounted) return;
-    _closing = true;
-    Navigator.pop(context);
-  }
-
-  /// 底窗固定高度不随内容/拖动跳：抓手/标题下拉过阈值或
-  /// 快甩关闭，否则不动。
-  double _headerDragDy = 0;
-
-  // 拖小白条下拉返回：整窗跟手下移，松手过阈值/快甩关闭，
-  // 不够则回弹原位。
-  void _onHeaderDrag(DragUpdateDetails d) {
-    setState(() {
-      _headerDragDy = (_headerDragDy + d.delta.dy).clamp(0.0, 320.0);
-    });
-  }
-
-  void _onHeaderDragEnd(DragEndDetails d) {
-    final v = d.primaryVelocity ?? 0;
-    if (_headerDragDy > 60 || (v > 500 && _headerDragDy > 16)) {
-      _close();
-    } else {
-      setState(() => _headerDragDy = 0);
-    }
   }
 
   @override
@@ -5634,384 +5947,229 @@ class _GroupSheetState extends State<GroupSheet> {
           }).toList();
     final hiddenCount = hiddenItems.length;
     final sortOn = snap.boolOr('sortByDelay', true);
-    // 固定八成高：内容多少/搜索展开都不跳高；点空白遮罩返回
-    // （isDismissible），键盘靠列表底部 inset 让位。
-    return AnimatedContainer(
-      duration: _headerDragDy > 0
-          ? Duration.zero
-          : ProwlMotion.of(context, ProwlMotion.fast),
-      curve: ProwlMotion.emphasized,
-      transform: Matrix4.translationValues(0, _headerDragDy, 0),
-      child: FractionallySizedBox(
-        key: const ValueKey('group-sheet-fixed'),
-        heightFactor: 0.8,
-        child: Builder(
-          builder: (context) {
-            final scrollController = _scroll;
-            return Container(
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerLowest,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(_sheetRadius.value),
+    // 固定八成高壳：内容多少/
+    // 搜索展开都不跳高；点空白遮罩返回，键盘靠列表 inset 让位。
+    return _ProwlSheetShell(
+      shellKey: const ValueKey('group-sheet-fixed'),
+      builder: (context, dragArea) => Column(
+        children: [
+          dragArea(
+            _sheetHeader(
+              context,
+              title: widget.groupTag,
+              titleKey: const ValueKey('sheet-title'),
+              subtitle:
+                  '${resolveDisplayNode(selected, data.groups).toLowerCase() == 'direct' ? 'DIRECT' : shortNodeName(resolveDisplayNode(selected, data.groups))}'
+                  ' · ${items.length}/$total'
+                  '${testProgressLabel(snap) == null ? '' : ' · ${testProgressLabel(snap)}'}',
+              actions: [
+                IconButton(
+                  key: const ValueKey('sheet-search'),
+                  tooltip: t('search'),
+                  onPressed: () => setState(() {
+                    _searchOpen = !_searchOpen;
+                    if (!_searchOpen) {
+                      _query = '';
+                      _searchCtl.clear();
+                    }
+                  }),
+                  icon: _optIcon(
+                    Icons.search,
+                    size: 20,
+                    color: _searchOpen ? cs.primary : cs.onSurfaceVariant,
+                  ),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(36, 36),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                 ),
-              ),
-              child: Column(
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onVerticalDragUpdate: _onHeaderDrag,
-                    onVerticalDragEnd: _onHeaderDragEnd,
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 10),
-                        Container(
-                          width: 36,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: cs.outlineVariant,
-                            borderRadius: BorderRadius.circular(999),
+                IconButton(
+                  key: const ValueKey('sheet-sort'),
+                  tooltip: t('sortByDelay'),
+                  onPressed: widget.onToggleSort,
+                  icon: _optIcon(
+                    Icons.swap_vert,
+                    size: 20,
+                    color: sortOn ? cs.primary : cs.onSurfaceVariant,
+                  ),
+                  color: sortOn ? cs.primary : cs.onSurfaceVariant,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(36, 36),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('sheet-hide'),
+                  tooltip: t('hideTimeout'),
+                  onPressed: widget.onToggleHide,
+                  icon: _optIcon(
+                    snap.boolOr('hideTimeout', true)
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 20,
+                    color: cs.onSurfaceVariant.withValues(alpha: 0.55),
+                  ),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(36, 36),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ],
+              below: _searchOpen
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(_s16, 0, _s16, 10),
+                      child: TextField(
+                        key: const ValueKey('sheet-search-field'),
+                        controller: _searchCtl,
+                        autofocus: true,
+                        onChanged: (v) => setState(() => _query = v),
+                        decoration: InputDecoration(
+                          hintText: t('search'),
+                          prefixIcon: _optIcon(
+                            Icons.search,
+                            size: 20,
+                            color: cs.onSurfaceVariant,
+                          ),
+                          suffixIcon: _query.isEmpty
+                              ? null
+                              : IconButton(
+                                  key: const ValueKey('sheet-search-clear'),
+                                  onPressed: () => setState(() {
+                                    _query = '';
+                                    _searchCtl.clear();
+                                  }),
+                                  icon: _optIcon(
+                                    Icons.close,
+                                    size: 20,
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
+                          filled: true,
+                          fillColor: cs.surfaceContainerHighest.withValues(
+                            alpha: 0.55,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 10,
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(_s16, 12, 8, 8),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
+                      ),
+                    )
+                  : null,
+              dividerOverlay: _testProgressBar(context, snap),
+            ),
+          ),
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                if (!_located && items.isNotEmpty) {
+                  _located = true;
+                  final selIdx = items.indexWhere(
+                    (e) => '${(e as Map)['tag']}' == selected,
+                  );
+                  if (selIdx > 0) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!mounted || !_scroll.hasClients) {
+                        return;
+                      }
+                      final factor =
+                          MediaQuery.textScalerOf(context).scale(14.5) / 14.5;
+                      // 行高估算：minHeight48 随字号放大 + 分隔线 1，
+                      // 长名多行时近似定位，选中行落在窗口内。
+                      final est = math.max(48.0, 14.5 * 1.3 * factor + 20) + 1;
+                      final target = (selIdx - 1) * est;
+                      final max = _scroll.position.maxScrollExtent;
+                      _scroll.jumpTo(
+                        target.clamp(0.0, max < 0 ? 0.0 : max).toDouble(),
+                      );
+                    });
+                  }
+                }
+                final shortNames = shortNodeNames([
+                  for (final e in items) '${(e as Map)['tag']}',
+                ]);
+                return ListView.builder(
+                  controller: _scroll,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(100),
+                  padding: EdgeInsets.fromLTRB(
+                    _s16,
+                    6,
+                    _s16,
+                    MediaQuery.paddingOf(context).bottom +
+                        MediaQuery.viewInsetsOf(context).bottom +
+                        16,
+                  ),
+                  itemCount: items.length + (hiddenCount > 0 ? 1 : 0),
+                  itemBuilder: (context, i) {
+                    final idx = i;
+                    if (idx >= items.length) {
+                      // 超时分类卡：一行干净，展开卡内全是超时节点。
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainerHighest.withValues(
+                              alpha: 0.45,
+                            ),
+                            borderRadius: BorderRadius.circular(_rInner),
+                          ),
+                          child: Column(
                             children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
+                              InkWell(
+                                key: const ValueKey('sheet-hidden'),
+                                onTap: () => setState(
+                                  () => _timeoutOpen = !_timeoutOpen,
+                                ),
+                                borderRadius: BorderRadius.circular(_rInner),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 48,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: _s16,
+                                    ),
+                                    child: Row(
                                       children: [
-                                        Flexible(
+                                        Expanded(
                                           child: Text(
-                                            widget.groupTag,
-                                            key: const ValueKey('sheet-title'),
-                                            style: const TextStyle(
-                                              fontSize: 18,
+                                            t(
+                                              'hiddenTimeout',
+                                            ).replaceAll('{n}', '$hiddenCount'),
+                                            style: TextStyle(
+                                              fontSize: 14,
                                               height: 1.3,
-                                              fontWeight: FontWeight.w700,
+                                              color: cs.onSurfaceVariant,
                                             ),
                                           ),
                                         ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${resolveDisplayNode(selected, data.groups).toLowerCase() == 'direct' ? 'DIRECT' : shortNodeName(resolveDisplayNode(selected, data.groups))}'
-                                      ' · ${items.length}/$total'
-                                      '${testProgressLabel(snap) == null ? '' : ' · ${testProgressLabel(snap)}'}',
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        height: 1.3,
-                                        color: cs.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                key: const ValueKey('sheet-search'),
-                                tooltip: t('search'),
-                                onPressed: () => setState(() {
-                                  _searchOpen = !_searchOpen;
-                                  if (!_searchOpen) {
-                                    _query = '';
-                                    _searchCtl.clear();
-                                  }
-                                }),
-                                icon: _optIcon(
-                                  Icons.search,
-                                  size: 20,
-                                  color: _searchOpen
-                                      ? cs.primary
-                                      : cs.onSurfaceVariant,
-                                ),
-                                style: IconButton.styleFrom(
-                                  minimumSize: const Size(36, 36),
-                                  padding: EdgeInsets.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                              ),
-                              IconButton(
-                                key: const ValueKey('sheet-sort'),
-                                tooltip: t('sortByDelay'),
-                                onPressed: widget.onToggleSort,
-                                icon: _optIcon(
-                                  Icons.swap_vert,
-                                  size: 20,
-                                  color: sortOn
-                                      ? cs.primary
-                                      : cs.onSurfaceVariant,
-                                ),
-                                color: sortOn
-                                    ? cs.primary
-                                    : cs.onSurfaceVariant,
-                                style: IconButton.styleFrom(
-                                  minimumSize: const Size(36, 36),
-                                  padding: EdgeInsets.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                              ),
-                              IconButton(
-                                key: const ValueKey('sheet-hide'),
-                                tooltip: t('hideTimeout'),
-                                onPressed: widget.onToggleHide,
-                                icon: _optIcon(
-                                  snap.boolOr('hideTimeout', true)
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.visibility_outlined,
-                                  size: 20,
-                                  color: cs.onSurfaceVariant.withValues(
-                                    alpha: 0.55,
-                                  ),
-                                ),
-                                style: IconButton.styleFrom(
-                                  minimumSize: const Size(36, 36),
-                                  padding: EdgeInsets.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (_searchOpen)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              _s16,
-                              0,
-                              _s16,
-                              10,
-                            ),
-                            child: TextField(
-                              key: const ValueKey('sheet-search-field'),
-                              controller: _searchCtl,
-                              autofocus: true,
-                              onChanged: (v) => setState(() => _query = v),
-                              decoration: InputDecoration(
-                                hintText: t('search'),
-                                prefixIcon: _optIcon(
-                                  Icons.search,
-                                  size: 20,
-                                  color: cs.onSurfaceVariant,
-                                ),
-                                suffixIcon: _query.isEmpty
-                                    ? null
-                                    : IconButton(
-                                        key: const ValueKey(
-                                          'sheet-search-clear',
-                                        ),
-                                        onPressed: () => setState(() {
-                                          _query = '';
-                                          _searchCtl.clear();
-                                        }),
-                                        icon: _optIcon(
-                                          Icons.close,
+                                        _optIcon(
+                                          _timeoutOpen
+                                              ? Icons.expand_less
+                                              : Icons.expand_more,
                                           size: 20,
                                           color: cs.onSurfaceVariant,
                                         ),
-                                      ),
-                                filled: true,
-                                fillColor: cs.surfaceContainerHighest
-                                    .withValues(alpha: 0.55),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                  borderSide: BorderSide.none,
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ),
-                              ),
-                            ),
-                          ),
-                        Stack(
-                          children: [
-                            Divider(
-                              height: 1,
-                              thickness: 0.6,
-                              color: cs.outlineVariant.withValues(alpha: 0.5),
-                            ),
-                            if (_testProgressBar(context, snap) != null)
-                              Positioned(
-                                left: _s16,
-                                right: _s16,
-                                bottom: 0,
-                                child: _testProgressBar(context, snap)!,
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Builder(
-                      builder: (context) {
-                        if (!_located && items.isNotEmpty) {
-                          _located = true;
-                          final selIdx = items.indexWhere(
-                            (e) => '${(e as Map)['tag']}' == selected,
-                          );
-                          if (selIdx > 0) {
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              if (!mounted || !scrollController.hasClients) {
-                                return;
-                              }
-                              final factor =
-                                  MediaQuery.textScalerOf(context).scale(14.5) /
-                                  14.5;
-                              // 行高估算：minHeight48 随字号放大 + 分隔线 1，
-                              // 长名多行时近似定位，选中行落在窗口内。
-                              final est =
-                                  math.max(48.0, 14.5 * 1.3 * factor + 20) + 1;
-                              final target = (selIdx - 1) * est;
-                              final max =
-                                  scrollController.position.maxScrollExtent;
-                              scrollController.jumpTo(
-                                target
-                                    .clamp(0.0, max < 0 ? 0.0 : max)
-                                    .toDouble(),
-                              );
-                            });
-                          }
-                        }
-                        final shortNames = shortNodeNames([
-                          for (final e in items) '${(e as Map)['tag']}',
-                        ]);
-                        return ListView.builder(
-                          controller: scrollController,
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          scrollCacheExtent: const ScrollCacheExtent.pixels(
-                            100,
-                          ),
-                          padding: EdgeInsets.fromLTRB(
-                            _s16,
-                            6,
-                            _s16,
-                            MediaQuery.paddingOf(context).bottom +
-                                MediaQuery.viewInsetsOf(context).bottom +
-                                16,
-                          ),
-                          itemCount: items.length + (hiddenCount > 0 ? 1 : 0),
-                          itemBuilder: (context, i) {
-                            final idx = i;
-                            if (idx >= items.length) {
-                              // 超时分类卡：一行干净，展开卡内全是超时节点。
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 12),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: cs.surfaceContainerHighest
-                                        .withValues(alpha: 0.45),
-                                    borderRadius: BorderRadius.circular(
-                                      _rInner,
+                                      ],
                                     ),
                                   ),
-                                  child: Column(
-                                    children: [
-                                      InkWell(
-                                        key: const ValueKey('sheet-hidden'),
-                                        onTap: () => setState(
-                                          () => _timeoutOpen = !_timeoutOpen,
-                                        ),
-                                        borderRadius: BorderRadius.circular(
-                                          _rInner,
-                                        ),
-                                        child: ConstrainedBox(
-                                          constraints: const BoxConstraints(
-                                            minHeight: 48,
-                                          ),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: _s16,
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    t('hiddenTimeout')
-                                                        .replaceAll(
-                                                          '{n}',
-                                                          '$hiddenCount',
-                                                        ),
-                                                    style: TextStyle(
-                                                      fontSize: 14,
-                                                      height: 1.3,
-                                                      color:
-                                                          cs.onSurfaceVariant,
-                                                    ),
-                                                  ),
-                                                ),
-                                                _optIcon(
-                                                  _timeoutOpen
-                                                      ? Icons.expand_less
-                                                      : Icons.expand_more,
-                                                  size: 20,
-                                                  color: cs.onSurfaceVariant,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      if (_timeoutOpen)
-                                        for (
-                                          var h = 0;
-                                          h < hiddenItems.length;
-                                          h++
-                                        ) ...[
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              left: 32,
-                                            ),
-                                            child: Divider(
-                                              height: 1,
-                                              thickness: 0.6,
-                                              color: cs.outlineVariant
-                                                  .withValues(alpha: 0.5),
-                                            ),
-                                          ),
-                                          Padding(
-                                            padding: EdgeInsets.zero,
-                                            child: _memberRow(
-                                              context,
-                                              widget.groupTag,
-                                              hiddenItems[h] as Map,
-                                              selected,
-                                              (group, tag) {
-                                                setState(
-                                                  () => _optimistic = tag,
-                                                );
-                                                widget.onSelect(group, tag);
-                                              },
-                                              favorite: snap
-                                                  .list('favoriteNodes')
-                                                  .contains(
-                                                    '${(hiddenItems[h] as Map)['tag']}',
-                                                  ),
-                                              onToggleFavorite:
-                                                  _canFavorite(
-                                                    hiddenItems[h] as Map,
-                                                  )
-                                                  ? () => widget.onToggleFavorite(
-                                                      '${(hiddenItems[h] as Map)['tag']}',
-                                                    )
-                                                  : null,
-                                            ),
-                                          ),
-                                        ],
-                                    ],
-                                  ),
                                 ),
-                              );
-                            }
-                            return Column(
-                              children: [
-                                if (idx > 0)
+                              ),
+                              if (_timeoutOpen)
+                                for (
+                                  var h = 0;
+                                  h < hiddenItems.length;
+                                  h++
+                                ) ...[
                                   Padding(
-                                    padding: const EdgeInsets.only(left: 22),
+                                    padding: const EdgeInsets.only(left: 32),
                                     child: Divider(
                                       height: 1,
                                       thickness: 0.6,
@@ -6020,47 +6178,81 @@ class _GroupSheetState extends State<GroupSheet> {
                                       ),
                                     ),
                                   ),
-                                _memberRow(
-                                  context,
-                                  widget.groupTag,
-                                  items[idx] as Map,
-                                  selected,
-                                  (group, tag) {
-                                    setState(() => _optimistic = tag);
-                                    widget.onSelect(group, tag);
-                                  },
-                                  displayName: shortNames[idx],
-                                  favorite: snap
-                                      .list('favoriteNodes')
-                                      .contains(
-                                        '${(items[idx] as Map)['tag']}',
-                                      ),
-                                  onToggleFavorite:
-                                      _canFavorite(items[idx] as Map)
-                                      ? () => widget.onToggleFavorite(
-                                          '${(items[idx] as Map)['tag']}',
-                                        )
-                                      : null,
-                                  remark:
-                                      '${(snap.m['nodeRemarks'] as Map?)?['${(items[idx] as Map)['tag']}'] ?? ''}',
-                                  onRemark: () => _nodeDetailSheet(
-                                    context,
-                                    items[idx] as Map,
-                                    '${(snap.m['nodeRemarks'] as Map?)?['${(items[idx] as Map)['tag']}'] ?? ''}',
+                                  Padding(
+                                    padding: EdgeInsets.zero,
+                                    child: _memberRow(
+                                      context,
+                                      widget.groupTag,
+                                      hiddenItems[h] as Map,
+                                      selected,
+                                      (group, tag) {
+                                        setState(() => _optimistic = tag);
+                                        widget.onSelect(group, tag);
+                                      },
+                                      favorite: snap
+                                          .list('favoriteNodes')
+                                          .contains(
+                                            '${(hiddenItems[h] as Map)['tag']}',
+                                          ),
+                                      onToggleFavorite:
+                                          _canFavorite(hiddenItems[h] as Map)
+                                          ? () => widget.onToggleFavorite(
+                                              '${(hiddenItems[h] as Map)['tag']}',
+                                            )
+                                          : null,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            );
+                                ],
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        if (idx > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 22),
+                            child: Divider(
+                              height: 1,
+                              thickness: 0.6,
+                              color: cs.outlineVariant.withValues(alpha: 0.5),
+                            ),
+                          ),
+                        _memberRow(
+                          context,
+                          widget.groupTag,
+                          items[idx] as Map,
+                          selected,
+                          (group, tag) {
+                            setState(() => _optimistic = tag);
+                            widget.onSelect(group, tag);
                           },
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
+                          displayName: shortNames[idx],
+                          favorite: snap
+                              .list('favoriteNodes')
+                              .contains('${(items[idx] as Map)['tag']}'),
+                          onToggleFavorite: _canFavorite(items[idx] as Map)
+                              ? () => widget.onToggleFavorite(
+                                  '${(items[idx] as Map)['tag']}',
+                                )
+                              : null,
+                          remark:
+                              '${(snap.m['nodeRemarks'] as Map?)?['${(items[idx] as Map)['tag']}'] ?? ''}',
+                          onRemark: () => _nodeDetailSheet(
+                            context,
+                            items[idx] as Map,
+                            '${(snap.m['nodeRemarks'] as Map?)?['${(items[idx] as Map)['tag']}'] ?? ''}',
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -6437,19 +6629,33 @@ class _DotPainter extends CustomPainter {
   bool shouldRepaint(_DotPainter old) => true;
 }
 
-/// 首页双卡：活跃连接（真数，点按跳活动页）+ 内存信息
-/// （进程 PSS 现取 + 内核 Go 内存/协程，圆点迷你趋势）。
-Widget _liveCards(BuildContext context, Snap snap) {
-  final cs = Theme.of(context).colorScheme;
+/// 活跃连接计数单一口径（v1.13 根修）：大数字由同一份快照
+/// 同一时刻的 TCP+UDP 直接相加，构造上不可能不等。只算
+/// 未断开（closedAt==0）的用户 TCP/UDP 连接；已断开保留
+/// 记录、内部 DNS、非 TCP/UDP（如 icmp/空 network，v1.12
+/// 差的 2 条就是这类被 active 数了却没进 TCP/UDP）都不算。
+({int active, int tcp, int udp}) connActiveCounts(Snap snap) {
   var tcp = 0, udp = 0;
-  for (final c in snap.list('connections')) {
-    final net = ((c as Map)['network'] as String? ?? '').toLowerCase();
+  for (final raw in snap.list('connections')) {
+    final c = raw as Map;
+    if (((c['closedAt'] as num?) ?? 0) > 0) continue;
+    if (connIsDns(c)) continue;
+    final net = '${c['network'] ?? ''}'.toLowerCase();
     if (net == 'udp') {
       udp++;
     } else if (net == 'tcp') {
       tcp++;
     }
   }
+  return (active: tcp + udp, tcp: tcp, udp: udp);
+}
+
+/// 首页双卡：活跃连接（真数，点按跳活动页）+ 内存信息
+/// （进程 PSS 现取 + 内核 Go 内存/协程，圆点迷你趋势）。
+Widget _liveCards(BuildContext context, Snap snap) {
+  final cs = Theme.of(context).colorScheme;
+  final counts = connActiveCounts(snap);
+  final tcp = counts.tcp, udp = counts.udp;
   Widget miniDots() {
     final data = _memHist.length > 24
         ? _memHist.sublist(_memHist.length - 24)
@@ -6592,7 +6798,7 @@ Widget _liveCards(BuildContext context, Snap snap) {
           card(
             icon: Icons.swap_horiz,
             title: t('activeConn'),
-            big: '${snap.integer('connectionsIn')}',
+            big: '${counts.active}',
             sub: 'TCP $tcp · UDP $udp',
             onTap: () =>
                 Navigator.push(context, _route(context, const ActivityPage())),
@@ -6637,11 +6843,15 @@ class _HomePageState extends State<HomePage> {
   /// 点组打开底部窗口：窗口内实时跟随快照（延迟填充/选中/
   /// 排序状态），点节点真切换并同步组行与首页当前节点。
   void _openGroupSheet(String tag) {
+    if (_groupSheetOpen) return;
+    _groupSheetOpen = true;
     _showProwlSheet<void>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: false,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.45),
+      shape: _shellSheetShape,
       builder: (ctx) => ValueListenableBuilder<Snap>(
         valueListenable: _snap,
         builder: (ctx, snap, _) => GroupSheet(
@@ -6685,7 +6895,7 @@ class _HomePageState extends State<HomePage> {
           },
         ),
       ),
-    );
+    ).whenComplete(() => _groupSheetOpen = false);
   }
 
   Future<void> _toggle() async {
@@ -6976,7 +7186,7 @@ class _HomePageState extends State<HomePage> {
               strong: true,
               singleLine: true,
               guide: true,
-              onTap: widget.onGoConfigs,
+              onTap: () => showConfigSheet(context),
             ),
           );
         }
@@ -7003,7 +7213,7 @@ class _HomePageState extends State<HomePage> {
               title: t('configs'),
               subtitle: t('noConfigFile'),
               guide: true,
-              onTap: widget.onGoConfigs,
+              onTap: () => showConfigSheet(context),
             ),
           );
         }
@@ -8792,10 +9002,7 @@ class _ConfigsPageState extends State<ConfigsPage> {
           ),
         ],
       ),
-      onTap: () async {
-        await _call('selectConfig', {'id': id});
-        await _refresh();
-      },
+      onTap: () => showConfigSheet(context),
       onLongPress: () => setState(() {
         _edit = true;
         _selected.add(id);
@@ -9041,7 +9248,7 @@ class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
   bool _busy = false;
   bool _urlVisible = false;
 
-  Future<void> _save() async {
+  Future<void> _save({bool silent = false}) async {
     try {
       await _call('saveSubscription', {
         'id': widget.config['id'],
@@ -9053,7 +9260,7 @@ class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
         'rawMode': _rawMode,
       });
       await _refresh();
-      if (mounted) _toast(context, t('saved'));
+      if (mounted && !silent) _toast(context, t('saved'));
     } catch (e) {
       if (mounted) _toast(context, '$e');
     }
@@ -9077,6 +9284,32 @@ class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
         ],
       ),
       body: _page([
+        _card(context, [
+          _row(
+            context,
+            icon: Icons.check_circle_outline,
+            title: c['id'] == _snap.value.str('selectedConfigId')
+                ? t('currentConfig')
+                : t('useConfig'),
+            strong: c['id'] == _snap.value.str('selectedConfigId'),
+            selected: c['id'] == _snap.value.str('selectedConfigId'),
+            trailing: c['id'] == _snap.value.str('selectedConfigId')
+                ? _optIcon(
+                    Icons.check,
+                    size: _iconRow,
+                    color: Theme.of(context).colorScheme.primary,
+                  )
+                : guideArrow(context),
+            onTap: c['id'] == _snap.value.str('selectedConfigId')
+                ? null
+                : () async {
+                    await _call('selectConfig', {'id': c['id']});
+                    await _refresh();
+                    if (!context.mounted) return;
+                    setState(() {});
+                  },
+          ),
+        ]),
         _appleFormCard(context, [
           _appleFieldRow(context, label: t('subName'), controller: _name),
           _appleFieldRow(
@@ -9139,7 +9372,10 @@ class _SubscriptionEditPageState extends State<SubscriptionEditPage> {
             icon: Icons.autorenew,
             title: t('subAuto'),
             value: _auto,
-            onChanged: (v) => setState(() => _auto = v),
+            onChanged: (v) {
+              setState(() => _auto = v);
+              _save(silent: true);
+            },
           ),
           _row(
             context,
@@ -9318,6 +9554,32 @@ class _ConfigEditorPageState extends State<ConfigEditorPage> {
         padding: const EdgeInsets.all(_s16),
         child: Column(
           children: [
+            _card(context, [
+              _row(
+                context,
+                icon: Icons.check_circle_outline,
+                title:
+                    widget.config['id'] == _snap.value.str('selectedConfigId')
+                    ? t('currentConfig')
+                    : t('useConfig'),
+                strong:
+                    widget.config['id'] == _snap.value.str('selectedConfigId'),
+                selected:
+                    widget.config['id'] == _snap.value.str('selectedConfigId'),
+                onTap:
+                    widget.config['id'] == _snap.value.str('selectedConfigId')
+                    ? null
+                    : () async {
+                        await _call('selectConfig', {
+                          'id': widget.config['id'],
+                        });
+                        await _refresh();
+                        if (!context.mounted) return;
+                        setState(() {});
+                      },
+              ),
+            ]),
+            const SizedBox(height: _s10),
             _appleFormCard(context, [
               _appleFieldRow(context, label: t('subName'), controller: _name),
             ]),
@@ -9542,15 +9804,8 @@ class SettingsPage extends StatelessWidget {
     return ValueListenableBuilder<Snap>(
       valueListenable: _snap,
       builder: (context, snap, _) {
-        var tcp = 0, udp = 0;
-        for (final c in snap.list('connections')) {
-          final net = ((c as Map)['network'] as String? ?? '').toLowerCase();
-          if (net == 'udp') {
-            udp++;
-          } else if (net == 'tcp') {
-            tcp++;
-          }
-        }
+        final counts = connActiveCounts(snap);
+        final tcp = counts.tcp, udp = counts.udp;
         final cs = Theme.of(context).colorScheme;
         Widget rateCol(String label, int bps) => Expanded(
           child: Column(
@@ -9618,7 +9873,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${t('activeShort')} ${snap.integer('connectionsIn')} · TCP $tcp · UDP $udp',
+                    '${t('activeShort')} ${counts.active} · TCP $tcp · UDP $udp',
                     maxLines: 1,
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
@@ -9723,7 +9978,7 @@ class SettingsPage extends StatelessWidget {
               context,
               icon: Icons.swap_horiz,
               title: t('activity'),
-              value: '${snap.integer('connectionsIn')} ${t('connections')}',
+              value: '${counts.active} ${t('connections')}',
               guide: true,
               onTap: () => Navigator.push(
                 context,
@@ -11017,42 +11272,41 @@ class _ActivityPageState extends State<ActivityPage> {
           final hPad =
               (w > 720 ? 32.0 : (w > 520 ? 24.0 : _s16)) + (simple ? 8 : 0);
           final nowMs = DateTime.now().millisecondsSinceEpoch;
-          Widget chip(String id, String label, int count) {
-            final selected = _filter == id;
-            return _PressScale(
-              child: GestureDetector(
-                key: ValueKey('act-filter-$id'),
-                onTap: () => setState(() => _filter = id),
-                child: AnimatedContainer(
-                  duration: ProwlMotion.of(context, ProwlMotion.fast),
-                  curve: ProwlMotion.emphasized,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected ? cs.primary : cs.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(999),
-                    border: selected
-                        ? null
-                        : Border.all(color: cs.outlineVariant),
-                  ),
-                  child: Text(
-                    '$label $count',
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.25,
-                      fontWeight: FontWeight.w600,
-                      color: selected ? cs.onPrimary : cs.onSurfaceVariant,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
-
+          // 筛选四项合一菜单（Jamie：全部/代理/直连/已断开合在一起）：
+          // 平时只一个入口显示当前项+计数，点开子菜单选，口径不变。
+          final filterOptions = <(String, String, int)>[
+            ('all', t('actAll'), userConns.length),
+            (
+              'proxy',
+              t('actProxy'),
+              userConns.where((raw) {
+                final out = '${(raw as Map)['outbound'] ?? ''}'.toLowerCase();
+                return out != 'direct' && out != 'block';
+              }).length,
+            ),
+            (
+              'direct',
+              t('directLabel'),
+              userConns
+                  .where(
+                    (raw) =>
+                        '${(raw as Map)['outbound'] ?? ''}'.toLowerCase() ==
+                        'direct',
+                  )
+                  .length,
+            ),
+            (
+              'closed',
+              t('connClosed'),
+              userConns
+                  .where((raw) => (((raw as Map)['closedAt'] as num?) ?? 0) > 0)
+                  .length,
+            ),
+          ];
+          final currentFilter = filterOptions.firstWhere(
+            (o) => o.$1 == _filter,
+            orElse: () => filterOptions.first,
+          );
           return Column(
             children: [
               Padding(
@@ -11087,48 +11341,79 @@ class _ActivityPageState extends State<ActivityPage> {
                     ),
                     if (_tab == 0) ...[
                       const SizedBox(height: 10),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            chip('all', t('actAll'), userConns.length),
-                            const SizedBox(width: 8),
-                            chip(
-                              'proxy',
-                              t('actProxy'),
-                              userConns.where((raw) {
-                                final out = '${(raw as Map)['outbound'] ?? ''}'
-                                    .toLowerCase();
-                                return out != 'direct' && out != 'block';
-                              }).length,
-                            ),
-                            const SizedBox(width: 8),
-                            chip(
-                              'direct',
-                              t('directLabel'),
-                              userConns
-                                  .where(
-                                    (raw) =>
-                                        '${(raw as Map)['outbound'] ?? ''}'
-                                            .toLowerCase() ==
-                                        'direct',
-                                  )
-                                  .length,
-                            ),
-                            const SizedBox(width: 8),
-                            chip(
-                              'closed',
-                              t('connClosed'),
-                              userConns
-                                  .where(
-                                    (raw) =>
-                                        (((raw as Map)['closedAt'] as num?) ??
-                                            0) >
-                                        0,
-                                  )
-                                  .length,
-                            ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: PopupMenuButton<String>(
+                          key: const ValueKey('act-filter-menu'),
+                          onSelected: (v) => setState(() => _filter = v),
+                          itemBuilder: (ctx) => [
+                            for (final o in filterOptions)
+                              PopupMenuItem(
+                                key: ValueKey('act-filter-${o.$1}'),
+                                value: o.$1,
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 24,
+                                      child: o.$1 == _filter
+                                          ? _optIcon(
+                                              Icons.check,
+                                              size: _iconRow,
+                                              color: cs.primary,
+                                            )
+                                          : null,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '${o.$2} ${o.$3}',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontWeight: o.$1 == _filter
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
+                                        color: o.$1 == _filter
+                                            ? cs.primary
+                                            : cs.onSurface,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                           ],
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                            decoration: BoxDecoration(
+                              color: cs.primary,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${currentFilter.$2} ${currentFilter.$3}',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    height: 1.25,
+                                    fontWeight: FontWeight.w600,
+                                    color: cs.onPrimary,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                _optIcon(
+                                  Icons.expand_more,
+                                  size: 18,
+                                  color: cs.onPrimary,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],
