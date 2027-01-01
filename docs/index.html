@@ -1263,7 +1263,7 @@
   /* ---------- copy checksum ---------- */
   var copyBtn = document.getElementById("copyMd5");
   copyBtn.addEventListener("click", function(){
-    var text = "c4057900b141b4d63be1b1f1b0c571d7";
+    var text = window.__prowlMd5 || "c4057900b141b4d63be1b1f1b0c571d7";
     function done(){
       copyBtn.textContent = I18N[lang].copied;
       setTimeout(function(){ copyBtn.textContent = I18N[lang].copy; }, 1800);
@@ -1272,6 +1272,32 @@
       navigator.clipboard.writeText(text).then(done, done);
     } else { done(); }
   });
+
+
+  /* ---------- latest release auto-sync (fallback: hardcoded v1.08) ---------- */
+  fetch("https://api.github.com/repos/guguli685-creator/Prowl/releases/latest")
+    .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    .then(function(rel){
+      var tag = rel.tag_name; if(!tag) return;
+      var apk = (rel.assets||[]).filter(function(a){ return /\.apk$/i.test(a.name) && a.name.indexOf("_")<0; })[0]
+             || (rel.assets||[]).filter(function(a){ return /\.apk$/i.test(a.name); })[0];
+      if(apk && apk.browser_download_url){
+        document.querySelectorAll('a[href*="/releases/download/"]').forEach(function(a){ a.href = apk.browser_download_url; });
+      }
+      Object.keys(I18N).forEach(function(k){ Object.keys(I18N[k]).forEach(function(key){
+        if(typeof I18N[k][key]==="string") I18N[k][key]=I18N[k][key].replace(/v1\.08/g, tag);
+      });});
+      applyLang(lang);
+      document.querySelectorAll("span,small").forEach(function(el){
+        if(el.children.length===0 && el.textContent.indexOf("v1.08")>=0) el.textContent=el.textContent.replace(/v1\.08/g, tag);
+      });
+      var m = /md5:?\s*`?([a-f0-9]{32})/i.exec(rel.body||"");
+      if(m){ window.__prowlMd5=m[1];
+        document.querySelectorAll("code").forEach(function(el){
+          if(el.textContent.indexOf("md5")>=0) el.innerHTML="md5&nbsp; "+m[1];
+        });
+      }
+    }).catch(function(){});
 
   applyLang("zh");
   moveThumb();
