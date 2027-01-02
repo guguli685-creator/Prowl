@@ -11,7 +11,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v1.22-E91E63)
+![Version](https://img.shields.io/badge/version-v1.24-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20%2B%20mihomo%20%2B%20Concord-16283C)
@@ -22,14 +22,14 @@
 
 <table width="100%">
 <tr><th align="left">平台</th><th align="left">直链</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.22/Prowl-v1.22.apk">Prowl-v1.22.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.24/Prowl-v1.24.apk">Prowl-v1.24.apk</a></td></tr>
 </table>
 
-> v1.22 覆盖 v1.20 安装保留数据。⚠️ v1.00 起包名 `com.jamie.prowl`，与更旧版（`com.jamie.proxy`）并存、不自动迁移数据；更旧版用户需重新导入配置并重新授权 VPN。
+> v1.24 覆盖 v1.22 安装保留数据。⚠️ v1.00 起包名 `com.jamie.prowl`，与更旧版（`com.jamie.proxy`）并存、不自动迁移数据；更旧版用户需重新导入配置并重新授权 VPN。
 
-官网：[guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `652c9c6eb10c139f159f31315fb062d3`
+官网：[guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `220f38be330f8f000ab476090f99453e`
 
-### v1.22 更新（v1.03–v1.22）
+### v1.24 更新（v1.03–v1.24）
 
 - 配置不丢：导入成功即落盘备份，系统杀后台 / 划掉后台重开自动读回；卸载 / 清除数据干净删除
 - 智能模式国内直连基线排在广告 / 自定义规则之前，国内域名与 `.cn` 直连、国内 DNS 走国内 DoH，国外仍走节点
@@ -47,6 +47,8 @@
 - 活动页 DNS 页签采集真实 DNS 查询记录
 - 配置窗口高度固定为适中比例，不再拉满屏；卡片多了在窗口内滚动
 - 多选选中底色铺满整行，蓝勾圆与容器圆角成比例，全 app 多选行统一
+- 修多选双状态重影：勾圆与空圆瞬间互斥切换，底部多选栏只滑不淡
+- 蓝色圆形快速开关清爽、简洁两种风格都显示，设置 → 外观可显示 / 隐藏
 
 minSdk 29 · Android arm64 · 作者 Su Wanqing
 

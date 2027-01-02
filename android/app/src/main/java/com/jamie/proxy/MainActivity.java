@@ -792,6 +792,7 @@ public class MainActivity extends FlutterActivity {
         m.put("guideSeen", Prefs.guideSeen(this));
         m.put("legacyInstalled", legacyInstalled());
         m.put("navShowText", Prefs.navShowText(this));
+        m.put("quickSwitch", Prefs.quickSwitch(this));
         m.put("navShowHome", Prefs.navShow(this, "nav_show_home"));
         m.put("navShowConfigs", Prefs.navShow(this, "nav_show_configs"));
         m.put("navShowRules", Prefs.navShow(this, "nav_show_rules"));
@@ -1741,7 +1742,7 @@ public class MainActivity extends FlutterActivity {
                 String key = call.<String>argument("key");
                 java.util.Set<String> allowed = new java.util.HashSet<>(
                         java.util.Arrays.asList("follow_system_font",
-                                "animations", "nav_show_text",
+                                "animations", "nav_show_text", "quick_switch",
                                 "nav_show_home", "nav_show_configs",
                                 "nav_show_data", "guide_seen"));
                 if (!allowed.contains(key)) {

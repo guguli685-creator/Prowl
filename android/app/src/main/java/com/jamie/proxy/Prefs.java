@@ -505,6 +505,9 @@ public final class Prefs {
     public static boolean navShowText(Context c) {
         return sp(c).getBoolean("nav_show_text", true);
     }
+    public static boolean quickSwitch(Context c) {
+        return sp(c).getBoolean("quick_switch", true);
+    }
     public static boolean navShow(Context c, String key) {
         return sp(c).getBoolean(key, true);
     }

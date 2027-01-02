@@ -13,7 +13,7 @@ plain-language rules page.
 
 [中文](README.md) | [English](README.en.md)
 
-![Version](https://img.shields.io/badge/version-v1.22-E91E63)
+![Version](https://img.shields.io/badge/version-v1.24-E91E63)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Android%20arm64-3DDC84)
 ![Kernel](https://img.shields.io/badge/kernel-sing--box%20%2B%20mihomo%20%2B%20Concord-16283C)
@@ -24,14 +24,14 @@ plain-language rules page.
 
 <table width="100%">
 <tr><th align="left">Platform</th><th align="left">Direct link</th></tr>
-<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.22/Prowl-v1.22.apk">Prowl-v1.22.apk</a></td></tr>
+<tr><td>Android arm64</td><td><a href="https://github.com/guguli685-creator/Prowl/releases/download/v1.24/Prowl-v1.24.apk">Prowl-v1.24.apk</a></td></tr>
 </table>
 
-> v1.22 installs over v1.20 and keeps data. ⚠️ Since v1.00 the package is `com.jamie.prowl`, alongside the older app (`com.jamie.proxy`) with no automatic data migration; older users must re-import configs and grant VPN permission again.
+> v1.24 installs over v1.22 and keeps data. ⚠️ Since v1.00 the package is `com.jamie.prowl`, alongside the older app (`com.jamie.proxy`) with no automatic data migration; older users must re-import configs and grant VPN permission again.
 
-Website: [guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `652c9c6eb10c139f159f31315fb062d3`
+Website: [guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io/Prowl/) · md5 `220f38be330f8f000ab476090f99453e`
 
-### What's new in v1.22 (v1.03–v1.22)
+### What's new in v1.24 (v1.03–v1.24)
 
 - Configs no longer vanish: imports are persisted with backup on success and read back after the system kills the app or you swipe it away; uninstall / clear-data deletes cleanly
 - Smart-mode mainland-direct baseline now runs before ad / custom rules: mainland domains and `.cn` go direct with mainland DoH, foreign traffic still goes through your node
@@ -49,6 +49,8 @@ Website: [guguli685-creator.github.io/Prowl](https://guguli685-creator.github.io
 - Activity DNS tab collects real DNS query records
 - Config sheet height fixed at a moderate proportion, no longer full screen; extra cards scroll inside
 - Multi-select highlight fills the whole row, check circle sized in proportion to the row corner, unified across the app
+- Fixed multi-select double-state ghosting: check and empty circles switch instantly, bottom bar slides without fading
+- Blue round quick switch now shows in both Fresh and Simple styles, show / hide in Settings → Appearance
 
 minSdk 29 · Android arm64 · by Su Wanqing
 

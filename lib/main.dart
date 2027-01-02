@@ -884,6 +884,7 @@ const _str = <String, List<String>>{
   ],
   'animations': ['动画效果', 'Animations', 'アニメーション', '애니메이션'],
   'navShowText': ['显示文字', 'Show labels', 'ラベルを表示', '텍스트 표시'],
+  'quickSwitch': ['快速开关', 'Quick switch', 'クイック切替', '빠른 스위치'],
   'navShowItems': ['菜单栏显示', 'Nav bar items', 'バー項目', '메뉴바 항목'],
   'permBoot': [
     '开机自启（订阅更新）',
@@ -989,16 +990,16 @@ const _str = <String, List<String>>{
     'Java · TUN 및 구독',
   ],
   'aboutText': [
-    'v1.22：多选勾选圆放大，与行容器圆角等比例。v1.21：配置窗口高度固定为适中比例，不再拉满屏；多选选中底色铺满整行。v1.20：活动页 DNS 页签采集真实 DNS 查询记录。v1.19：修配置窗口三个点压小白条、恢复上拉。v1.18：配置窗口顶栏三个点悬浮菜单导入，高度贴内容。v1.17：配置窗口布局统一，每行可进编辑、长按多选；活动全部不带重复计数。v1.16：修 mihomo/Concord 启动失败回退，智能模式 DNS 的 .cn 不再误写进 geosite 列表。v1.15：配置窗口滚回 v1.09 原样，导入三行直显、点选关窗；活动筛选单菜单与活跃计数同源保留。v1.09：点当前配置底部弹窗选配置/导入，不跳页。v1.08：活动详情去重，判定标签只留顶部一处。v1.07：活动连接加生效判定标签，国内直连、国外代理、没生效一眼可见。v1.06：MTU 改苹果设置行式与等宽分段预设，范围小字移卡下。v1.05：同订阅再次导入直接生成副本并自动编号（1）（2），不弹窗限制分享；剪贴板同链接自动复制、异链接弹窗确认。智能模式国内站真直连，配置编译器三核统一生成、校验失败自动回滚。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'v1.22: Multi-select check circle enlarged to match row corner proportion. v1.21: Config sheet height fixed at a moderate proportion, no longer full-screen. v1.20: Activity DNS tab collects real DNS query records. v1.19: Fixed config sheet overflow overlapping handle, drag-up restored. v1.18: Config sheet import via top-bar overflow floating menu, height fits content. v1.17: Config sheet layout unified, per-row edit and long-press multi-select; activity All no longer repeats the count. v1.16: Fixed mihomo/Concord startup fallback; .cn is no longer written into the geosite list in smart-mode DNS. v1.15: Config sheet rolled back to the v1.09 form, three import rows shown directly, tap to switch and close; activity filter menu and active counts kept. v1.09: Tap the current config for a bottom sheet to switch or import, no page jump. v1.08: Activity details deduped; the verdict label appears once at the top. v1.07: Activity connections now carry verdict labels for China bypass, proxy, and not-working cases. v1.06: MTU uses an Apple settings row with equal segmented presets. v1.05: re-importing the same subscription creates a numbered copy (1)(2) with no blocking prompt; clipboard duplicates copy automatically, new links ask first. Smart mode keeps domestic sites direct; config compiler unifies all three cores with rollback. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'v1.22：複数選択のチェック円を行の角丸と釣り合う大きさに拡大。v1.21：設定シートの高さを適度な割合に固定し、全画面にしない。v1.20：アクティビティ DNS タブに実際の DNS クエリ記録を表示。v1.19：設定シートのメニュー位置とドラッグ修正。v1.18：設定シート上部メニューからインポート。v1.17：設定シートのレイアウト統一、行ごと編集と長押し複数選択。v1.16：mihomo/Concord の起動失敗を修正。スマート DNS で .cn を geosite 一覧に誤記しない。v1.15：設定シートは v1.09 の形に戻し、読み込み三行を直接表示、タップで切替して閉じる。アクティビティのフィルタメニューと接続数は維持。v1.09：現在の設定をタップすると下部シートで切替・読み込み。v1.08：アクティビティ詳細の重複を整理し、判定ラベルは上部に一度だけ表示。v1.07：アクティビティ接続に有効判定ラベルを追加。v1.06：MTU を Apple 設定行と等幅セグメントに変更。v1.05：同じ購読の再読み込みは番号付きコピー（1）（2）を作成し、共有を妨げません。クリップボードの同一リンクは自動コピー、新規リンクは確認します。スマート国内直結と設定コンパイラ三コア一本化・自動復元。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'v1.22: 다중 선택 체크 원을 행 모서리 비율에 맞게 확대. v1.21: 설정 시트 높이를 적당한 비율로 고정, 전체 화면 아님. v1.20: 활동 DNS 탭에 실제 DNS 쿼리 기록 표시. v1.19: 설정 시트 메뉴 위치와 드래그 수정. v1.18: 설정 시트 상단 메뉴에서 가져오기. v1.17: 설정 시트 레이아웃 통일, 행별 편집과 길게 눌러 다중 선택. v1.16: mihomo/Concord 시작 실패 수정. 스마트 DNS에서 .cn을 geosite 목록에 잘못 쓰지 않음. v1.15: 설정 시트를 v1.09 형태로 되돌리고 가져오기 세 줄을 직접 표시, 눌러 전환 후 닫힘. 활동 필터 메뉴와 연결 수는 유지. v1.09: 현재 설정을 누르면 하단 시트에서 전환·가져오기. v1.08: 활동 상세 중복 정리, 판정 라벨은 상단에 한 번만 표시. v1.07: 활동 연결에 작동 판정 라벨 추가. v1.06: MTU를 Apple 설정 행과 등폭 세그먼트로 변경. v1.05: 같은 구독을 다시 가져오면 번호 복사본(1)(2)을 만들며 공유를 막지 않습니다. 클립보드 동일 링크는 자동 복사, 새 링크는 먼저 확인합니다. 스마트 국내 직결과 설정 컴파일러 세 코어 일원화·자동 복원. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.24：快速开关清爽/简洁两风格都显示，设置里可显示/隐藏。v1.23：修多选两个选中状态叠加重影，勾圆与空圆瞬间互斥切换，底部栏文字单份渲染。v1.22：多选勾选圆放大，与行容器圆角等比例。v1.21：配置窗口高度固定为适中比例，不再拉满屏；多选选中底色铺满整行。v1.20：活动页 DNS 页签采集真实 DNS 查询记录。v1.19：修配置窗口三个点压小白条、恢复上拉。v1.18：配置窗口顶栏三个点悬浮菜单导入，高度贴内容。v1.17：配置窗口布局统一，每行可进编辑、长按多选；活动全部不带重复计数。v1.16：修 mihomo/Concord 启动失败回退，智能模式 DNS 的 .cn 不再误写进 geosite 列表。v1.15：配置窗口滚回 v1.09 原样，导入三行直显、点选关窗；活动筛选单菜单与活跃计数同源保留。v1.09：点当前配置底部弹窗选配置/导入，不跳页。v1.08：活动详情去重，判定标签只留顶部一处。v1.07：活动连接加生效判定标签，国内直连、国外代理、没生效一眼可见。v1.06：MTU 改苹果设置行式与等宽分段预设，范围小字移卡下。v1.05：同订阅再次导入直接生成副本并自动编号（1）（2），不弹窗限制分享；剪贴板同链接自动复制、异链接弹窗确认。智能模式国内站真直连，配置编译器三核统一生成、校验失败自动回滚。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.24: Quick switch now shows in both Fresh and Simple styles, can be shown or hidden in Settings. v1.23: Fixed double multi-select state ghosting; check and empty circles swap instantly, bottom bar text renders once. v1.22: Multi-select check circle enlarged to match row corner proportion. v1.21: Config sheet height fixed at a moderate proportion, no longer full-screen. v1.20: Activity DNS tab collects real DNS query records. v1.19: Fixed config sheet overflow overlapping handle, drag-up restored. v1.18: Config sheet import via top-bar overflow floating menu, height fits content. v1.17: Config sheet layout unified, per-row edit and long-press multi-select; activity All no longer repeats the count. v1.16: Fixed mihomo/Concord startup fallback; .cn is no longer written into the geosite list in smart-mode DNS. v1.15: Config sheet rolled back to the v1.09 form, three import rows shown directly, tap to switch and close; activity filter menu and active counts kept. v1.09: Tap the current config for a bottom sheet to switch or import, no page jump. v1.08: Activity details deduped; the verdict label appears once at the top. v1.07: Activity connections now carry verdict labels for China bypass, proxy, and not-working cases. v1.06: MTU uses an Apple settings row with equal segmented presets. v1.05: re-importing the same subscription creates a numbered copy (1)(2) with no blocking prompt; clipboard duplicates copy automatically, new links ask first. Smart mode keeps domestic sites direct; config compiler unifies all three cores with rollback. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.24：クイック切替は両スタイルで表示、設定で表示/非表示可能。v1.23：複数選択の二重表示の残像を修正。チェック円と空円は即時切替、下部バーの文字は単一表示。v1.22：複数選択のチェック円を行の角丸と釣り合う大きさに拡大。v1.21：設定シートの高さを適度な割合に固定し、全画面にしない。v1.20：アクティビティ DNS タブに実際の DNS クエリ記録を表示。v1.19：設定シートのメニュー位置とドラッグ修正。v1.18：設定シート上部メニューからインポート。v1.17：設定シートのレイアウト統一、行ごと編集と長押し複数選択。v1.16：mihomo/Concord の起動失敗を修正。スマート DNS で .cn を geosite 一覧に誤記しない。v1.15：設定シートは v1.09 の形に戻し、読み込み三行を直接表示、タップで切替して閉じる。アクティビティのフィルタメニューと接続数は維持。v1.09：現在の設定をタップすると下部シートで切替・読み込み。v1.08：アクティビティ詳細の重複を整理し、判定ラベルは上部に一度だけ表示。v1.07：アクティビティ接続に有効判定ラベルを追加。v1.06：MTU を Apple 設定行と等幅セグメントに変更。v1.05：同じ購読の再読み込みは番号付きコピー（1）（2）を作成し、共有を妨げません。クリップボードの同一リンクは自動コピー、新規リンクは確認します。スマート国内直結と設定コンパイラ三コア一本化・自動復元。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.24: 빠른 스위치는 두 스타일 모두 표시, 설정에서 표시/숨김 가능. v1.23: 다중 선택 이중 상태 잔상 수정, 체크 원과 빈 원 즉시 전환, 하단 바 텍스트 단일 표시. v1.22: 다중 선택 체크 원을 행 모서리 비율에 맞게 확대. v1.21: 설정 시트 높이를 적당한 비율로 고정, 전체 화면 아님. v1.20: 활동 DNS 탭에 실제 DNS 쿼리 기록 표시. v1.19: 설정 시트 메뉴 위치와 드래그 수정. v1.18: 설정 시트 상단 메뉴에서 가져오기. v1.17: 설정 시트 레이아웃 통일, 행별 편집과 길게 눌러 다중 선택. v1.16: mihomo/Concord 시작 실패 수정. 스마트 DNS에서 .cn을 geosite 목록에 잘못 쓰지 않음. v1.15: 설정 시트를 v1.09 형태로 되돌리고 가져오기 세 줄을 직접 표시, 눌러 전환 후 닫힘. 활동 필터 메뉴와 연결 수는 유지. v1.09: 현재 설정을 누르면 하단 시트에서 전환·가져오기. v1.08: 활동 상세 중복 정리, 판정 라벨은 상단에 한 번만 표시. v1.07: 활동 연결에 작동 판정 라벨 추가. v1.06: MTU를 Apple 설정 행과 등폭 세그먼트로 변경. v1.05: 같은 구독을 다시 가져오면 번호 복사본(1)(2)을 만들며 공유를 막지 않습니다. 클립보드 동일 링크는 자동 복사, 새 링크는 먼저 확인합니다. 스마트 국내 직결과 설정 컴파일러 세 코어 일원화·자동 복원. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'aboutTextTest': [
-    'v1.22-test 测试版：多选勾选圆比例验证。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
-    'v1.22-test: Multi-select check circle proportion. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
-    'v1.22-test：複数選択チェック円の比例検証。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
-    'v1.22-test: 다중 선택 체크 원 비율 검증. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
+    'v1.24-test 测试版：快速开关双风格显示与显隐开关验证。Prowl 是图形壳，连接走系统 VpnService TUN，内置 sing-box、mihomo、Concord 三内核可切换。AI 辅助开发。无广告、无统计、无账号。基于 GPL-3.0 开源。',
+    'v1.24-test: Quick switch in both styles with show/hide setting. Prowl is a graphical shell; traffic goes through the system VpnService TUN, with sing-box, mihomo and Concord cores built in. Built with AI assistance. No ads, no telemetry, no accounts. Open source under GPL-3.0.',
+    'v1.24-test：クイック切替両スタイル表示と表示/非表示検証。Prowl はグラフィカルシェルです。sing-box、mihomo、Concord の三つのコアを内蔵。AI 支援で開発。広告・統計・アカウントなし。GPL-3.0 で公開。',
+    'v1.24-test: 빠른 스위치 두 스타일 표시와 표시/숨김 검증. Prowl은 그래픽 셸이며 sing-box, mihomo, Concord 코어를 내장했습니다. AI 도움으로 개발. 광고·통계·계정 없음. GPL-3.0 오픈소스.',
   ],
   'startFailed': ['启动失败', 'Failed to start', '起動に失敗', '시작 실패'],
   'reloadFailed': ['重载失败', 'Reload failed', '再読み込み失敗', '다시 로드 실패'],
@@ -3464,15 +3465,16 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     // 有字栏高64→胶囊高42.7，格82→宽60.7（比1.42）；
     // 无字栏高52→胶囊高34.7，格66→宽48.7（比1.40）。
     // 文字撑开只加宽格子，不再改内距（内距一律栏高/6）。
-    // 简洁主题：胶囊旁独立圆钮（电源，真开关）
-    final simple = snap.integer('themeStyle') == 2;
+    // 快速开关：胶囊旁独立圆钮（电源，真开关），
+    // 清爽/简洁两风格共用同一组件，设置里可显示/隐藏
+    final showQuick = snap.boolOr('quickSwitch', true);
     // 全风格同几何：栏高有字64/无字52，格宽恒黄金比例
     final barH = showText ? 64.0 : 52.0;
     final itemTarget = navGoldenItemW(barH);
     final barW = safeClampD(
       visible.length * itemTarget,
       0.0,
-      screenW - _s16 * 2 - (simple ? 66 : 0),
+      screenW - _s16 * 2 - (showQuick ? 66 : 0),
     );
     final navInset = navOptimalInset(barH);
     return SafeArea(
@@ -3750,7 +3752,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                   ),
                 ),
               ),
-              if (simple) ...[
+              if (showQuick) ...[
                 const SizedBox(width: 10),
                 Material(
                   color: snap.state == 2
@@ -3831,23 +3833,20 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
               valueListenable: _bottomBarOverride,
               builder: (context, override, _) {
                 final multi = _page == 1 && override != null;
-                // 多选栏与导航栏同位置替换：淡入+上移 8dp，不叠窗
+                // 多选栏与导航栏同位置替换：只滑不淡，文字
+                // 不半透明叠加重影；旧栏不进布局，单份渲染
                 return AnimatedSwitcher(
-                  // 只留新子，旧新同栈叠加会重影
                   layoutBuilder: (current, previous) =>
                       current ?? const SizedBox.shrink(),
                   duration: ProwlMotion.of(context, ProwlMotion.fast),
                   switchInCurve: ProwlMotion.emphasizedDecelerate,
                   switchOutCurve: ProwlMotion.emphasizedAccelerate,
-                  transitionBuilder: (child, anim) => FadeTransition(
-                    opacity: anim,
-                    child: SlideTransition(
-                      position: Tween(
-                        begin: const Offset(0, 0.12),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: child,
-                    ),
+                  transitionBuilder: (child, anim) => SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, 0.12),
+                      end: Offset.zero,
+                    ).animate(anim),
+                    child: child,
                   ),
                   child: KeyedSubtree(
                     key: ValueKey(multi ? 'multi-bar' : 'nav-bar'),
@@ -4742,25 +4741,17 @@ Widget _switch({
   ),
 );
 
-/// 多选勾圆（配置/自定义路由/分应用共用）：选中弹性缩放淡入。
+/// 多选勾圆（配置/自定义路由/分应用/内核共用）：勾圆与
+/// 空圆同一位置互斥、瞬间切换。禁止 AnimatedSwitcher
+/// 交叉淡化——旧圆缩小淡出与新圆同屏错位重影（v1.22
+/// 真机视频：两个选中状态同时显示）。
 Widget _checkCircle(BuildContext context, bool picked) {
   final cs = Theme.of(context).colorScheme;
-  return AnimatedSwitcher(
-    // 只留新子，旧新同栈叠加会重影
-    layoutBuilder: (current, previous) => current ?? const SizedBox.shrink(),
-    duration: ProwlMotion.of(context, ProwlMotion.fast),
-    switchInCurve: ProwlMotion.spring,
-    switchOutCurve: ProwlMotion.emphasizedAccelerate,
-    transitionBuilder: (child, anim) => FadeTransition(
-      opacity: anim,
-      child: ScaleTransition(scale: anim, child: child),
-    ),
-    child: _optIcon(
-      picked ? Icons.check_circle : Icons.radio_button_unchecked,
-      key: ValueKey(picked),
-      size: _iconCheck,
-      color: picked ? cs.primary : cs.onSurfaceVariant,
-    ),
+  return _optIcon(
+    picked ? Icons.check_circle : Icons.radio_button_unchecked,
+    key: ValueKey(picked),
+    size: _iconCheck,
+    color: picked ? cs.primary : cs.onSurfaceVariant,
   );
 }
 
@@ -5793,26 +5784,15 @@ Widget _memberRow(
         children: [
           SizedBox(
             width: 18,
-            child: AnimatedSwitcher(
-              // 只留新子，旧新同栈叠加会重影
-              layoutBuilder: (current, previous) =>
-                  current ?? const SizedBox.shrink(),
-              duration: ProwlMotion.of(context, ProwlMotion.fast),
-              switchInCurve: ProwlMotion.spring,
-              switchOutCurve: ProwlMotion.emphasizedAccelerate,
-              transitionBuilder: (child, anim) => FadeTransition(
-                opacity: anim,
-                child: ScaleTransition(scale: anim, child: child),
-              ),
-              child: sel
-                  ? _optIcon(
-                      Icons.check,
-                      key: const ValueKey('member-check'),
-                      size: _iconRow,
-                      color: cs.primary,
-                    )
-                  : const SizedBox.shrink(key: ValueKey('member-none')),
-            ),
+            // 选中勾瞬间互斥切换，不交叉淡化重影（同 _checkCircle）
+            child: sel
+                ? _optIcon(
+                    Icons.check,
+                    key: const ValueKey('member-check'),
+                    size: _iconRow,
+                    color: cs.primary,
+                  )
+                : const SizedBox.shrink(key: ValueKey('member-none')),
           ),
           const SizedBox(width: 2),
           Expanded(
@@ -13170,6 +13150,13 @@ class AppearancePage extends StatelessWidget {
                 title: t('navShowText'),
                 value: snap.boolOr('navShowText', true),
                 onChanged: (v) => _prefBool(context, 'nav_show_text', v),
+              ),
+              _switchRow(
+                context,
+                icon: Icons.power_settings_new,
+                title: t('quickSwitch'),
+                value: snap.boolOr('quickSwitch', true),
+                onChanged: (v) => _prefBool(context, 'quick_switch', v),
               ),
             ]),
             _previewCard(context, snap, cs, _seedBlue),

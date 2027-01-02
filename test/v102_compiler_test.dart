@@ -67,22 +67,27 @@ void main() {
     expect(core, contains('绝不带订阅/节点秘密原文'));
   });
 
-  test('双渠道同版：正式 1.22/122，测试 1.22-test/122 并存', () {
+  test('双渠道同版：正式 1.24/124，测试 1.24-test/123 并存', () {
     final build = File('build.sh').readAsStringSync();
     expect(build, contains('-test'));
     expect(build, isNot(contains('VERSION_CODE="102"')));
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
-    expect(gradle, contains('versionName = "1.22-test"'));
-    expect(gradle, contains('versionCode = 122'));
+    expect(gradle, contains('versionName = "1.24-test"'));
+    expect(gradle, contains('versionCode = 123'));
     expect(
       File('pubspec.yaml').readAsStringSync(),
-      contains('version: 1.22.0+122'),
+      contains('version: 1.24.0+124'),
     );
     // 编译器严格路双渠道启用，无 isTestBuild 门控
     expect(compiler, isNot(contains('App.isTestBuild')));
     final dart = File('lib/main.dart').readAsStringSync();
     expect(dart, contains('aboutTextTest'));
-    expect(dart, contains('v1.22：多选勾选圆放大，与行容器圆角等比例。v1.21：配置窗口高度固定为适中比例，不再拉满屏；多选选中底色铺满整行。v1.20：活动页 DNS 页签采集真实 DNS 查询记录。v1.19：修配置窗口三个点压小白条、恢复上拉。v1.18：配置窗口顶栏三个点悬浮菜单导入，高度贴内容。v1.17：配置窗口布局统一，每行可进编辑、长按多选；活动全部不带重复计数'));
-    expect(dart, contains('v1.22-test 测试版：多选勾选圆比例验证'));
+    expect(
+      dart,
+      contains(
+        'v1.24：快速开关清爽/简洁两风格都显示，设置里可显示/隐藏。v1.23：修多选两个选中状态叠加重影，勾圆与空圆瞬间互斥切换，底部栏文字单份渲染。v1.22：多选勾选圆放大，与行容器圆角等比例。v1.21：配置窗口高度固定为适中比例，不再拉满屏；多选选中底色铺满整行。v1.20：活动页 DNS 页签采集真实 DNS 查询记录。v1.19：修配置窗口三个点压小白条、恢复上拉。v1.18：配置窗口顶栏三个点悬浮菜单导入，高度贴内容。v1.17：配置窗口布局统一，每行可进编辑、长按多选；活动全部不带重复计数',
+      ),
+    );
+    expect(dart, contains('v1.24-test 测试版：快速开关双风格显示与显隐开关验证'));
   });
 }
